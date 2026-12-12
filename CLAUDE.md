@@ -1,0 +1,38 @@
+# CLAUDE.md — `lapis-extensions-official`
+
+## Repo Purpose & Layout
+Rust monorepo for official Lapis extensions.
+- `extensions/lapis-meta-steam/` — Steam metadata & achievement schema provider implementing `lapis-core`'s `MetadataProvider` / `describe` contract (`6j`).
+- `extensions/lapis-p2p/` — Peer-to-peer game transfer extension.
+- `shared/` — Shared Rust helper crates (manifest/protocol types, offline test utilities).
+- `fixtures/` — Offline mock dumps (`mock_dumps/`) for deterministic tests.
+- `packaging/` — Scripts to bundle and Ed25519-sign release archives for `lapis-core` (`6k`).
+
+## Engineering Guardrails
+- **MSRV & Lints:** Maintain Rust 1.90 compatibility (`rust-version = "1.90"`) and workspace `unsafe_code = "forbid"` + `clippy::all = "deny"`.
+- **Offline-first tests:** Unit and integration tests in `just verify` must never hit the live internet or require API keys; use `fixtures/`. Any live smoke tests must be `#[ignore]` and read keys only from environment variables (never hardcoded or logged).
+- **Protocol conformance:** All `describe` payloads, JSON-RPC messages, and `manifest.json` signing fields must match `lapis-core/protocol/` (`6j` / `6k`).
+- **Keep files focused:** Target ~300 lines per source/test file.
+
+## Workflow (Planner → Worker → Auditor)
+Every non-trivial change follows the Full Track workflow on `dev`:
+
+1. **Planner (fresh session):**
+   - Inspect current code, `fixtures/`, and the relevant `lapis-core/protocol/` contract.
+   - Write the concrete, file-level implementation and verification plan to `.lapis/plan.json`.
+   - Run `just prompt-worker` to generate the Worker handoff prompt.
+   - Do **not** edit source files during planning.
+
+2. **Worker (fresh session):**
+   - Implement `.lapis/plan.json` strictly within scope.
+   - Run `just verify` until all formatting, clippy, and test checks pass.
+   - Record a concise summary of changed files and test results in `.lapis/change.json`.
+   - Do **not** commit or push.
+
+3. **Auditor (fresh session):**
+   - Review `git diff` against `.lapis/plan.json`, `.lapis/change.json`, and this `CLAUDE.md`.
+   - Run `just verify` independently.
+   - Write `.lapis/audit.json` with `{ "verdict": "pass" | "fail", "findings": [...] }`.
+
+4. **Ship (human or explicit approval only):**
+   - Only when `.lapis/audit.json` has `"verdict": "pass"`, run `just ship-push "<commit message>"` to re-verify, clean `.lapis/` transient files, commit, and push to `dev`.

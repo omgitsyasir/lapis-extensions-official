@@ -1,0 +1,22 @@
+# Rust build outputs
+/target/
+**/*.rs.bk
+
+# Secrets & local overrides (e.g. optional Steam Web API key for live smoke tests)
+.env
+.env.*
+*.key
+*.pem
+
+# Packaging outputs
+dist/
+out/
+
+# IDE
+.vscode/
+.idea/
+
+# Transient agent workflow state (reset on ship)
+.lapis/plan.json
+.lapis/change.json
+.lapis/audit.json
