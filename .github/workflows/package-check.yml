@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LAPIS_CORE_REF: ${{ vars.LAPIS_CORE_REF || 'dev' }}  # TODO(M2c): default to v0.1.0-beta.3 once that lapis-core tag exists
+  LAPIS_CORE_REF: ${{ vars.LAPIS_CORE_REF || 'v0.1.0-beta.3' }}
 
 jobs:
   package:
