@@ -105,7 +105,8 @@ mkdir -p C:/steam-staging
 echo '{"jsonrpc":"2.0","id":1,"method":"describe","params":{"protocolVersion":1,"capability":"metadata:steam","canonicalId":"steam:105600","title":"Terraria","language":"en","stagingDir":"C:/steam-staging","dataDir":"."}}' | cargo run -q -p lapis-meta-steam
 ```
 
-## Not done yet
+## Packaging
 
-Packaging and signing: `lapis-extension.json` here is a template without `files`,
-`entryPoints`, `publisherKey` or `signature`, so it cannot be installed as it is.
+`lapis-extension.windows.json` and `lapis-extension.linux.json` are the per-platform manifest
+templates (no `files`, `publisherKey` or `signature`; `lapis-extpack` adds those). Stage, pack
+and release as described in "Packaging and releases" in the [root README](../../README.md).

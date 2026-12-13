@@ -12,8 +12,8 @@ other over a peer-to-peer link.
 ## Status
 
 The M3b sidecar `lapis-p2p-acquire` is implemented in this crate (`cargo test -p lapis-p2p`;
-the two-daemon loopback tests are `#[ignore]` and need `LAPIS_P2P_BIN`). Packaging is M2c;
-the launcher side is L5.
+the two-daemon loopback tests are `#[ignore]` and need `LAPIS_P2P_BIN`). Packaging is done (M2c; see
+"Packaging and releases" in the [root README](../../README.md)); the launcher side is L5.
 
 ## Documents
 

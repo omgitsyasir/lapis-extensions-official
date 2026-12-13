@@ -6,5 +6,6 @@
   "displayName": "Steam metadata",
   "provides": ["metadata:steam"],
   "permissions": ["network"],
-  "platforms": ["windows", "linux"]
+  "platforms": ["windows"],
+  "entryPoints": ["bin/lapis-meta-steam.exe"]
 }

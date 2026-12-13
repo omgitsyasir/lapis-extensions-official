@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "lapis-meta-steam",
+  "version": "0.1.0",
+  "kind": "MetadataProvider",
+  "displayName": "Steam metadata",
+  "provides": ["metadata:steam"],
+  "permissions": ["network"],
+  "platforms": ["linux"],
+  "entryPoints": ["bin/lapis-meta-steam"]
+}

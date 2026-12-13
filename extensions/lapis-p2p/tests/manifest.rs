@@ -6,6 +6,8 @@ use serde_json::{json, Value};
 const WINDOWS: &str = include_str!("../lapis-extension.windows.json");
 const LINUX: &str = include_str!("../lapis-extension.linux.json");
 const SHA256: &str = include_str!("../../../packaging/lapis-p2p/daemon.sha256");
+const MPL: &str = include_str!("../../../packaging/lapis-p2p/LICENSE-MPL-2.0.txt");
+const NOTICE: &str = include_str!("../../../packaging/lapis-p2p/NOTICE");
 
 fn expected(platform: &str, entry_points: [&str; 2]) -> Value {
     json!({
@@ -87,4 +89,20 @@ fn daemon_hashes_are_pinned() {
         ]
     );
     assert!(!SHA256.contains("-core") && !SHA256.contains("-full"));
+}
+
+#[test]
+fn the_templates_are_unsigned() {
+    for text in [WINDOWS, LINUX] {
+        let manifest: Value = serde_json::from_str(text).unwrap();
+        for member in ["files", "publisherKey", "signature"] {
+            assert!(manifest.get(member).is_none(), "{member}");
+        }
+    }
+}
+
+#[test]
+fn the_daemon_licence_is_vendored() {
+    assert!(MPL.starts_with("Mozilla Public License Version 2.0"));
+    assert!(NOTICE.contains("lapis-p2p") && NOTICE.contains("MPL-2.0"));
 }

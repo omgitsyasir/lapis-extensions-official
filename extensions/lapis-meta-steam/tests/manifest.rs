@@ -1,12 +1,13 @@
-//! The JSON files shipped beside the program: the manifest template, against what the schema
-//! asks of its members (the files, entry point and signature are added when a package is
-//! made), and the schema of `config.json`.
+//! The JSON files shipped beside the program: the per-platform manifest templates, against
+//! what the schema asks of their members (the files and signature are added by `lapis-extpack`
+//! when a package is made), and the schema of `config.json`.
 
 use lapis_meta_steam::config::ApiKey;
 use regex::Regex;
 use serde_json::{json, Value};
 
-const TEMPLATE: &str = include_str!("../lapis-extension.json");
+const WINDOWS: &str = include_str!("../lapis-extension.windows.json");
+const LINUX: &str = include_str!("../lapis-extension.linux.json");
 const CONFIG_SCHEMA: &str = include_str!("../config.schema.json");
 
 #[test]
@@ -36,10 +37,8 @@ fn the_config_schema_agrees_with_the_program() {
     assert!(pattern.is_match(""));
 }
 
-#[test]
-fn the_template_describes_this_extension() {
-    let manifest: Value = serde_json::from_str(TEMPLATE).unwrap();
-    let expected = json!({
+fn expected(platform: &str, entry_point: &str) -> Value {
+    json!({
         "schemaVersion": 1,
         "id": "lapis-meta-steam",
         "version": env!("CARGO_PKG_VERSION"),
@@ -47,20 +46,49 @@ fn the_template_describes_this_extension() {
         "displayName": "Steam metadata",
         "provides": ["metadata:steam"],
         "permissions": ["network"],
-        "platforms": ["windows", "linux"],
-    });
-    assert_eq!(manifest, expected);
+        "platforms": [platform],
+        "entryPoints": [entry_point],
+    })
+}
+
+#[test]
+fn templates_are_exact() {
+    let windows: Value = serde_json::from_str(WINDOWS).unwrap();
+    let linux: Value = serde_json::from_str(LINUX).unwrap();
+    assert_eq!(windows, expected("windows", "bin/lapis-meta-steam.exe"));
+    assert_eq!(linux, expected("linux", "bin/lapis-meta-steam"));
+}
+
+#[test]
+fn the_templates_are_unsigned() {
+    for text in [WINDOWS, LINUX] {
+        let manifest: Value = serde_json::from_str(text).unwrap();
+        for member in ["files", "publisherKey", "signature"] {
+            assert!(manifest.get(member).is_none(), "{member}");
+        }
+    }
+}
+
+/// The release workflow substitutes `{platform}` into `lapis-extension.{platform}.json`.
+#[test]
+fn the_templates_follow_the_release_naming() {
+    for (platform, text) in [("windows", WINDOWS), ("linux", LINUX)] {
+        let manifest: Value = serde_json::from_str(text).unwrap();
+        assert_eq!(manifest["platforms"], json!([platform]));
+    }
 }
 
 /// `id` is the package's folder name and `version` the version folder's.
 #[test]
 fn names_are_safe_as_folders() {
-    let manifest: Value = serde_json::from_str(TEMPLATE).unwrap();
-    for member in ["id", "version"] {
-        let name = manifest[member].as_str().unwrap();
-        assert!(!name.is_empty() && name.len() <= 64);
-        assert!(!name.starts_with('.') && !name.ends_with('.'));
-        let allowed = |c: char| c.is_ascii_alphanumeric() || "._-+".contains(c);
-        assert!(name.chars().all(allowed), "{name}");
+    for text in [WINDOWS, LINUX] {
+        let manifest: Value = serde_json::from_str(text).unwrap();
+        for member in ["id", "version"] {
+            let name = manifest[member].as_str().unwrap();
+            assert!(!name.is_empty() && name.len() <= 64);
+            assert!(!name.starts_with('.') && !name.ends_with('.'));
+            let allowed = |c: char| c.is_ascii_alphanumeric() || "._-+".contains(c);
+            assert!(name.chars().all(allowed), "{name}");
+        }
     }
 }

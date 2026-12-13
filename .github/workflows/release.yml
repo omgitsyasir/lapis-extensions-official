@@ -1,0 +1,129 @@
+# The lapis-core tag v0.1.0-beta.3 must exist before the first release tag is pushed
+# (it provides the `tag-prefix` input of extension-release.yml).
+name: release
+
+on:
+  push:
+    tags: ['lapis-meta-steam-v*', 'lapis-p2p-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re)publish
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    outputs:
+      extension: ${{ steps.resolve.outputs.extension }}
+      tag-prefix: ${{ steps.resolve.outputs.tag-prefix }}
+      manifest: ${{ steps.resolve.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      - name: Derive the extension and check the tag against the versions
+        id: resolve
+        run: |
+          # The reusable workflow checks out the caller's github.ref for the manifest; the
+          # run must be on the tag so binaries and signed manifest come from one commit.
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF" != "refs/tags/$RELEASE_TAG" ]; then
+            echo "::error::run the workflow from the tag itself ($RELEASE_TAG)"; exit 1
+          fi
+          case "$RELEASE_TAG" in
+            lapis-meta-steam-v*) ext=lapis-meta-steam ;;
+            lapis-p2p-v*) ext=lapis-p2p ;;
+            *) echo "::error::tag $RELEASE_TAG has no known extension prefix"; exit 1 ;;
+          esac
+          version="${RELEASE_TAG#"$ext-v"}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::malformed version '$version' in tag $RELEASE_TAG"; exit 1
+          fi
+          cargo_version="$(cargo metadata --no-deps --format-version 1 \
+            | jq -r --arg ext "$ext" '.packages[] | select(.name == $ext) | .version')"
+          if [ "$cargo_version" != "$version" ]; then
+            echo "::error::tag version $version does not match Cargo version $cargo_version"; exit 1
+          fi
+          for platform in windows linux; do
+            manifest_version="$(jq -r .version "extensions/$ext/lapis-extension.$platform.json")"
+            if [ "$manifest_version" != "$version" ]; then
+              echo "::error::tag version $version does not match the $platform template version $manifest_version"; exit 1
+            fi
+          done
+          {
+            echo "extension=$ext"
+            echo "tag-prefix=$ext-"
+            echo "manifest=extensions/$ext/lapis-extension.{platform}.json"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [windows, linux]
+    runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTUP_TOOLCHAIN: '1.90'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      - name: Install Rust 1.90
+        run: rustup toolchain install 1.90 --profile minimal
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - name: Stage
+        env:
+          EXTENSION: ${{ needs.resolve.outputs.extension }}
+          PLATFORM: ${{ matrix.platform }}
+        run: just stage "$EXTENSION" "$PLATFORM"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: staging-${{ matrix.platform }}
+          path: target/staging/${{ needs.resolve.outputs.extension }}/${{ matrix.platform }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [resolve, build]
+    permissions:
+      contents: write
+    uses: omgitsyasir/lapis-core/.github/workflows/extension-release.yml@v0.1.0-beta.3
+    with:
+      # The full tag, e.g. lapis-p2p-v0.1.0; the release is created under it.
+      tag: ${{ inputs.tag || github.ref_name }}
+      # The reusable workflow strips this prefix and an optional `v` and marks the release
+      # a prerelease only when the version that remains has a `-` (lapis-core v0.1.0-beta.3).
+      tag-prefix: ${{ needs.resolve.outputs.tag-prefix }}
+      platforms: 'windows linux'
+      manifest: ${{ needs.resolve.outputs.manifest }}
+      artifact: 'staging-{platform}'
+      core-ref: 'v0.1.0-beta.3'
+      # Repo variable; empty means no pin. Set it once the publisher key exists.
+      publisher-key: ${{ vars.LAPIS_PUBLISHER_KEY }}
+    secrets:
+      # The real key lives in this repo's `release` environment secret, which takes
+      # precedence (lapis-core docs/extensions.md, "Release workflow").
+      LAPIS_SIGNING_KEY: ${{ secrets.LAPIS_SIGNING_KEY }}
