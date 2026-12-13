@@ -1,7 +1,7 @@
 [package]
 name = "lapis-meta-steam"
 description = "Steam metadata and achievement schema provider for Lapis"
-version = "0.1.0"
+version = "0.2.0"
 publish = false
 edition.workspace = true
 rust-version.workspace = true
@@ -19,6 +19,6 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [dev-dependencies]
 # The host's own types, so tests read a description as it will. Committed code only.
-lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", rev = "2b90eeb053e6b0d15359c7b665437fed6ae205e3" }
-lapis-extensions = { git = "https://github.com/omgitsyasir/lapis-core", rev = "2b90eeb053e6b0d15359c7b665437fed6ae205e3" }
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", rev = "5ef3f21413f90116e325e81b9e67c7a6883b49c7" }
+lapis-extensions = { git = "https://github.com/omgitsyasir/lapis-core", rev = "5ef3f21413f90116e325e81b9e67c7a6883b49c7" }
 regex = "1"

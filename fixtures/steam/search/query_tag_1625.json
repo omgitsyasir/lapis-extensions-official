@@ -1,0 +1,586 @@
+{
+  "response": {
+    "metadata": {
+      "total_matching_records": 17864
+    },
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 216150,
+        "success": 1,
+        "name": "MapleStory",
+        "basic_info": {
+          "short_description": "Join over 260 million players worldwide in MapleStory, the world’s biggest 2D MMORPG adventure! Play now for free."
+        },
+        "release": {
+          "steam_release_date": 1344546240
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/216150/${FILENAME}?t=1796950813",
+          "main_capsule": "1dc268eb471a80c3af2f3ae5e23877301325c72c/capsule_616x353.jpg",
+          "small_capsule": "9c08427313c517368c4da57530fe59f552bd97b8/capsule_231x87.jpg",
+          "header": "a06685b416c4ac44844b95f58dcbf2afebe8dcb4/header.jpg",
+          "library_capsule": "285597cd2c541a8b261c236587afa0792c183253/library_capsule.jpg",
+          "library_capsule_2x": "285597cd2c541a8b261c236587afa0792c183253/library_capsule_2x.jpg",
+          "library_hero": "6a3b739f0a8080e3317e5cb46ee3cf5b8a868d7a/library_hero.jpg",
+          "library_hero_2x": "6a3b739f0a8080e3317e5cb46ee3cf5b8a868d7a/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1754,
+            "weight": 650
+          },
+          {
+            "tagid": 5379,
+            "weight": 594
+          },
+          {
+            "tagid": 113,
+            "weight": 593
+          },
+          {
+            "tagid": 4747,
+            "weight": 583
+          },
+          {
+            "tagid": 4236,
+            "weight": 571
+          },
+          {
+            "tagid": 6730,
+            "weight": 555
+          },
+          {
+            "tagid": 3798,
+            "weight": 550
+          },
+          {
+            "tagid": 3859,
+            "weight": 527
+          },
+          {
+            "tagid": 4085,
+            "weight": 514
+          },
+          {
+            "tagid": 4726,
+            "weight": 513
+          },
+          {
+            "tagid": 1685,
+            "weight": 510
+          },
+          {
+            "tagid": 6971,
+            "weight": 504
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1426210,
+        "success": 1,
+        "name": "It Takes Two",
+        "basic_info": {
+          "short_description": "Embark on the craziest journey of your life in It Takes Two. Invite a friend to join for free with Friend’s Pass and work together across a huge variety of gleefully disruptive gameplay challenges.  Winner of GAME OF THE YEAR at the Game Awards 2021."
+        },
+        "release": {
+          "steam_release_date": 1616731207
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1426210/${FILENAME}?t=1796999535",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1685,
+            "weight": 1496
+          },
+          {
+            "tagid": 3859,
+            "weight": 1085
+          },
+          {
+            "tagid": 10816,
+            "weight": 902
+          },
+          {
+            "tagid": 3841,
+            "weight": 875
+          },
+          {
+            "tagid": 3843,
+            "weight": 736
+          },
+          {
+            "tagid": 1664,
+            "weight": 677
+          },
+          {
+            "tagid": 21,
+            "weight": 561
+          },
+          {
+            "tagid": 1742,
+            "weight": 469
+          },
+          {
+            "tagid": 4508,
+            "weight": 412
+          },
+          {
+            "tagid": 7368,
+            "weight": 403
+          },
+          {
+            "tagid": 5537,
+            "weight": 306
+          },
+          {
+            "tagid": 4106,
+            "weight": 275
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1030300,
+        "success": 1,
+        "name": "Hollow Knight: Silksong",
+        "basic_info": {
+          "short_description": "Discover a vast, haunted kingdom in Hollow Knight: Silksong! Explore, fight and survive as you ascend to the peak of a land ruled by silk and song."
+        },
+        "release": {
+          "steam_release_date": 1756994412
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1030300/${FILENAME}?t=1797001238",
+          "main_capsule": "0af0738a69eb4d07967944805033efc5b38f8595/capsule_616x353.jpg",
+          "small_capsule": "9f502d9a3ac6a5dbf39675285bd6c661c55fb456/capsule_231x87.jpg",
+          "header": "825cc71ed73a41c2c172be2ed8c4d970838a4720/header.jpg",
+          "library_capsule": "5a63944159e3d0bf21246b87faaaf87bed08ce36/library_capsule.jpg",
+          "library_capsule_2x": "5a63944159e3d0bf21246b87faaaf87bed08ce36/library_capsule_2x.jpg",
+          "library_hero": "76b04e3e326ddf123c44996fc01c53feb2ecfd03/library_hero.jpg",
+          "library_hero_2x": "76b04e3e326ddf123c44996fc01c53feb2ecfd03/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1628,
+            "weight": 813
+          },
+          {
+            "tagid": 4026,
+            "weight": 696
+          },
+          {
+            "tagid": 492,
+            "weight": 666
+          },
+          {
+            "tagid": 1756,
+            "weight": 643
+          },
+          {
+            "tagid": 29482,
+            "weight": 632
+          },
+          {
+            "tagid": 3871,
+            "weight": 626
+          },
+          {
+            "tagid": 4182,
+            "weight": 585
+          },
+          {
+            "tagid": 1625,
+            "weight": 565
+          },
+          {
+            "tagid": 3834,
+            "weight": 516
+          },
+          {
+            "tagid": 7208,
+            "weight": 473
+          },
+          {
+            "tagid": 21,
+            "weight": 459
+          },
+          {
+            "tagid": 5411,
+            "weight": 450
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4084710,
+        "success": 1,
+        "name": "Rayman Legends Retold",
+        "basic_info": {
+          "short_description": "Embark on a bold reimagining of the beloved platformer, with new visuals and a retold story. Play solo or in up to 4‑player couch co‑op, explore a mysterious new realm, jam through new musical stages, and more!"
+        },
+        "release": {
+          "steam_release_date": 1796313535
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4084710/${FILENAME}?t=1796401127",
+          "main_capsule": "77ebe6010474d0d7f06f472b90d6da793709c9ef/capsule_616x353.jpg",
+          "small_capsule": "d032925d422fcbd903a1ee7b6d2738d747c85c2f/capsule_231x87.jpg",
+          "header": "4fc23980ce04f33d7dc91bf38d74591ec00015cb/header.jpg",
+          "library_capsule": "442a7a88ce56547b328c32a66b24f511f166f01e/library_capsule.jpg",
+          "library_capsule_2x": "442a7a88ce56547b328c32a66b24f511f166f01e/library_capsule_2x.jpg",
+          "library_hero": "5e66794fa3a07fec0b38745231461116bc9e2d86/library_hero.jpg",
+          "library_hero_2x": "5e66794fa3a07fec0b38745231461116bc9e2d86/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 4106,
+            "weight": 683
+          },
+          {
+            "tagid": 1625,
+            "weight": 664
+          },
+          {
+            "tagid": 3798,
+            "weight": 626
+          },
+          {
+            "tagid": 3841,
+            "weight": 622
+          },
+          {
+            "tagid": 1685,
+            "weight": 584
+          },
+          {
+            "tagid": 5379,
+            "weight": 584
+          },
+          {
+            "tagid": 1734,
+            "weight": 577
+          },
+          {
+            "tagid": 4840,
+            "weight": 554
+          },
+          {
+            "tagid": 4305,
+            "weight": 520
+          },
+          {
+            "tagid": 5350,
+            "weight": 508
+          },
+          {
+            "tagid": 21,
+            "weight": 486
+          },
+          {
+            "tagid": 19,
+            "weight": 474
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4231820,
+        "success": 1,
+        "name": "Castlevania: Belmont's Curse",
+        "basic_info": {
+          "short_description": "Crimson Curse —Will Your Fate Bloom in Despair or Salvation\r\nSet 23 years after Castlevania Dracula's Curse - follow Rose Belmont's journey in an all new 2D Action-Exploration title from KONAMI, Evil Empire and Motion Twin."
+        },
+        "release": {
+          "steam_release_date": 1792036952
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4231820/${FILENAME}?t=1796948938",
+          "main_capsule": "03a29ad783287b690ab8fab0496d26b05cb872e7/capsule_616x353.jpg",
+          "small_capsule": "2ce9921d044de1c749da39763f8c03edd5c91d78/capsule_231x87.jpg",
+          "header": "6b65aec2c398006aea8b76e1463cc34d0e4ba68b/header.jpg",
+          "library_capsule": "a296479a772d37cfb6c36c59059b72d663abca38/library_capsule.jpg",
+          "library_capsule_2x": "a296479a772d37cfb6c36c59059b72d663abca38/library_capsule_2x.jpg",
+          "library_hero": "a86259a3a341818b144f97400c4cc5b3db0e708e/library_hero.jpg",
+          "library_hero_2x": "a86259a3a341818b144f97400c4cc5b3db0e708e/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1628,
+            "weight": 1056
+          },
+          {
+            "tagid": 19,
+            "weight": 884
+          },
+          {
+            "tagid": 7208,
+            "weight": 824
+          },
+          {
+            "tagid": 5379,
+            "weight": 670
+          },
+          {
+            "tagid": 1625,
+            "weight": 644
+          },
+          {
+            "tagid": 4231,
+            "weight": 627
+          },
+          {
+            "tagid": 4106,
+            "weight": 592
+          },
+          {
+            "tagid": 122,
+            "weight": 558
+          },
+          {
+            "tagid": 3871,
+            "weight": 481
+          },
+          {
+            "tagid": 12686,
+            "weight": 481
+          },
+          {
+            "tagid": 4604,
+            "weight": 472
+          },
+          {
+            "tagid": 3834,
+            "weight": 429
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 367520,
+        "success": 1,
+        "name": "Hollow Knight",
+        "basic_info": {
+          "short_description": "Forge your own path in Hollow Knight! An epic action adventure through a vast ruined kingdom of insects and heroes. Explore twisting caverns, battle tainted creatures and befriend bizarre bugs, all in a classic, hand-drawn 2D style."
+        },
+        "release": {
+          "steam_release_date": 1487959251
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/367520/${FILENAME}?t=1776125684",
+          "main_capsule": "f30cc19e25cce7e46cd7dfe89f3ee7852e634232/capsule_616x353.jpg",
+          "small_capsule": "fba7289f4c7e90ae9c0caa87e4225f3f9111d7dd/capsule_231x87.jpg",
+          "header": "3c3489495136b26b34f8a9543c7f5645b99d388c/header.jpg",
+          "library_capsule": "1eebc7e077ee345f126df35cd99c124273c4e4e3/library_capsule.jpg",
+          "library_capsule_2x": "1eebc7e077ee345f126df35cd99c124273c4e4e3/library_capsule_2x.jpg",
+          "library_hero": "0daf3933d392d7bb7c5a890917e20c917fcc458e/library_hero.jpg",
+          "library_hero_2x": "0daf3933d392d7bb7c5a890917e20c917fcc458e/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1628,
+            "weight": 935
+          },
+          {
+            "tagid": 1625,
+            "weight": 700
+          },
+          {
+            "tagid": 29482,
+            "weight": 692
+          },
+          {
+            "tagid": 4026,
+            "weight": 688
+          },
+          {
+            "tagid": 1756,
+            "weight": 684
+          },
+          {
+            "tagid": 3871,
+            "weight": 681
+          },
+          {
+            "tagid": 492,
+            "weight": 681
+          },
+          {
+            "tagid": 4182,
+            "weight": 557
+          },
+          {
+            "tagid": 3834,
+            "weight": 525
+          },
+          {
+            "tagid": 4166,
+            "weight": 521
+          },
+          {
+            "tagid": 21,
+            "weight": 477
+          },
+          {
+            "tagid": 1742,
+            "weight": 467
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 291550,
+        "success": 1,
+        "name": "Brawlhalla",
+        "basic_info": {
+          "short_description": "An epic platform fighter for up to 8 players online or local. Try casual free-for-alls, ranked matches, or invite friends to a private room. And it's free! Play cross-platform with millions of players on PlayStation, Xbox, Nintendo Switch, iOS, Android & Steam! Frequent updates. Over sixty Legends."
+        },
+        "release": {
+          "steam_release_date": 1508259660,
+          "original_release_date": 1508223600
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/291550/${FILENAME}?t=1796849878",
+          "main_capsule": "42302171b673ec184aa43a5c92926351bfd28759/capsule_616x353_alt_assets_14.jpg",
+          "small_capsule": "4e49c78b97c238a47e00fdbd3505b6e09d6a8e2b/capsule_231x87_alt_assets_14.jpg",
+          "header": "7245c29fd18d60653b045b58de68aa8c4e097b1c/header_alt_assets_14.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 113,
+            "weight": 962
+          },
+          {
+            "tagid": 3859,
+            "weight": 701
+          },
+          {
+            "tagid": 1743,
+            "weight": 669
+          },
+          {
+            "tagid": 4736,
+            "weight": 513
+          },
+          {
+            "tagid": 5379,
+            "weight": 489
+          },
+          {
+            "tagid": 597,
+            "weight": 467
+          },
+          {
+            "tagid": 7368,
+            "weight": 463
+          },
+          {
+            "tagid": 1625,
+            "weight": 459
+          },
+          {
+            "tagid": 7481,
+            "weight": 457
+          },
+          {
+            "tagid": 1685,
+            "weight": 457
+          },
+          {
+            "tagid": 3841,
+            "weight": 447
+          },
+          {
+            "tagid": 19,
+            "weight": 447
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 996580,
+        "success": 1,
+        "name": "Spyro™ Reignited Trilogy",
+        "basic_info": {
+          "short_description": "Same sick burns, same smoldering attitude, now all scaled up in stunning HD, Spyro is back in the Spyro™ Reignited Trilogy! Rekindle the fire with remastered versions of the original three games, Spyro™ the Dragon, Spyro™ 2: Ripto's Rage! and Spyro™: Year of the Dragon."
+        },
+        "release": {
+          "steam_release_date": 1567530000
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/996580/${FILENAME}?t=1797034079",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 5395,
+            "weight": 887
+          },
+          {
+            "tagid": 21,
+            "weight": 811
+          },
+          {
+            "tagid": 4046,
+            "weight": 724
+          },
+          {
+            "tagid": 5708,
+            "weight": 708
+          },
+          {
+            "tagid": 5350,
+            "weight": 663
+          },
+          {
+            "tagid": 19,
+            "weight": 613
+          },
+          {
+            "tagid": 4182,
+            "weight": 609
+          },
+          {
+            "tagid": 1693,
+            "weight": 602
+          },
+          {
+            "tagid": 1625,
+            "weight": 541
+          },
+          {
+            "tagid": 5652,
+            "weight": 529
+          },
+          {
+            "tagid": 4305,
+            "weight": 449
+          },
+          {
+            "tagid": 4726,
+            "weight": 445
+          }
+        ]
+      }
+    ]
+  }
+}

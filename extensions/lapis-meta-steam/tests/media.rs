@@ -4,7 +4,7 @@ mod support;
 
 use std::fs;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use lapis_meta_steam::http::{Clock, Options, Response, Transport, TransportError};
 use serde_json::{json, Value};
@@ -193,6 +193,10 @@ impl Clock for Slow {
     }
 
     fn sleep(&self, _: Duration) {}
+
+    fn wall(&self) -> SystemTime {
+        SystemTime::UNIX_EPOCH
+    }
 }
 
 #[test]

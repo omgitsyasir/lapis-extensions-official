@@ -1,0 +1,585 @@
+{
+  "response": {
+    "metadata": {
+      "total_matching_records": 16397
+    },
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 4078430,
+        "success": 1,
+        "name": "STAR WARS: Galactic Racer™",
+        "basic_info": {
+          "short_description": "STAR WARS: Galactic Racer™ is a ​runs-based, ​high-stakes reinvention of racing born in the lawless Outer Rim. With the Empire gone and the galaxy rebuilding, the Galactic League is created: an underground, unsanctioned circuit where syndicates bankroll chaos and champions are forged. "
+        },
+        "release": {
+          "steam_release_date": 1791277112
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4078430/${FILENAME}?t=1796991076",
+          "main_capsule": "bdd1adf45b0afc6b0ca99227520e208d453430cf/capsule_616x353_alt_assets_0.jpg",
+          "small_capsule": "18d6e0c2538931ba38490c9276c9f5027f97ea83/capsule_231x87_alt_assets_0.jpg",
+          "header": "e1017a02f2a3747c9059d255136fa1331e189b16/header_alt_assets_0.jpg",
+          "library_capsule": "16514821db6559e75c9067285fee5dd198492aee/library_capsule.jpg",
+          "library_capsule_2x": "16514821db6559e75c9067285fee5dd198492aee/library_capsule_2x.jpg",
+          "library_hero": "541b6180ab006e79bb64ad768ad523ef0207c489/library_hero.jpg",
+          "library_hero_2x": "541b6180ab006e79bb64ad768ad523ef0207c489/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 699,
+            "weight": 745
+          },
+          {
+            "tagid": 3859,
+            "weight": 677
+          },
+          {
+            "tagid": 1716,
+            "weight": 640
+          },
+          {
+            "tagid": 4182,
+            "weight": 620
+          },
+          {
+            "tagid": 21,
+            "weight": 616
+          },
+          {
+            "tagid": 4145,
+            "weight": 610
+          },
+          {
+            "tagid": 3878,
+            "weight": 600
+          },
+          {
+            "tagid": 19,
+            "weight": 535
+          },
+          {
+            "tagid": 1775,
+            "weight": 522
+          },
+          {
+            "tagid": 1644,
+            "weight": 505
+          },
+          {
+            "tagid": 6426,
+            "weight": 471
+          },
+          {
+            "tagid": 3942,
+            "weight": 450
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2868840,
+        "success": 1,
+        "name": "Slay the Spire 2",
+        "basic_info": {
+          "short_description": "The iconic roguelike deckbuilder returns. Craft a unique deck, encounter bizarre creatures, and discover relics of immense power in Slay the Spire 2!"
+        },
+        "release": {
+          "steam_release_date": 1772733048
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2868840/${FILENAME}?t=1787169309",
+          "main_capsule": "6a19172e7bc3045dd4625018ca82dce8a18ed0ab/capsule_616x353.jpg",
+          "small_capsule": "fb0ad136e9eaa4297a1ab3440d88ecb7209f44a2/capsule_231x87.jpg",
+          "header": "b0958d387dc366211e0f353443710cfcf9fdb020/header.jpg",
+          "library_capsule": "4bf4dad2c9c82b1989eee4a664ca7ce7bf3cc4a7/library_600x900.jpg",
+          "library_capsule_2x": "4bf4dad2c9c82b1989eee4a664ca7ce7bf3cc4a7/library_600x900_2x.jpg",
+          "library_hero": "142685c713492a21940cf2c01e50f85aca5780c8/library_hero.jpg",
+          "library_hero_2x": "142685c713492a21940cf2c01e50f85aca5780c8/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1716,
+            "weight": 1018
+          },
+          {
+            "tagid": 1666,
+            "weight": 912
+          },
+          {
+            "tagid": 32322,
+            "weight": 845
+          },
+          {
+            "tagid": 1685,
+            "weight": 798
+          },
+          {
+            "tagid": 9,
+            "weight": 729
+          },
+          {
+            "tagid": 1091588,
+            "weight": 675
+          },
+          {
+            "tagid": 3859,
+            "weight": 669
+          },
+          {
+            "tagid": 4325,
+            "weight": 583
+          },
+          {
+            "tagid": 791774,
+            "weight": 484
+          },
+          {
+            "tagid": 492,
+            "weight": 464
+          },
+          {
+            "tagid": 4026,
+            "weight": 372
+          },
+          {
+            "tagid": 3959,
+            "weight": 370
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 632360,
+        "success": 1,
+        "name": "Risk of Rain 2",
+        "basic_info": {
+          "short_description": "Escape a chaotic alien planet by fighting through hordes of frenzied monsters – with your friends, or on your own. Combine loot in surprising ways and master each character until you become the havoc you feared upon your first crash landing."
+        },
+        "release": {
+          "steam_release_date": 1597157640
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/632360/${FILENAME}?t=1791475448",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 3814,
+            "weight": 872
+          },
+          {
+            "tagid": 42804,
+            "weight": 862
+          },
+          {
+            "tagid": 3859,
+            "weight": 836
+          },
+          {
+            "tagid": 1685,
+            "weight": 747
+          },
+          {
+            "tagid": 1716,
+            "weight": 697
+          },
+          {
+            "tagid": 3959,
+            "weight": 685
+          },
+          {
+            "tagid": 19,
+            "weight": 665
+          },
+          {
+            "tagid": 353880,
+            "weight": 625
+          },
+          {
+            "tagid": 4236,
+            "weight": 505
+          },
+          {
+            "tagid": 3843,
+            "weight": 432
+          },
+          {
+            "tagid": 1774,
+            "weight": 385
+          },
+          {
+            "tagid": 1756,
+            "weight": 375
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 3224770,
+        "success": 1,
+        "name": "Umamusume: Pretty Derby",
+        "basic_info": {
+          "short_description": "Umamusume: Pretty Derby, winner of Best Mobile Game at The Game Awards 2025, is ready to race! Scout featured trainees and supporters as you navigate the immersive sports life simulation through the game's in-depth training system and top-of-the-line 3D graphics!"
+        },
+        "release": {
+          "steam_release_date": 1750819297
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3224770/${FILENAME}?t=1796027695",
+          "main_capsule": "8c2672fc6a85ca0daf3e2786884696e9cb61a2a8/capsule_616x353.jpg",
+          "small_capsule": "8ec1b9ecbdf9af10a1c21aaf1b2a2f3be58bf097/capsule_231x87.jpg",
+          "header": "4c813a42cc79c64901f2e1fa3dce196366844613/header.jpg",
+          "library_capsule": "3852b4c1eabeaa0e0e63a8d7ab3497c45fa80776/library_capsule.jpg",
+          "library_capsule_2x": "3852b4c1eabeaa0e0e63a8d7ab3497c45fa80776/library_capsule_2x.jpg",
+          "library_hero": "f4c6036a9e493a14ce4b3773d1dba2cd78f4fa86/library_hero.jpg",
+          "library_hero_2x": "f4c6036a9e493a14ce4b3773d1dba2cd78f4fa86/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 4085,
+            "weight": 919
+          },
+          {
+            "tagid": 6041,
+            "weight": 769
+          },
+          {
+            "tagid": 4726,
+            "weight": 747
+          },
+          {
+            "tagid": 113,
+            "weight": 745
+          },
+          {
+            "tagid": 16250,
+            "weight": 667
+          },
+          {
+            "tagid": 699,
+            "weight": 561
+          },
+          {
+            "tagid": 3959,
+            "weight": 555
+          },
+          {
+            "tagid": 701,
+            "weight": 543
+          },
+          {
+            "tagid": 12472,
+            "weight": 499
+          },
+          {
+            "tagid": 599,
+            "weight": 463
+          },
+          {
+            "tagid": 1716,
+            "weight": 443
+          },
+          {
+            "tagid": 4136,
+            "weight": 427
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4459590,
+        "success": 1,
+        "name": "Slotbound",
+        "basic_info": {
+          "short_description": "A roguelike auto-battler defense where luck meets strategy. Spin a 3x3 slot machine to summon units and grow your army by absorbing others. Use Items and Cores to manipulate the odds and survive challenging judgement waves and boss waves. Every spin and every choice counts."
+        },
+        "release": {
+          "steam_release_date": 1794535606
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4459590/${FILENAME}?t=1795587406",
+          "main_capsule": "ab63370938a804df9d1250d239d4c997683fd7cd/capsule_616x353.jpg",
+          "small_capsule": "d64e41eb0453bee4446e8b7613054f88fe7afa77/capsule_231x87.jpg",
+          "header": "560f439f789caa08634fbf9ff462c73bf06fbf41/header.jpg",
+          "library_capsule": "192507d59b43d7123e4c219a1c56ad768338675c/library_capsule.jpg",
+          "library_capsule_2x": "192507d59b43d7123e4c219a1c56ad768338675c/library_capsule_2x.jpg",
+          "library_hero": "9abceb76e4f410fd6cbe4732b0004bdd37f2dcdc/library_hero.jpg",
+          "library_hero_2x": "9abceb76e4f410fd6cbe4732b0004bdd37f2dcdc/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 9,
+            "weight": 1165
+          },
+          {
+            "tagid": 7926,
+            "weight": 1072
+          },
+          {
+            "tagid": 1084988,
+            "weight": 900
+          },
+          {
+            "tagid": 1716,
+            "weight": 821
+          },
+          {
+            "tagid": 3964,
+            "weight": 649
+          },
+          {
+            "tagid": 3959,
+            "weight": 622
+          },
+          {
+            "tagid": 1645,
+            "weight": 596
+          },
+          {
+            "tagid": 3813,
+            "weight": 582
+          },
+          {
+            "tagid": 3871,
+            "weight": 476
+          },
+          {
+            "tagid": 1684,
+            "weight": 384
+          },
+          {
+            "tagid": 4057,
+            "weight": 357
+          },
+          {
+            "tagid": 492,
+            "weight": 331
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1942280,
+        "success": 1,
+        "name": "Brotato",
+        "basic_info": {
+          "short_description": "Brotato is a top-down arena shooter roguelite where you play a potato wielding up to 6 weapons at a time to fight off hordes of aliens. Choose from a variety of traits and items to create unique builds and survive until help arrives."
+        },
+        "release": {
+          "steam_release_date": 1687514379
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1942280/${FILENAME}?t=1796270201",
+          "main_capsule": "d4f42bb8b3e38321da2a40e7cc3185a6978ce8ad/capsule_616x353.jpg",
+          "small_capsule": "6165a15f07dda4b755fd1b29aefd411710318119/capsule_231x87.jpg",
+          "header": "f98281910016f8924be37cce3d4b119f5223a358/header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "b71bcf668c1411086681df7ad5f23930f85eecfe/library_hero.jpg",
+          "library_hero_2x": "b71bcf668c1411086681df7ad5f23930f85eecfe/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1716,
+            "weight": 707
+          },
+          {
+            "tagid": 4182,
+            "weight": 607
+          },
+          {
+            "tagid": 4885,
+            "weight": 591
+          },
+          {
+            "tagid": 42804,
+            "weight": 590
+          },
+          {
+            "tagid": 3841,
+            "weight": 563
+          },
+          {
+            "tagid": 723991,
+            "weight": 561
+          },
+          {
+            "tagid": 3859,
+            "weight": 555
+          },
+          {
+            "tagid": 1662,
+            "weight": 524
+          },
+          {
+            "tagid": 5547,
+            "weight": 503
+          },
+          {
+            "tagid": 3959,
+            "weight": 499
+          },
+          {
+            "tagid": 3942,
+            "weight": 491
+          },
+          {
+            "tagid": 4711,
+            "weight": 449
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 250900,
+        "success": 1,
+        "name": "The Binding of Isaac: Rebirth",
+        "basic_info": {
+          "short_description": "The Binding of Isaac: Rebirth is a randomly generated action RPG shooter with heavy Rogue-like elements. Following Isaac on his journey players will find bizarre treasures that change Isaac’s form giving him super human abilities and enabling him to fight off droves of mysterious creatures, discover secrets and fight his way to safety."
+        },
+        "release": {
+          "steam_release_date": 1415124000,
+          "original_release_date": 0
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/250900/${FILENAME}?t=1731977365",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 42804,
+            "weight": 1077
+          },
+          {
+            "tagid": 1716,
+            "weight": 977
+          },
+          {
+            "tagid": 492,
+            "weight": 836
+          },
+          {
+            "tagid": 4711,
+            "weight": 803
+          },
+          {
+            "tagid": 4026,
+            "weight": 719
+          },
+          {
+            "tagid": 3964,
+            "weight": 599
+          },
+          {
+            "tagid": 1720,
+            "weight": 515
+          },
+          {
+            "tagid": 1756,
+            "weight": 463
+          },
+          {
+            "tagid": 4182,
+            "weight": 454
+          },
+          {
+            "tagid": 4342,
+            "weight": 439
+          },
+          {
+            "tagid": 3871,
+            "weight": 378
+          },
+          {
+            "tagid": 3841,
+            "weight": 360
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2124120,
+        "success": 1,
+        "name": "SULFUR",
+        "basic_info": {
+          "short_description": "SULFUR is a modern old-school action-adventure: Outsmart enemies, find treasure, improve weapons, harness powers. Delve deeper, find answers, make it end."
+        },
+        "release": {
+          "steam_release_date": 1793192382
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2124120/${FILENAME}?t=1796806132",
+          "main_capsule": "add4189f7072b5de676de00e9876c94c8e04807b/capsule_616x353_alt_assets_10.jpg",
+          "small_capsule": "a2a718d4b0bf2f4b7eb00c9936b098df243de4f2/capsule_231x87_alt_assets_10.jpg",
+          "header": "9f9f872ff1f88cb41fc9ca0eb7212d50fa2a1e49/header_alt_assets_10.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 5765,
+            "weight": 557
+          },
+          {
+            "tagid": 42804,
+            "weight": 556
+          },
+          {
+            "tagid": 1199779,
+            "weight": 551
+          },
+          {
+            "tagid": 1663,
+            "weight": 550
+          },
+          {
+            "tagid": 4182,
+            "weight": 533
+          },
+          {
+            "tagid": 1720,
+            "weight": 524
+          },
+          {
+            "tagid": 1774,
+            "weight": 514
+          },
+          {
+            "tagid": 3959,
+            "weight": 513
+          },
+          {
+            "tagid": 4026,
+            "weight": 510
+          },
+          {
+            "tagid": 1716,
+            "weight": 499
+          },
+          {
+            "tagid": 4231,
+            "weight": 496
+          },
+          {
+            "tagid": 4106,
+            "weight": 484
+          }
+        ]
+      }
+    ]
+  }
+}

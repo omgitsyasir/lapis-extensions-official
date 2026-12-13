@@ -1,0 +1,585 @@
+{
+  "response": {
+    "metadata": {
+      "total_matching_records": 36404
+    },
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 1426210,
+        "success": 1,
+        "name": "It Takes Two",
+        "basic_info": {
+          "short_description": "Embark on the craziest journey of your life in It Takes Two. Invite a friend to join for free with Friend’s Pass and work together across a huge variety of gleefully disruptive gameplay challenges.  Winner of GAME OF THE YEAR at the Game Awards 2021."
+        },
+        "release": {
+          "steam_release_date": 1616731207
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1426210/${FILENAME}?t=1796999535",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1685,
+            "weight": 1496
+          },
+          {
+            "tagid": 3859,
+            "weight": 1085
+          },
+          {
+            "tagid": 10816,
+            "weight": 902
+          },
+          {
+            "tagid": 3841,
+            "weight": 875
+          },
+          {
+            "tagid": 3843,
+            "weight": 736
+          },
+          {
+            "tagid": 1664,
+            "weight": 677
+          },
+          {
+            "tagid": 21,
+            "weight": 561
+          },
+          {
+            "tagid": 1742,
+            "weight": 469
+          },
+          {
+            "tagid": 4508,
+            "weight": 412
+          },
+          {
+            "tagid": 7368,
+            "weight": 403
+          },
+          {
+            "tagid": 5537,
+            "weight": 306
+          },
+          {
+            "tagid": 4106,
+            "weight": 275
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1478500,
+        "success": 1,
+        "name": "Big Walk",
+        "basic_info": {
+          "short_description": "Hang out and get lost with close friends in a big world. A cooperative online walker-talker from the creators of Untitled Goose Game."
+        },
+        "release": {
+          "steam_release_date": 1785848172
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1478500/${FILENAME}?t=1785911674",
+          "main_capsule": "fdcb59d7679058d65e9d5200ef696ffa6070c9a2/capsule_616x353.jpg",
+          "small_capsule": "44da9fb07ebe477387355d7fce29560b55125cce/capsule_231x87.jpg",
+          "header": "62eeee1507dbac905e128a62f2ce690550238db0/header.jpg",
+          "library_capsule": "5ce4747b1a7c3f3431fefd16976ce4316ac3615e/library_capsule.jpg",
+          "library_capsule_2x": "5ce4747b1a7c3f3431fefd16976ce4316ac3615e/library_capsule_2x.jpg",
+          "library_hero": "f3bfb26a717fa99f84f4e831b1754e1f6a3032ad/library_hero.jpg",
+          "library_hero_2x": "f3bfb26a717fa99f84f4e831b1754e1f6a3032ad/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 4508,
+            "weight": 631
+          },
+          {
+            "tagid": 1664,
+            "weight": 615
+          },
+          {
+            "tagid": 3834,
+            "weight": 606
+          },
+          {
+            "tagid": 1695,
+            "weight": 598
+          },
+          {
+            "tagid": 3859,
+            "weight": 592
+          },
+          {
+            "tagid": 21,
+            "weight": 573
+          },
+          {
+            "tagid": 1654,
+            "weight": 560
+          },
+          {
+            "tagid": 4136,
+            "weight": 528
+          },
+          {
+            "tagid": 3839,
+            "weight": 507
+          },
+          {
+            "tagid": 597,
+            "weight": 479
+          },
+          {
+            "tagid": 4166,
+            "weight": 461
+          },
+          {
+            "tagid": 3810,
+            "weight": 460
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4656000,
+        "success": 1,
+        "name": "BOMBANANA!",
+        "basic_info": {
+          "short_description": "Chaotic bomb disposal fun with friends & monkeys! Work together as a 3-player co-op team of blind, deaf, and mute monkeys. Each player has only part of the needed information. Communicate, solve puzzles, and race against the clock. Can you defuse the bombs before they explode?"
+        },
+        "release": {
+          "steam_release_date": 1788351952
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4656000/${FILENAME}?t=1796590648",
+          "main_capsule": "5c8c9fb42a56e6fd25f2877053158fd207ffb028/capsule_616x353.jpg",
+          "small_capsule": "4b28cb7e3572e7ab0ffcd6a53030b1a719ff3fff/capsule_231x87.jpg",
+          "header": "99c086faba625a8d3bc459bab444087d257ccbe1/header.jpg",
+          "library_capsule": "feaeb8f6d4b829252a902f0acd2d8fd385271871/library_capsule.jpg",
+          "library_capsule_2x": "feaeb8f6d4b829252a902f0acd2d8fd385271871/library_capsule_2x.jpg",
+          "library_hero": "6432b9026df018c6db23dd752352a79faf880ebc/library_hero.jpg",
+          "library_hero_2x": "6432b9026df018c6db23dd752352a79faf880ebc/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 3859,
+            "weight": 1173
+          },
+          {
+            "tagid": 3843,
+            "weight": 1042
+          },
+          {
+            "tagid": 5711,
+            "weight": 931
+          },
+          {
+            "tagid": 1664,
+            "weight": 893
+          },
+          {
+            "tagid": 7178,
+            "weight": 676
+          },
+          {
+            "tagid": 1719,
+            "weight": 633
+          },
+          {
+            "tagid": 597,
+            "weight": 614
+          },
+          {
+            "tagid": 4136,
+            "weight": 533
+          },
+          {
+            "tagid": 16689,
+            "weight": 496
+          },
+          {
+            "tagid": 492,
+            "weight": 459
+          },
+          {
+            "tagid": 1685,
+            "weight": 428
+          },
+          {
+            "tagid": 4191,
+            "weight": 360
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1551980,
+        "success": 1,
+        "name": "Clive Barker's Hellraiser: Revival",
+        "basic_info": {
+          "short_description": "Experience a new chapter in the legendary horror series like never before. Clive Barker's Hellraiser: Revival takes first-person action horror survival to the next level. Wield the powers of the Genesis Configuration puzzle box to survive your bargain with the infamous Pinhead."
+        },
+        "release": {
+          "steam_release_date": 1791460746
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1551980/${FILENAME}?t=1796037896",
+          "main_capsule": "6708f74679c5feca41a5f264a3b7068a8c2d383f/capsule_616x353.jpg",
+          "small_capsule": "c8642c8c08272cb8646e851aa464a2e627438d19/capsule_231x87.jpg",
+          "header": "d1e7111b93b6a8b3eb029908887648348c2c55e6/header.jpg",
+          "library_capsule": "07b6068f2992ba42c2d48846eea5703b7742293b/library_600x900.jpg",
+          "library_capsule_2x": "07b6068f2992ba42c2d48846eea5703b7742293b/library_600x900_2x.jpg",
+          "library_hero": "fa536cdcd3bbcf5e8074d1c1a10e2c05e08469ec/library_hero.jpg",
+          "library_hero_2x": "fa536cdcd3bbcf5e8074d1c1a10e2c05e08469ec/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 4345,
+            "weight": 874
+          },
+          {
+            "tagid": 12095,
+            "weight": 855
+          },
+          {
+            "tagid": 6650,
+            "weight": 770
+          },
+          {
+            "tagid": 1667,
+            "weight": 735
+          },
+          {
+            "tagid": 19,
+            "weight": 704
+          },
+          {
+            "tagid": 4166,
+            "weight": 562
+          },
+          {
+            "tagid": 3839,
+            "weight": 554
+          },
+          {
+            "tagid": 4667,
+            "weight": 535
+          },
+          {
+            "tagid": 4342,
+            "weight": 527
+          },
+          {
+            "tagid": 1721,
+            "weight": 493
+          },
+          {
+            "tagid": 21,
+            "weight": 469
+          },
+          {
+            "tagid": 3978,
+            "weight": 431
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 3161310,
+        "success": 1,
+        "name": "Hela: of Mice & Magic",
+        "basic_info": {
+          "short_description": "See the world through the eyes of a brave little mouse in this enchanting 3D co-op adventure. Explore breathtaking landscapes inspired by Northern Sweden, solve puzzles, and be a force for good in a land where heartwarming storytelling and the beauty of nature intertwine."
+        },
+        "release": {
+          "steam_release_date": 1796119206
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3161310/${FILENAME}?t=1796654875",
+          "main_capsule": "a158a359eb6d430e5017bc1b02b4faa4bbea7d0d/capsule_616x353.jpg",
+          "small_capsule": "4b541943e56936aa40d5792991abcfd854005a87/capsule_231x87.jpg",
+          "header": "868b1938e4540924707c8db978d494322757e28d/header.jpg",
+          "library_capsule": "92909bcec058fb2dfc1dbf17bfe806ca80e5f8b1/library_capsule.jpg",
+          "library_capsule_2x": "92909bcec058fb2dfc1dbf17bfe806ca80e5f8b1/library_capsule_2x.jpg",
+          "library_hero": "e16d3104240f59a25d9bd60cf291f0435bb99aa1/library_hero.jpg",
+          "library_hero_2x": "e16d3104240f59a25d9bd60cf291f0435bb99aa1/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 21,
+            "weight": 568
+          },
+          {
+            "tagid": 1685,
+            "weight": 567
+          },
+          {
+            "tagid": 3834,
+            "weight": 554
+          },
+          {
+            "tagid": 1664,
+            "weight": 550
+          },
+          {
+            "tagid": 4726,
+            "weight": 545
+          },
+          {
+            "tagid": 1654,
+            "weight": 532
+          },
+          {
+            "tagid": 1695,
+            "weight": 527
+          },
+          {
+            "tagid": 552282,
+            "weight": 521
+          },
+          {
+            "tagid": 5395,
+            "weight": 516
+          },
+          {
+            "tagid": 30358,
+            "weight": 509
+          },
+          {
+            "tagid": 4166,
+            "weight": 503
+          },
+          {
+            "tagid": 5350,
+            "weight": 495
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 3384600,
+        "success": 1,
+        "name": "Professor Layton and the New World of Steam",
+        "basic_info": {
+          "short_description": "A new adventure in Professor Layton, the puzzle-filled fantasy adventure series that has sold over 20 million copies worldwide. Professor Layton and Luke find themselves drawn into a mysterious case in Steam Bison, a remarkable town of invention powered by steam engine technology."
+        },
+        "release": {
+          "steam_release_date": 1796828410
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3384600/${FILENAME}?t=1796829310",
+          "main_capsule": "cd0487c6f04e410153dfece870889f99ea7f3e8e/capsule_616x353.jpg",
+          "small_capsule": "cb62ee66e861782daf50d26f5472cb21e1ad914b/capsule_231x87.jpg",
+          "header": "7ca8815e48a947c0b2890a56fb115f03d1cf02c9/header.jpg",
+          "library_capsule": "474fb0b4fb782980e793c758b409ace325b86428/library_capsule.jpg",
+          "library_capsule_2x": "474fb0b4fb782980e793c758b409ace325b86428/library_capsule_2x.jpg",
+          "library_hero": "ae4d2229b984172216c858058bd0b6e7c2222cde/library_hero.jpg",
+          "library_hero_2x": "ae4d2229b984172216c858058bd0b6e7c2222cde/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 7926,
+            "weight": 877
+          },
+          {
+            "tagid": 1664,
+            "weight": 786
+          },
+          {
+            "tagid": 5716,
+            "weight": 747
+          },
+          {
+            "tagid": 1684,
+            "weight": 682
+          },
+          {
+            "tagid": 5350,
+            "weight": 656
+          },
+          {
+            "tagid": 21,
+            "weight": 637
+          },
+          {
+            "tagid": 42152,
+            "weight": 591
+          },
+          {
+            "tagid": 4182,
+            "weight": 565
+          },
+          {
+            "tagid": 3834,
+            "weight": 526
+          },
+          {
+            "tagid": 4085,
+            "weight": 481
+          },
+          {
+            "tagid": 1777,
+            "weight": 468
+          },
+          {
+            "tagid": 1698,
+            "weight": 435
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1289670,
+        "success": 1,
+        "name": "EA Play",
+        "basic_info": {
+          "short_description": "Unlock a world of thrill. Get unlimited access to a collection of EA’s top titles, trials of select new games, & member discounts and rewards*.\r\n"
+        },
+        "release": {
+          "steam_release_date": 1598882400
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1289670/${FILENAME}?t=1796817771",
+          "main_capsule": "38a9c194965a78816f3bd61520d3c688bcf44b4e/capsule_616x353.jpg",
+          "small_capsule": "a942121d6596c400553f7e875f2d1d61f0e264ae/capsule_231x87.jpg",
+          "header": "ceda3c4ec3c3f9e0f9d64d9a8edf392a8a445f26/header.jpg",
+          "library_capsule": "1e7c154aa2f40dcfa4c09212c3119edd27e32632/library_capsule.jpg",
+          "library_capsule_2x": "1e7c154aa2f40dcfa4c09212c3119edd27e32632/library_capsule_2x.jpg",
+          "library_hero": "910c7273ff4e7c9e46b54d05c381a7c2182cc703/library_hero.jpg",
+          "library_hero_2x": "910c7273ff4e7c9e46b54d05c381a7c2182cc703/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 701,
+            "weight": 1208
+          },
+          {
+            "tagid": 1774,
+            "weight": 993
+          },
+          {
+            "tagid": 3859,
+            "weight": 751
+          },
+          {
+            "tagid": 1676,
+            "weight": 657
+          },
+          {
+            "tagid": 699,
+            "weight": 630
+          },
+          {
+            "tagid": 599,
+            "weight": 604
+          },
+          {
+            "tagid": 1664,
+            "weight": 590
+          },
+          {
+            "tagid": 21,
+            "weight": 523
+          },
+          {
+            "tagid": 9,
+            "weight": 510
+          },
+          {
+            "tagid": 4106,
+            "weight": 483
+          },
+          {
+            "tagid": 5350,
+            "weight": 416
+          },
+          {
+            "tagid": 19,
+            "weight": 416
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1659040,
+        "success": 1,
+        "name": "HITMAN World of Assassination",
+        "basic_info": {
+          "short_description": "Enter the world of the ultimate assassin. HITMAN World of Assassination delivers the definitive stealth action experience, putting you in the shoes of Agent 47, a master assassin. Explore immersive locations, uncover hidden secrets, and eliminate targets with complete freedom of approach."
+        },
+        "release": {
+          "steam_release_date": 1642701600
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1659040/${FILENAME}?t=1796219082",
+          "main_capsule": "a330164a400d4ddf475e962017d169389bc7fa80/capsule_616x353_alt_assets_17.jpg",
+          "small_capsule": "cf7f4c04996da0d9576ea493ba78ed9c032c3d59/capsule_231x87_alt_assets_17.jpg",
+          "header": "a5296d01885f78286a5dea976a039f4b3bc45cf9/header_alt_assets_17.jpg",
+          "library_capsule": "893b14fe999e64777ad2660cf88c52f1f403053f/library_capsule.jpg",
+          "library_capsule_2x": "893b14fe999e64777ad2660cf88c52f1f403053f/library_capsule_2x.jpg",
+          "library_hero": "371975eece1ddb63b604d2e17d69d142ca157a23/library_hero.jpg",
+          "library_hero_2x": "371975eece1ddb63b604d2e17d69d142ca157a23/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1687,
+            "weight": 954
+          },
+          {
+            "tagid": 97070,
+            "weight": 840
+          },
+          {
+            "tagid": 4182,
+            "weight": 709
+          },
+          {
+            "tagid": 21978,
+            "weight": 671
+          },
+          {
+            "tagid": 19,
+            "weight": 666
+          },
+          {
+            "tagid": 3810,
+            "weight": 618
+          },
+          {
+            "tagid": 3859,
+            "weight": 558
+          },
+          {
+            "tagid": 4667,
+            "weight": 514
+          },
+          {
+            "tagid": 1774,
+            "weight": 499
+          },
+          {
+            "tagid": 1697,
+            "weight": 497
+          },
+          {
+            "tagid": 3814,
+            "weight": 419
+          },
+          {
+            "tagid": 1695,
+            "weight": 417
+          }
+        ]
+      }
+    ]
+  }
+}

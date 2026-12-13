@@ -14,7 +14,7 @@ use lapis_meta_steam::serve;
 use serde_json::Value;
 use support::{assert_engine_rules, copyable, list, params, request, result, DataDir};
 
-const KEY_FILE: &str = r"F:\Projects\.secrets\steam-api-key.txt";
+const KEY_FILE: &str = r"F:\Projects\.secrets\steam-webapi-key.txt";
 
 /// The one response line of a describe in English, with the real network.
 fn answer(app: u32, dir: &DataDir) -> String {

@@ -1,0 +1,175 @@
+{
+  "response": {
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 105600,
+        "success": 1,
+        "name": "Terraria",
+        "basic_info": {
+          "short_description": "Dig, fight, explore, build! Nothing is impossible in this action-packed adventure game. Four Pack also available!"
+        },
+        "release": {
+          "steam_release_date": 1305568020
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/105600/${FILENAME}?t=1792530636",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1100689,
+            "weight": 906
+          },
+          {
+            "tagid": 3810,
+            "weight": 889
+          },
+          {
+            "tagid": 1662,
+            "weight": 713
+          },
+          {
+            "tagid": 3859,
+            "weight": 706
+          },
+          {
+            "tagid": 3871,
+            "weight": 706
+          },
+          {
+            "tagid": 3964,
+            "weight": 647
+          },
+          {
+            "tagid": 21,
+            "weight": 640
+          },
+          {
+            "tagid": 1702,
+            "weight": 587
+          },
+          {
+            "tagid": 1643,
+            "weight": 561
+          },
+          {
+            "tagid": 3834,
+            "weight": 498
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 409210,
+        "success": 1,
+        "name": "Terraria: Official Soundtrack",
+        "basic_info": {
+          "short_description": "The complete and definitive soundtrack for the hit Indie 2d Adventure-Sandbox game Terraria!\r\n\r\nFeaturing 74 songs from the hit indie sandbox adventure game  - the Terraria Official Soundtrack will provide the perfect background music for your Terrarian adventures - or your every day ones!"
+        },
+        "release": {
+          "steam_release_date": 1444768711
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/409210/${FILENAME}?t=1769542804",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "portrait.png"
+        },
+        "tags": [
+          {
+            "tagid": 21,
+            "weight": 1522
+          },
+          {
+            "tagid": 19,
+            "weight": 1269
+          },
+          {
+            "tagid": 122,
+            "weight": 1180
+          },
+          {
+            "tagid": 492,
+            "weight": 1104
+          },
+          {
+            "tagid": 1662,
+            "weight": 824
+          },
+          {
+            "tagid": 3810,
+            "weight": 723
+          },
+          {
+            "tagid": 3871,
+            "weight": 659
+          },
+          {
+            "tagid": 3859,
+            "weight": 634
+          },
+          {
+            "tagid": 1621,
+            "weight": 545
+          },
+          {
+            "tagid": 1756,
+            "weight": 482
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1323320,
+        "success": 1,
+        "name": "Terraria: Otherworld Official Soundtrack",
+        "basic_info": {
+          "short_description": "Featuring 26 epic songs intended for Terraria: Otherworld - composed by Jeff Broadbent & Jonathan van den Wijngaarden, and a special track by James Hannigan - the Terraria: Otherworld Official Soundtrack is a great addition to any Terrarian’s collection, giving a glimpse into what might have been."
+        },
+        "release": {
+          "steam_release_date": 1593104638
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1323320/${FILENAME}?t=1594220078",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "portrait.png"
+        },
+        "tags": [
+          {
+            "tagid": 21,
+            "weight": 2441
+          },
+          {
+            "tagid": 492,
+            "weight": 2412
+          },
+          {
+            "tagid": 122,
+            "weight": 2383
+          },
+          {
+            "tagid": 19,
+            "weight": 2296
+          },
+          {
+            "tagid": 7948,
+            "weight": 319
+          },
+          {
+            "tagid": 1756,
+            "weight": 145
+          }
+        ]
+      }
+    ]
+  }
+}

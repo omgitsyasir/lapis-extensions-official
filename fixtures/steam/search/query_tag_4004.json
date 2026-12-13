@@ -1,0 +1,583 @@
+{
+  "response": {
+    "metadata": {
+      "total_matching_records": 15562
+    },
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 3722330,
+        "success": 1,
+        "name": "Shift At Midnight",
+        "basic_info": {
+          "short_description": "An online co-op detective horror for up to 3 players. Work together across randomly generated shifts to investigate your customers, as some are only pretending to be human. Make one mistake, and you’ll be forced to board up, set traps, and hide."
+        },
+        "release": {
+          "steam_release_date": 1784731663
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3722330/${FILENAME}?t=1793103951",
+          "main_capsule": "d3129300e7b1c41d36ebe2be53ff820e9599d8f6/capsule_616x353.jpg",
+          "small_capsule": "19c9e6ec567f975b0b4462b8c84c1a38c74adf0d/capsule_231x87.jpg",
+          "header": "759ecea2ffe1ad3819aefdda79e265b8b332bf8f/header.jpg",
+          "library_capsule": "0cc11eb5a6695750d1936f14896c150e952dcb2f/library_capsule.jpg",
+          "library_capsule_2x": "0cc11eb5a6695750d1936f14896c150e952dcb2f/library_capsule_2x.jpg",
+          "library_hero": "2a852d92afb4e47069e23ef8dc2d3fa26a6087f5/library_hero.jpg",
+          "library_hero_2x": "2a852d92afb4e47069e23ef8dc2d3fa26a6087f5/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1667,
+            "weight": 1099
+          },
+          {
+            "tagid": 3843,
+            "weight": 897
+          },
+          {
+            "tagid": 3859,
+            "weight": 719
+          },
+          {
+            "tagid": 1685,
+            "weight": 558
+          },
+          {
+            "tagid": 4004,
+            "weight": 558
+          },
+          {
+            "tagid": 3978,
+            "weight": 527
+          },
+          {
+            "tagid": 599,
+            "weight": 518
+          },
+          {
+            "tagid": 4191,
+            "weight": 500
+          },
+          {
+            "tagid": 3839,
+            "weight": 495
+          },
+          {
+            "tagid": 1719,
+            "weight": 462
+          },
+          {
+            "tagid": 8369,
+            "weight": 431
+          },
+          {
+            "tagid": 5716,
+            "weight": 429
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4618570,
+        "success": 1,
+        "name": "Booster Pack Heroes",
+        "basic_info": {
+          "short_description": "Rip open booster packs and pull your next foil hero in Booster Pack Heroes - an incremental game where every pack could contain your next powerhouse. Defend the tower from an endless onslaught of monsters and fight your way through the realms."
+        },
+        "release": {
+          "steam_release_date": 1794315728
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4618570/${FILENAME}?t=1795508349",
+          "main_capsule": "cfd270242b96d8f634cd460de0b7ed398184ff8d/capsule_616x353.jpg",
+          "small_capsule": "8b62c08999084ce62388de82e646e4f681d47333/capsule_231x87.jpg",
+          "header": "b23824cde8f828abb42f3ef497f37657475ba505/header.jpg",
+          "library_capsule": "ce7cf9d8a12a2077598876b0a5722c822de4ac60/library_capsule.jpg",
+          "library_capsule_2x": "ce7cf9d8a12a2077598876b0a5722c822de4ac60/library_capsule_2x.jpg",
+          "library_hero": "34addfcd7fb9ecec6ba3ca43fe68ed843b184cda/library_hero.jpg",
+          "library_hero_2x": "34addfcd7fb9ecec6ba3ca43fe68ed843b184cda/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 560542,
+            "weight": 645
+          },
+          {
+            "tagid": 1084988,
+            "weight": 596
+          },
+          {
+            "tagid": 1645,
+            "weight": 573
+          },
+          {
+            "tagid": 916648,
+            "weight": 567
+          },
+          {
+            "tagid": 9,
+            "weight": 564
+          },
+          {
+            "tagid": 16250,
+            "weight": 541
+          },
+          {
+            "tagid": 1773,
+            "weight": 520
+          },
+          {
+            "tagid": 3964,
+            "weight": 511
+          },
+          {
+            "tagid": 3993,
+            "weight": 511
+          },
+          {
+            "tagid": 4604,
+            "weight": 506
+          },
+          {
+            "tagid": 4094,
+            "weight": 500
+          },
+          {
+            "tagid": 3916,
+            "weight": 482
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 3115160,
+        "success": 1,
+        "name": "Warhammer 40,000: Boltgun 2",
+        "basic_info": {
+          "short_description": "Obliterate heretics in the name of the Emperor in Warhammer 40,000: Boltgun 2!  Play as Ultramarine Malum Caedo or Sister of Battle Nyra Veyrath in this sequel to retro FPS Warhammer 40,000: Boltgun with MORE enemies, MORE weapons, and NEW ways to purge!"
+        },
+        "release": {
+          "steam_release_date": 1791992747
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3115160/${FILENAME}?t=1794851099",
+          "main_capsule": "09adcf16d427fc26e6d1ad48e9f2a05ba015fdef/capsule_616x353.jpg",
+          "small_capsule": "a41870d91ff8f8e27b95c9f8aec1b2bfc357f1e3/capsule_231x87.jpg",
+          "header": "c99bc374ca10d0335fe5e8f37942aea35419e4d4/header.jpg",
+          "library_capsule": "b0a982e1e07ebb9f2faef178f29c176738c91a51/library_capsule.jpg",
+          "library_capsule_2x": "b0a982e1e07ebb9f2faef178f29c176738c91a51/library_capsule_2x.jpg",
+          "library_hero": "65805f0b98e4bacce887cec44475fbc46d0ff1e5/library_hero.jpg",
+          "library_hero_2x": "65805f0b98e4bacce887cec44475fbc46d0ff1e5/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 19,
+            "weight": 748
+          },
+          {
+            "tagid": 1663,
+            "weight": 732
+          },
+          {
+            "tagid": 1023537,
+            "weight": 730
+          },
+          {
+            "tagid": 4004,
+            "weight": 706
+          },
+          {
+            "tagid": 3839,
+            "weight": 667
+          },
+          {
+            "tagid": 1774,
+            "weight": 654
+          },
+          {
+            "tagid": 4667,
+            "weight": 649
+          },
+          {
+            "tagid": 4182,
+            "weight": 623
+          },
+          {
+            "tagid": 1667,
+            "weight": 550
+          },
+          {
+            "tagid": 5547,
+            "weight": 519
+          },
+          {
+            "tagid": 3916,
+            "weight": 506
+          },
+          {
+            "tagid": 4345,
+            "weight": 475
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 268910,
+        "success": 1,
+        "name": "Cuphead",
+        "basic_info": {
+          "short_description": "Cuphead is a classic run and gun action game heavily focused on boss battles. Inspired by cartoons of the 1930s, the visuals and audio are painstakingly created with the same techniques of the era, i.e. traditional hand drawn cel animation, watercolor backgrounds, and original jazz recordings."
+        },
+        "release": {
+          "steam_release_date": 1506693600
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/268910/${FILENAME}?t=1709068852",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 4026,
+            "weight": 982
+          },
+          {
+            "tagid": 1685,
+            "weight": 692
+          },
+          {
+            "tagid": 4562,
+            "weight": 691
+          },
+          {
+            "tagid": 1625,
+            "weight": 646
+          },
+          {
+            "tagid": 3841,
+            "weight": 608
+          },
+          {
+            "tagid": 1756,
+            "weight": 595
+          },
+          {
+            "tagid": 3871,
+            "weight": 577
+          },
+          {
+            "tagid": 3859,
+            "weight": 575
+          },
+          {
+            "tagid": 492,
+            "weight": 565
+          },
+          {
+            "tagid": 6815,
+            "weight": 551
+          },
+          {
+            "tagid": 4885,
+            "weight": 429
+          },
+          {
+            "tagid": 4195,
+            "weight": 428
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2379740,
+        "success": 1,
+        "name": "Wizardry Variants Daphne",
+        "basic_info": {
+          "short_description": "3D Dungeon RPG\r\n\r\nThe portal of despair opens again. The labyrinth calls you to destruction. Revel in the endless dangers, relish the risk, devour the rewards.\r\n\r\nSavor the risk."
+        },
+        "release": {
+          "steam_release_date": 1741242656
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2379740/${FILENAME}?t=1793753524",
+          "main_capsule": "368527178e9ab1d79cdfcc91b08932e90b52f159/capsule_616x353.jpg",
+          "small_capsule": "586f5711a4d2f23d585f813b1ee3e7e157957f6a/capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "d04d1ca197c2361b8ffde5084d8f3ec52efd14c6/library_600x900.jpg",
+          "library_capsule_2x": "d04d1ca197c2361b8ffde5084d8f3ec52efd14c6/library_600x900_2x.jpg",
+          "library_hero": "5a4c714dd0d8fdc38343f5e356586d7876f31c8a/library_hero.jpg",
+          "library_hero_2x": "5a4c714dd0d8fdc38343f5e356586d7876f31c8a/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1720,
+            "weight": 717
+          },
+          {
+            "tagid": 122,
+            "weight": 711
+          },
+          {
+            "tagid": 10695,
+            "weight": 667
+          },
+          {
+            "tagid": 4191,
+            "weight": 633
+          },
+          {
+            "tagid": 3834,
+            "weight": 622
+          },
+          {
+            "tagid": 4342,
+            "weight": 583
+          },
+          {
+            "tagid": 1716,
+            "weight": 575
+          },
+          {
+            "tagid": 4004,
+            "weight": 548
+          },
+          {
+            "tagid": 3839,
+            "weight": 542
+          },
+          {
+            "tagid": 4474,
+            "weight": 530
+          },
+          {
+            "tagid": 4604,
+            "weight": 503
+          },
+          {
+            "tagid": 4747,
+            "weight": 487
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4253570,
+        "success": 1,
+        "name": "Reshine",
+        "basic_info": {
+          "short_description": "Gently restore old objects by cleaning away layers of dust, rust, and time. Reshine is a minimalistic, relaxing experience: use a range of tools to watch years of grime disappear before your eyes. No management, no pressure - just you and the satisfaction of bringing vintage treasures back to life."
+        },
+        "release": {
+          "steam_release_date": 1795701413
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4253570/${FILENAME}?t=1795802478",
+          "main_capsule": "f3840b185b4a71082b4bff27e3fe340266b22981/capsule_616x353_alt_assets_2.jpg",
+          "small_capsule": "ae28480f4d55fc2a297dc77936a2bdc02d2e0e73/capsule_231x87_alt_assets_2.jpg",
+          "header": "646bb149524f3e9fbe8e294fccf88c6d91247ac2/header_alt_assets_2.jpg",
+          "library_capsule": "10dd348bc5eaee876a01f125e3840ab3fc93d47a/library_capsule.jpg",
+          "library_capsule_2x": "10dd348bc5eaee876a01f125e3840ab3fc93d47a/library_capsule_2x.jpg",
+          "library_hero": "c3aa480ea99b65534524549a9e8d12cdee10d4af/library_hero.jpg",
+          "library_hero_2x": "c3aa480ea99b65534524549a9e8d12cdee10d4af/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 23491,
+            "weight": 941
+          },
+          {
+            "tagid": 1654,
+            "weight": 913
+          },
+          {
+            "tagid": 597,
+            "weight": 890
+          },
+          {
+            "tagid": 4166,
+            "weight": 724
+          },
+          {
+            "tagid": 97376,
+            "weight": 701
+          },
+          {
+            "tagid": 4004,
+            "weight": 669
+          },
+          {
+            "tagid": 492,
+            "weight": 609
+          },
+          {
+            "tagid": 4305,
+            "weight": 553
+          },
+          {
+            "tagid": 5350,
+            "weight": 516
+          },
+          {
+            "tagid": 599,
+            "weight": 512
+          },
+          {
+            "tagid": 4182,
+            "weight": 484
+          },
+          {
+            "tagid": 4191,
+            "weight": 456
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2411200,
+        "success": 1,
+        "name": "Underkeep",
+        "basic_info": {
+          "short_description": "Explore a dangerous fantasy world in this role-playing dungeon crawler with tactical, turn-based combat.\r\nAssemble a party of adventurers, upgrade your gear, and explore a fully handcrafted world."
+        },
+        "release": {
+          "steam_release_date": 1793898069
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2411200/${FILENAME}?t=1794141969",
+          "main_capsule": "b678b25c12b8be4eefca5d57688843cdde4f9417/capsule_616x353.jpg",
+          "small_capsule": "524c031adf3a6c4044f9648d828576c54a08aba5/capsule_231x87.jpg",
+          "header": "be22c58d9f42d3d349198e87b3c192998047b053/header.jpg",
+          "library_capsule": "3dda1370ebf9722c004f2f647ac4ed6cbee60ca3/library_capsule.jpg",
+          "library_capsule_2x": "3dda1370ebf9722c004f2f647ac4ed6cbee60ca3/library_capsule_2x.jpg",
+          "library_hero": "d0f24dfe31ae484161bdc364d4399d29d5e247e1/library_hero.jpg",
+          "library_hero_2x": "d0f24dfe31ae484161bdc364d4399d29d5e247e1/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1720,
+            "weight": 739
+          },
+          {
+            "tagid": 4325,
+            "weight": 651
+          },
+          {
+            "tagid": 10695,
+            "weight": 623
+          },
+          {
+            "tagid": 3839,
+            "weight": 605
+          },
+          {
+            "tagid": 7569,
+            "weight": 592
+          },
+          {
+            "tagid": 4474,
+            "weight": 586
+          },
+          {
+            "tagid": 122,
+            "weight": 580
+          },
+          {
+            "tagid": 1677,
+            "weight": 527
+          },
+          {
+            "tagid": 3916,
+            "weight": 527
+          },
+          {
+            "tagid": 3964,
+            "weight": 514
+          },
+          {
+            "tagid": 4004,
+            "weight": 502
+          },
+          {
+            "tagid": 21,
+            "weight": 483
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1229490,
+        "success": 1,
+        "name": "ULTRAKILL",
+        "basic_info": {
+          "short_description": "ULTRAKILL is a fast-paced ultra-violent retro FPS that combines the skill-based style scoring of character action games with the unadulterated carnage inspired by the best shooters of the '90s. Rip apart your foes with varied destructive weaponry and shower in their blood to regain your health."
+        },
+        "release": {
+          "steam_release_date": 1599151946
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1229490/${FILENAME}?t=1792046802",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1734,
+            "weight": 830
+          },
+          {
+            "tagid": 4345,
+            "weight": 814
+          },
+          {
+            "tagid": 1663,
+            "weight": 784
+          },
+          {
+            "tagid": 1023537,
+            "weight": 762
+          },
+          {
+            "tagid": 3955,
+            "weight": 616
+          },
+          {
+            "tagid": 5547,
+            "weight": 600
+          },
+          {
+            "tagid": 4777,
+            "weight": 575
+          },
+          {
+            "tagid": 1756,
+            "weight": 527
+          },
+          {
+            "tagid": 9551,
+            "weight": 461
+          },
+          {
+            "tagid": 4182,
+            "weight": 459
+          },
+          {
+            "tagid": 4004,
+            "weight": 431
+          },
+          {
+            "tagid": 4026,
+            "weight": 428
+          }
+        ]
+      }
+    ]
+  }
+}

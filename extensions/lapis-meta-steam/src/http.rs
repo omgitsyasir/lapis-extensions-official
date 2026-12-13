@@ -1,7 +1,7 @@
 //! Requests with retries and an overall deadline, over a replaceable transport and clock.
 
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::de::DeserializeOwned;
 
@@ -54,6 +54,8 @@ pub trait Transport {
 pub trait Clock {
     fn now(&self) -> Instant;
     fn sleep(&self, time: Duration);
+    /// The date and time, for what is kept between runs.
+    fn wall(&self) -> SystemTime;
 }
 
 pub struct SystemClock;
@@ -65,6 +67,10 @@ impl Clock for SystemClock {
 
     fn sleep(&self, time: Duration) {
         thread::sleep(time);
+    }
+
+    fn wall(&self) -> SystemTime {
+        SystemTime::now()
     }
 }
 

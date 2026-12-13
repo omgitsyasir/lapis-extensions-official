@@ -1,0 +1,322 @@
+[
+  {
+    "tagid": 492,
+    "name": "Indie"
+  },
+  {
+    "tagid": 19,
+    "name": "Action"
+  },
+  {
+    "tagid": 21,
+    "name": "Adventure"
+  },
+  {
+    "tagid": 597,
+    "name": "Casual"
+  },
+  {
+    "tagid": 599,
+    "name": "Simulation"
+  },
+  {
+    "tagid": 9,
+    "name": "Strategy"
+  },
+  {
+    "tagid": 122,
+    "name": "RPG"
+  },
+  {
+    "tagid": 4166,
+    "name": "Atmospheric"
+  },
+  {
+    "tagid": 1684,
+    "name": "Fantasy"
+  },
+  {
+    "tagid": 1664,
+    "name": "Puzzle"
+  },
+  {
+    "tagid": 1654,
+    "name": "Relaxing"
+  },
+  {
+    "tagid": 4136,
+    "name": "Funny"
+  },
+  {
+    "tagid": 3942,
+    "name": "Sci-fi"
+  },
+  {
+    "tagid": 1667,
+    "name": "Horror"
+  },
+  {
+    "tagid": 4004,
+    "name": "Retro"
+  },
+  {
+    "tagid": 5350,
+    "name": "Family Friendly"
+  },
+  {
+    "tagid": 1774,
+    "name": "Shooter"
+  },
+  {
+    "tagid": 4342,
+    "name": "Dark"
+  },
+  {
+    "tagid": 701,
+    "name": "Sports"
+  },
+  {
+    "tagid": 5716,
+    "name": "Mystery"
+  },
+  {
+    "tagid": 1719,
+    "name": "Comedy"
+  },
+  {
+    "tagid": 1662,
+    "name": "Survival"
+  },
+  {
+    "tagid": 1716,
+    "name": "Roguelike"
+  },
+  {
+    "tagid": 1721,
+    "name": "Psychological Horror"
+  },
+  {
+    "tagid": 1625,
+    "name": "Platformer"
+  },
+  {
+    "tagid": 699,
+    "name": "Racing"
+  },
+  {
+    "tagid": 97376,
+    "name": "Cozy"
+  },
+  {
+    "tagid": 552282,
+    "name": "Wholesome"
+  },
+  {
+    "tagid": 4182,
+    "name": "Singleplayer"
+  },
+  {
+    "tagid": 3871,
+    "name": "2D"
+  },
+  {
+    "tagid": 4191,
+    "name": "3D"
+  },
+  {
+    "tagid": 493,
+    "name": "Early Access"
+  },
+  {
+    "tagid": 113,
+    "name": "Free to Play"
+  },
+  {
+    "tagid": 4305,
+    "name": "Colorful"
+  },
+  {
+    "tagid": 1742,
+    "name": "Story Rich"
+  },
+  {
+    "tagid": 3834,
+    "name": "Exploration"
+  },
+  {
+    "tagid": 3859,
+    "name": "Multiplayer"
+  },
+  {
+    "tagid": 4726,
+    "name": "Cute"
+  },
+  {
+    "tagid": 3964,
+    "name": "Pixel Graphics"
+  },
+  {
+    "tagid": 3993,
+    "name": "Combat"
+  },
+  {
+    "tagid": 3839,
+    "name": "First-Person"
+  },
+  {
+    "tagid": 4252,
+    "name": "Stylized"
+  },
+  {
+    "tagid": 7481,
+    "name": "Controller"
+  },
+  {
+    "tagid": 4106,
+    "name": "Action-Adventure"
+  },
+  {
+    "tagid": 1773,
+    "name": "Arcade"
+  },
+  {
+    "tagid": 6730,
+    "name": "PvE"
+  },
+  {
+    "tagid": 1685,
+    "name": "Co-op"
+  },
+  {
+    "tagid": 4085,
+    "name": "Anime"
+  },
+  {
+    "tagid": 4791,
+    "name": "Top-Down"
+  },
+  {
+    "tagid": 6426,
+    "name": "Choices Matter"
+  },
+  {
+    "tagid": 1697,
+    "name": "Third Person"
+  },
+  {
+    "tagid": 1775,
+    "name": "PvP"
+  },
+  {
+    "tagid": 7208,
+    "name": "Female Protagonist"
+  },
+  {
+    "tagid": 3843,
+    "name": "Online Co-Op"
+  },
+  {
+    "tagid": 4747,
+    "name": "Character Customization"
+  },
+  {
+    "tagid": 6971,
+    "name": "Multiple Endings"
+  },
+  {
+    "tagid": 3968,
+    "name": "Physics"
+  },
+  {
+    "tagid": 4667,
+    "name": "Violent"
+  },
+  {
+    "tagid": 4175,
+    "name": "Realistic"
+  },
+  {
+    "tagid": 4195,
+    "name": "Cartoony"
+  },
+  {
+    "tagid": 128,
+    "name": "Massively Multiplayer"
+  },
+  {
+    "tagid": 7250,
+    "name": "Linear"
+  },
+  {
+    "tagid": 8945,
+    "name": "Resource Management"
+  },
+  {
+    "tagid": 1695,
+    "name": "Open World"
+  },
+  {
+    "tagid": 3959,
+    "name": "Roguelite"
+  },
+  {
+    "tagid": 12095,
+    "name": "Sexual Content"
+  },
+  {
+    "tagid": 12472,
+    "name": "Management"
+  },
+  {
+    "tagid": 3799,
+    "name": "Visual Novel"
+  },
+  {
+    "tagid": 4057,
+    "name": "Magic"
+  },
+  {
+    "tagid": 6650,
+    "name": "Nudity"
+  },
+  {
+    "tagid": 3810,
+    "name": "Sandbox"
+  },
+  {
+    "tagid": 5379,
+    "name": "2D Platformer"
+  },
+  {
+    "tagid": 4345,
+    "name": "Gore"
+  },
+  {
+    "tagid": 1708,
+    "name": "Tactical"
+  },
+  {
+    "tagid": 4172,
+    "name": "Medieval"
+  },
+  {
+    "tagid": 6815,
+    "name": "Hand-drawn"
+  },
+  {
+    "tagid": 3916,
+    "name": "Old School"
+  },
+  {
+    "tagid": 1643,
+    "name": "Building"
+  },
+  {
+    "tagid": 1702,
+    "name": "Crafting"
+  },
+  {
+    "tagid": 4094,
+    "name": "Minimalist"
+  }
+]

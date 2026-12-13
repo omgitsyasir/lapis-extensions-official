@@ -25,3 +25,30 @@ can tell which one was used.
 | `errors/percentages.json` | `ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2` |
 
 `105600` is Terraria, asked in English; `504230` is Celeste, asked in German.
+
+## `search/`
+
+Answers for `search` and `discover`, captured on 2026-12-13 from the live keyless endpoints
+and trimmed: only the members the program reads are kept, and each game keeps at most 10 to
+12 of its tags. They hold no key and no account data. The `expected_*` files are the exact
+`result` objects the offline tests get from the fixtures, kept for the launcher's mock.
+
+| File | Stands for |
+| :--- | :--- |
+| `search/storesearch_celeste.json` | `store.steampowered.com/api/storesearch/?term=celeste` (9 apps; price, platforms and scores dropped; Steam returned no non-app item for it, the tests add some) |
+| `search/storesearch_terraria.json` | the same for `term=terraria` (3 apps) |
+| `search/getitems_celeste.json` | `IStoreBrowseService/GetItems/v1` with tags, for the 9 apps of the Celeste search |
+| `search/getitems_terraria.json` | the same for the 3 apps of the Terraria search |
+| `search/populartags.json` | `tagdata/populartags/english`, trimmed to 80 tags, with every tag that is curated |
+| `search/query_themes_moods.json` | `IStoreQueryService/Query/v1` for the 14 Themes & Moods tags (any of them), top 100 by `sort` 13 trimmed to the 22 games that cover most tags 4 times; Retro and Wholesome are in none of the top 100 |
+| `search/query_genres.json` | the same for the 14 Genres tags (22 games) |
+| `search/query_tag_<id>.json` | the query for one tag, 8 games, for the tags the group queries leave short of art: 4004 Retro, 5716 Mystery, 97376 Cozy, 552282 Wholesome, 1664 Puzzle, 1625 Platformer, 1716 Roguelike |
+| `search/query_bytag_1625.json` | the platformers, 12 games: the top 11 of the live top 50 (`sort` 13) and Celeste, which was 21st, so that a known game is in it |
+| `search/expected_search_celeste.json` | the `result` of `search` for "celeste", limit 10 |
+| `search/expected_search_terraria.json` | the same for "terraria" |
+| `search/expected_discover_tags.json` | the `result` of `discover` mode `tags` |
+| `search/expected_discover_bytag_1625.json` | the `result` of `discover` mode `byTag`, tag 1625, limit 12 |
+
+One `tagids_must_match` entry with several tag ids matches games with any of them (checked
+live: the count for `[1654, 1625]` was 41835, about the sum of 25261 and 17864 less their
+overlap).

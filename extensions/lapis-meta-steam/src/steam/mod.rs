@@ -2,8 +2,11 @@
 
 pub(crate) mod achievements;
 pub(crate) mod appdetails;
+pub(crate) mod populartags;
+pub(crate) mod query;
 pub(crate) mod schema;
 pub(crate) mod store_items;
+pub(crate) mod storesearch;
 
 use serde::{Deserialize, Deserializer};
 

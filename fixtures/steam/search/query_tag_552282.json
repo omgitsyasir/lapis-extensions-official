@@ -1,0 +1,584 @@
+{
+  "response": {
+    "metadata": {
+      "total_matching_records": 2663
+    },
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 3161310,
+        "success": 1,
+        "name": "Hela: of Mice & Magic",
+        "basic_info": {
+          "short_description": "See the world through the eyes of a brave little mouse in this enchanting 3D co-op adventure. Explore breathtaking landscapes inspired by Northern Sweden, solve puzzles, and be a force for good in a land where heartwarming storytelling and the beauty of nature intertwine."
+        },
+        "release": {
+          "steam_release_date": 1796119206
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3161310/${FILENAME}?t=1796654875",
+          "main_capsule": "a158a359eb6d430e5017bc1b02b4faa4bbea7d0d/capsule_616x353.jpg",
+          "small_capsule": "4b541943e56936aa40d5792991abcfd854005a87/capsule_231x87.jpg",
+          "header": "868b1938e4540924707c8db978d494322757e28d/header.jpg",
+          "library_capsule": "92909bcec058fb2dfc1dbf17bfe806ca80e5f8b1/library_capsule.jpg",
+          "library_capsule_2x": "92909bcec058fb2dfc1dbf17bfe806ca80e5f8b1/library_capsule_2x.jpg",
+          "library_hero": "e16d3104240f59a25d9bd60cf291f0435bb99aa1/library_hero.jpg",
+          "library_hero_2x": "e16d3104240f59a25d9bd60cf291f0435bb99aa1/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 21,
+            "weight": 568
+          },
+          {
+            "tagid": 1685,
+            "weight": 567
+          },
+          {
+            "tagid": 3834,
+            "weight": 554
+          },
+          {
+            "tagid": 1664,
+            "weight": 550
+          },
+          {
+            "tagid": 4726,
+            "weight": 545
+          },
+          {
+            "tagid": 1654,
+            "weight": 532
+          },
+          {
+            "tagid": 1695,
+            "weight": 527
+          },
+          {
+            "tagid": 552282,
+            "weight": 521
+          },
+          {
+            "tagid": 5395,
+            "weight": 516
+          },
+          {
+            "tagid": 30358,
+            "weight": 509
+          },
+          {
+            "tagid": 4166,
+            "weight": 503
+          },
+          {
+            "tagid": 5350,
+            "weight": 495
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4253570,
+        "success": 1,
+        "name": "Reshine",
+        "basic_info": {
+          "short_description": "Gently restore old objects by cleaning away layers of dust, rust, and time. Reshine is a minimalistic, relaxing experience: use a range of tools to watch years of grime disappear before your eyes. No management, no pressure - just you and the satisfaction of bringing vintage treasures back to life."
+        },
+        "release": {
+          "steam_release_date": 1795701413
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4253570/${FILENAME}?t=1795802478",
+          "main_capsule": "f3840b185b4a71082b4bff27e3fe340266b22981/capsule_616x353_alt_assets_2.jpg",
+          "small_capsule": "ae28480f4d55fc2a297dc77936a2bdc02d2e0e73/capsule_231x87_alt_assets_2.jpg",
+          "header": "646bb149524f3e9fbe8e294fccf88c6d91247ac2/header_alt_assets_2.jpg",
+          "library_capsule": "10dd348bc5eaee876a01f125e3840ab3fc93d47a/library_capsule.jpg",
+          "library_capsule_2x": "10dd348bc5eaee876a01f125e3840ab3fc93d47a/library_capsule_2x.jpg",
+          "library_hero": "c3aa480ea99b65534524549a9e8d12cdee10d4af/library_hero.jpg",
+          "library_hero_2x": "c3aa480ea99b65534524549a9e8d12cdee10d4af/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 23491,
+            "weight": 941
+          },
+          {
+            "tagid": 1654,
+            "weight": 913
+          },
+          {
+            "tagid": 597,
+            "weight": 890
+          },
+          {
+            "tagid": 4166,
+            "weight": 724
+          },
+          {
+            "tagid": 97376,
+            "weight": 701
+          },
+          {
+            "tagid": 4004,
+            "weight": 669
+          },
+          {
+            "tagid": 492,
+            "weight": 609
+          },
+          {
+            "tagid": 4305,
+            "weight": 553
+          },
+          {
+            "tagid": 5350,
+            "weight": 516
+          },
+          {
+            "tagid": 599,
+            "weight": 512
+          },
+          {
+            "tagid": 4182,
+            "weight": 484
+          },
+          {
+            "tagid": 4191,
+            "weight": 456
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2325290,
+        "success": 1,
+        "name": "Sky: Children of the Light",
+        "basic_info": {
+          "short_description": "A breathtaking open-world adventure awaits! Explore magical realms, restore lost light, and form wordless bonds with players worldwide. Complete quests and solve puzzles in seasonal events that celebrate kindness, discovery, and heartfelt connection."
+        },
+        "release": {
+          "steam_release_date": 1712764892
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2325290/${FILENAME}?t=1791580167",
+          "main_capsule": "89f3bb44a6d0afb3eab923760005a07dfe24c6bb/capsule_616x353.jpg",
+          "small_capsule": "6289cff6197d59a49e492b3b9b56186b0e041a9e/capsule_231x87.jpg",
+          "header": "758dff11b25ce6163bbcce01b49d3f550218ddc8/header.jpg",
+          "library_capsule": "ba7dafc0b1e289a921470b821fd0c3b286053a44/library_capsule.jpg",
+          "library_capsule_2x": "ba7dafc0b1e289a921470b821fd0c3b286053a44/library_capsule_2x.jpg",
+          "library_hero": "3914b45fd51db82a719ff849f11a113cda2bfdfd/library_hero.jpg",
+          "library_hero_2x": "3914b45fd51db82a719ff849f11a113cda2bfdfd/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 3859,
+            "weight": 534
+          },
+          {
+            "tagid": 1695,
+            "weight": 533
+          },
+          {
+            "tagid": 97376,
+            "weight": 532
+          },
+          {
+            "tagid": 3834,
+            "weight": 526
+          },
+          {
+            "tagid": 21,
+            "weight": 522
+          },
+          {
+            "tagid": 4726,
+            "weight": 513
+          },
+          {
+            "tagid": 4166,
+            "weight": 512
+          },
+          {
+            "tagid": 3843,
+            "weight": 510
+          },
+          {
+            "tagid": 128,
+            "weight": 504
+          },
+          {
+            "tagid": 552282,
+            "weight": 504
+          },
+          {
+            "tagid": 5608,
+            "weight": 499
+          },
+          {
+            "tagid": 1664,
+            "weight": 494
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4521650,
+        "success": 1,
+        "name": "Farm & Feast",
+        "basic_info": {
+          "short_description": "Grow fresh ingredients and run your own little restaurant. Enjoy a peaceful day that stretches from the field to the table. Plan a fresh menu for a delightful day, keep your pantry full, and make your customers happy. Earn your own money and build your little world step by step."
+        },
+        "release": {
+          "steam_release_date": 1794404630
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4521650/${FILENAME}?t=1796122121",
+          "main_capsule": "e679a95f2e420dd2bafcda761974020c015138e9/capsule_616x353.jpg",
+          "small_capsule": "20cb389055bd2577597a5d0484a33f959fbf449a/capsule_231x87.jpg",
+          "header": "d4cdc74914f969e7e027a4eba7522571d51b3109/header.jpg",
+          "library_capsule": "f77cbc94f8dcc0285c653fc3ddc39b9a13fa23e9/library_capsule.jpg",
+          "library_capsule_2x": "f77cbc94f8dcc0285c653fc3ddc39b9a13fa23e9/library_capsule_2x.jpg",
+          "library_hero": "5ae1e86edc3e83c9396859335b85da9103614afa/library_hero.jpg",
+          "library_hero_2x": "5ae1e86edc3e83c9396859335b85da9103614afa/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 12472,
+            "weight": 708
+          },
+          {
+            "tagid": 87918,
+            "weight": 681
+          },
+          {
+            "tagid": 599,
+            "weight": 647
+          },
+          {
+            "tagid": 97376,
+            "weight": 636
+          },
+          {
+            "tagid": 91114,
+            "weight": 598
+          },
+          {
+            "tagid": 16689,
+            "weight": 564
+          },
+          {
+            "tagid": 15564,
+            "weight": 548
+          },
+          {
+            "tagid": 3920,
+            "weight": 537
+          },
+          {
+            "tagid": 552282,
+            "weight": 531
+          },
+          {
+            "tagid": 1654,
+            "weight": 520
+          },
+          {
+            "tagid": 492,
+            "weight": 487
+          },
+          {
+            "tagid": 8945,
+            "weight": 465
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 3419080,
+        "success": 1,
+        "name": "The Regreening",
+        "basic_info": {
+          "short_description": "Restore a deserted world in a cozy soilpunk simulation. Grow plants, rebuild wildlife habitats, and revive entire ecosystems. Upcycle abandoned junk into tools and decorations, befriend ancient nature spirits, and hug ALL the animals as you transform a forgotten world into a thriving paradise."
+        },
+        "release": {
+          "steam_release_date": 1796490387
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3419080/${FILENAME}?t=1796922006",
+          "main_capsule": "9093b9409d549fc63e37f26d1b2af73badbd8d8e/capsule_616x353.jpg",
+          "small_capsule": "c090e9978e338974e9bc582d5baec022cc66a689/capsule_231x87.jpg",
+          "header": "9e468a5e5e90ac7b03d44a036d28122a4998a7ed/header.jpg",
+          "library_capsule": "b1083f6436403a518a8586eb492eb3db76252733/library_capsule.jpg",
+          "library_capsule_2x": "b1083f6436403a518a8586eb492eb3db76252733/library_capsule_2x.jpg",
+          "library_hero": "f159313c1b613aba5d7e50935b65f3f9f6c524d0/library_hero.jpg",
+          "library_hero_2x": "f159313c1b613aba5d7e50935b65f3f9f6c524d0/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 599,
+            "weight": 636
+          },
+          {
+            "tagid": 87918,
+            "weight": 592
+          },
+          {
+            "tagid": 97376,
+            "weight": 588
+          },
+          {
+            "tagid": 30358,
+            "weight": 582
+          },
+          {
+            "tagid": 9626,
+            "weight": 570
+          },
+          {
+            "tagid": 552282,
+            "weight": 560
+          },
+          {
+            "tagid": 889937,
+            "weight": 544
+          },
+          {
+            "tagid": 1654,
+            "weight": 534
+          },
+          {
+            "tagid": 23491,
+            "weight": 522
+          },
+          {
+            "tagid": 597,
+            "weight": 516
+          },
+          {
+            "tagid": 4726,
+            "weight": 458
+          },
+          {
+            "tagid": 492,
+            "weight": 456
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2967950,
+        "success": 1,
+        "name": "The Witch's Bakery",
+        "basic_info": {
+          "short_description": "The Witch's Bakery is a 2D narrative Adventure RPG where you live a magical life as a witch-baker in Paris! Serve customers, visit iconic streets and heal people's heart with your croissants 🥐 \r\n"
+        },
+        "release": {
+          "steam_release_date": 1791986181
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2967950/${FILENAME}?t=1796144538",
+          "main_capsule": "6442037db25f39a7f79736ec8a2c17663b6df44f/capsule_616x353.jpg",
+          "small_capsule": "af8db0d80cbbaed8db31580689945d9abaa904aa/capsule_231x87.jpg",
+          "header": "87f5e892a4f47f210aa7adfb1f0f2fd5b362d477/header.jpg",
+          "library_capsule": "c41beaaf094157d94b4b3ccb95a0bafbab90d826/library_capsule.jpg",
+          "library_capsule_2x": "c41beaaf094157d94b4b3ccb95a0bafbab90d826/library_capsule_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 97376,
+            "weight": 573
+          },
+          {
+            "tagid": 1742,
+            "weight": 551
+          },
+          {
+            "tagid": 3871,
+            "weight": 541
+          },
+          {
+            "tagid": 4057,
+            "weight": 535
+          },
+          {
+            "tagid": 7208,
+            "weight": 531
+          },
+          {
+            "tagid": 6815,
+            "weight": 528
+          },
+          {
+            "tagid": 21,
+            "weight": 522
+          },
+          {
+            "tagid": 44868,
+            "weight": 517
+          },
+          {
+            "tagid": 5608,
+            "weight": 515
+          },
+          {
+            "tagid": 552282,
+            "weight": 512
+          },
+          {
+            "tagid": 3799,
+            "weight": 508
+          },
+          {
+            "tagid": 1654,
+            "weight": 508
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1629520,
+        "success": 1,
+        "name": "A Little to the Left",
+        "basic_info": {
+          "short_description": "A Little to the Left is a cozy puzzle game that has you sort, stack, and organize household items into pleasing arrangements while you keep an eye out for a mischievous cat with an inclination for chaos. Check out this playful and intuitive puzzler with 100+ satisfying messes to tidy."
+        },
+        "release": {
+          "steam_release_date": 1667919755
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1629520/${FILENAME}?t=1794218420",
+          "main_capsule": "6fe0f517524658a96fbfc0918438f1a49f58c019/capsule_616x353.jpg",
+          "small_capsule": "856abd61a7a7c8a36d5c0a377f85b73b25d808e2/capsule_231x87.jpg",
+          "header": "2eead6e35fd825e0c5107bdbdd546742a0db1e9a/header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1664,
+            "weight": 666
+          },
+          {
+            "tagid": 1654,
+            "weight": 562
+          },
+          {
+            "tagid": 1239876,
+            "weight": 537
+          },
+          {
+            "tagid": 23491,
+            "weight": 536
+          },
+          {
+            "tagid": 4726,
+            "weight": 525
+          },
+          {
+            "tagid": 597,
+            "weight": 520
+          },
+          {
+            "tagid": 1698,
+            "weight": 512
+          },
+          {
+            "tagid": 4182,
+            "weight": 511
+          },
+          {
+            "tagid": 552282,
+            "weight": 502
+          },
+          {
+            "tagid": 97376,
+            "weight": 498
+          },
+          {
+            "tagid": 5350,
+            "weight": 493
+          },
+          {
+            "tagid": 3871,
+            "weight": 483
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1622130,
+        "success": 1,
+        "name": "Our Life: Now & Forever",
+        "basic_info": {
+          "short_description": "A paper airplane, two new neighbors, four autumns, and a one of a kind life. Create an experience that’s all your own in this near-fully customizable, choice-heavy story where you grow from childhood to adulthood."
+        },
+        "release": {
+          "steam_release_date": 1795784340
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1622130/${FILENAME}?t=1796410876",
+          "main_capsule": "e828dd1ff540cc52de137de11e9f1b06ee1c7175/capsule_616x353.jpg",
+          "small_capsule": "c13a2a244a88c2e5209c1af367e5aa43cdb622d9/capsule_231x87.jpg",
+          "header": "e2a2321a5224638c1e385c04d37847054d432865/header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "fb88aab3d930cb0e8efce5e113f439a08a4b7659/library_hero.jpg",
+          "library_hero_2x": "fb88aab3d930cb0e8efce5e113f439a08a4b7659/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 3799,
+            "weight": 781
+          },
+          {
+            "tagid": 44868,
+            "weight": 752
+          },
+          {
+            "tagid": 4747,
+            "weight": 747
+          },
+          {
+            "tagid": 6426,
+            "weight": 706
+          },
+          {
+            "tagid": 4947,
+            "weight": 703
+          },
+          {
+            "tagid": 11014,
+            "weight": 607
+          },
+          {
+            "tagid": 552282,
+            "weight": 569
+          },
+          {
+            "tagid": 4486,
+            "weight": 558
+          },
+          {
+            "tagid": 97376,
+            "weight": 530
+          },
+          {
+            "tagid": 4726,
+            "weight": 506
+          },
+          {
+            "tagid": 1654,
+            "weight": 496
+          },
+          {
+            "tagid": 6971,
+            "weight": 406
+          }
+        ]
+      }
+    ]
+  }
+}

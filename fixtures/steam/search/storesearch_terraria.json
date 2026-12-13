@@ -1,0 +1,23 @@
+{
+  "total": 3,
+  "items": [
+    {
+      "type": "app",
+      "name": "Terraria",
+      "id": 105600,
+      "tiny_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/capsule_231x87.jpg?t=1792530636"
+    },
+    {
+      "type": "app",
+      "name": "Terraria: Official Soundtrack",
+      "id": 409210,
+      "tiny_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/409210/capsule_231x87.jpg?t=1769542804"
+    },
+    {
+      "type": "app",
+      "name": "Terraria: Otherworld Official Soundtrack",
+      "id": 1323320,
+      "tiny_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1323320/capsule_231x87.jpg?t=1594220078"
+    }
+  ]
+}

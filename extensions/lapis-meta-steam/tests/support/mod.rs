@@ -4,12 +4,13 @@
 #![allow(dead_code, unused_imports)]
 
 mod rules;
+pub mod search;
 
 use std::collections::VecDeque;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use lapis_meta_steam::http::{Clock, Options, Response, Transport, TransportError};
 use lapis_meta_steam::serve;
@@ -193,12 +194,22 @@ pub fn celeste() -> FixtureTransport {
     transport
 }
 
+/// 2025-12-13 00:00:00 UTC.
+const STARTED: u64 = 1_765_584_000;
+
 /// Time that stands still.
-pub struct NoSleep(Instant);
+pub struct NoSleep(Instant, SystemTime);
+
+impl NoSleep {
+    /// Stands still at `wall`.
+    pub fn at(wall: SystemTime) -> Self {
+        Self(Instant::now(), wall)
+    }
+}
 
 impl Default for NoSleep {
     fn default() -> Self {
-        Self(Instant::now())
+        Self::at(UNIX_EPOCH + Duration::from_secs(STARTED))
     }
 }
 
@@ -208,6 +219,10 @@ impl Clock for NoSleep {
     }
 
     fn sleep(&self, _: Duration) {}
+
+    fn wall(&self) -> SystemTime {
+        self.1
+    }
 }
 
 /// A data folder of its own, removed when dropped.

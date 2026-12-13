@@ -1,0 +1,585 @@
+{
+  "response": {
+    "metadata": {
+      "total_matching_records": 7281
+    },
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 4019220,
+        "success": 1,
+        "name": "Dressmaker",
+        "basic_info": {
+          "short_description": "Become a dressmaker! Choose fabric, cut out pattern pieces and sew them all together to make the dresses of your dreams - in this cozy crafting game, inspired by real dressmaking."
+        },
+        "release": {
+          "steam_release_date": 1789990310
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4019220/${FILENAME}?t=1796732691",
+          "main_capsule": "dde8e789013d3ff938c10dffa3689e6977b0672c/capsule_616x353.jpg",
+          "small_capsule": "7f07d1dd7a97e00694481ee7747940989dc5820c/capsule_231x87.jpg",
+          "header": "f1cd08127872e60e4c47a4bc3e40d682d94741bf/header.jpg",
+          "library_capsule": "6182ce74d95456b557ef361a78866173dc157b58/library_capsule.jpg",
+          "library_capsule_2x": "6182ce74d95456b557ef361a78866173dc157b58/library_capsule_2x.jpg",
+          "library_hero": "122eb9b7e28c9db5679448517302037834d70309/library_hero.jpg",
+          "library_hero_2x": "122eb9b7e28c9db5679448517302037834d70309/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1702,
+            "weight": 936
+          },
+          {
+            "tagid": 84,
+            "weight": 895
+          },
+          {
+            "tagid": 97376,
+            "weight": 798
+          },
+          {
+            "tagid": 35079,
+            "weight": 742
+          },
+          {
+            "tagid": 599,
+            "weight": 692
+          },
+          {
+            "tagid": 1654,
+            "weight": 682
+          },
+          {
+            "tagid": 4182,
+            "weight": 479
+          },
+          {
+            "tagid": 597,
+            "weight": 475
+          },
+          {
+            "tagid": 4726,
+            "weight": 466
+          },
+          {
+            "tagid": 10235,
+            "weight": 456
+          },
+          {
+            "tagid": 12472,
+            "weight": 438
+          },
+          {
+            "tagid": 4305,
+            "weight": 415
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4025700,
+        "success": 1,
+        "name": "Heartopia",
+        "basic_info": {
+          "short_description": "Welcome to Heartopia, a multiplayer life simulation game crafted for creativity, freedom, and peace. Build your dream home, explore a wide range of hobbies, and forge warm connections with friends in a town full of endless possibilities."
+        },
+        "release": {
+          "steam_release_date": 1768614960
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4025700/${FILENAME}?t=1794428767",
+          "main_capsule": "0d35710e88b5bb08ac54c92d6f242ed8040f6cc8/capsule_616x353.jpg",
+          "small_capsule": "2cfc752138a31ce4847ba014a8603ffaf4bf64d8/capsule_231x87.jpg",
+          "header": "2228fe487077813485fe804a4f8311c289d69901/header_alt_assets_1.jpg",
+          "library_capsule": "f3d3ac92f96985f4acd26231308e94b84216f6b8/library_capsule.jpg",
+          "library_capsule_2x": "f3d3ac92f96985f4acd26231308e94b84216f6b8/library_capsule_2x.jpg",
+          "library_hero": "4231d9b6bb0cf244a6e46f2ed78a81dab8c6272b/library_hero.jpg",
+          "library_hero_2x": "4231d9b6bb0cf244a6e46f2ed78a81dab8c6272b/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 113,
+            "weight": 1046
+          },
+          {
+            "tagid": 10235,
+            "weight": 875
+          },
+          {
+            "tagid": 3859,
+            "weight": 845
+          },
+          {
+            "tagid": 4726,
+            "weight": 820
+          },
+          {
+            "tagid": 7926,
+            "weight": 805
+          },
+          {
+            "tagid": 597,
+            "weight": 724
+          },
+          {
+            "tagid": 1654,
+            "weight": 644
+          },
+          {
+            "tagid": 4747,
+            "weight": 634
+          },
+          {
+            "tagid": 599,
+            "weight": 442
+          },
+          {
+            "tagid": 4328,
+            "weight": 432
+          },
+          {
+            "tagid": 97376,
+            "weight": 407
+          },
+          {
+            "tagid": 4195,
+            "weight": 322
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2320980,
+        "success": 1,
+        "name": "Loftia",
+        "basic_info": {
+          "short_description": "Welcome to Loftia, a cozy, multiplayer world where you can build towards a brighter, more sustainable future! Connect with friends both old and new, to farm, craft, explore, decorate, and create a meaningful impact - together."
+        },
+        "release": {
+          "steam_release_date": 1793728617
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2320980/${FILENAME}?t=1795188383",
+          "main_capsule": "9461189df97bd8eda3ca5fc80f1c59d767e6cd5b/capsule_616x353.jpg",
+          "small_capsule": "6ff52a8a7a58aa161b11b838cb6f14abcb68f620/capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "33f049cc0ddb1cb552da7354c22e07818831cea1/library_600x900.jpg",
+          "library_capsule_2x": "33f049cc0ddb1cb552da7354c22e07818831cea1/library_600x900_2x.jpg",
+          "library_hero": "3b26da63898f0a634c12669128c27b7228709879/library_hero.jpg",
+          "library_hero_2x": "3b26da63898f0a634c12669128c27b7228709879/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 10235,
+            "weight": 532
+          },
+          {
+            "tagid": 128,
+            "weight": 527
+          },
+          {
+            "tagid": 97376,
+            "weight": 527
+          },
+          {
+            "tagid": 87918,
+            "weight": 523
+          },
+          {
+            "tagid": 4747,
+            "weight": 521
+          },
+          {
+            "tagid": 889937,
+            "weight": 511
+          },
+          {
+            "tagid": 1702,
+            "weight": 511
+          },
+          {
+            "tagid": 3834,
+            "weight": 506
+          },
+          {
+            "tagid": 1695,
+            "weight": 501
+          },
+          {
+            "tagid": 3843,
+            "weight": 497
+          },
+          {
+            "tagid": 3859,
+            "weight": 495
+          },
+          {
+            "tagid": 597,
+            "weight": 495
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 5228920,
+        "success": 1,
+        "name": "Brick by Brick: Tidy Up the Small Town!",
+        "basic_info": {
+          "short_description": "Brick By Brick is a relaxing tidy-up game you can play solo or co-op with up to 5 players. Collect, sort, and place 18,490 bricks to rebuild a charming town. Unlock helpful abilities and watch scattered piles become finished buildings. One brick at a time!"
+        },
+        "release": {
+          "steam_release_date": 1792069401
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/5228920/${FILENAME}?t=1797149558",
+          "main_capsule": "be37a62a3c574086f8b69b5497cd9d8ff9d4e769/capsule_616x353.jpg",
+          "small_capsule": "999d76679b85624ff8d765b9f3e748073e3ee394/capsule_231x87.jpg",
+          "header": "8c57f18ab6a1940b328584fe5556f4c87839e1a0/header.jpg",
+          "library_capsule": "a0ba524982981e85058fe104004613be23119670/library_capsule.jpg",
+          "library_capsule_2x": "a0ba524982981e85058fe104004613be23119670/library_capsule_2x.jpg",
+          "library_hero": "e64a35e6ea1f2da44f3409ecbe0a049236b68003/library_hero.jpg",
+          "library_hero_2x": "e64a35e6ea1f2da44f3409ecbe0a049236b68003/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 597,
+            "weight": 1101
+          },
+          {
+            "tagid": 599,
+            "weight": 977
+          },
+          {
+            "tagid": 560542,
+            "weight": 804
+          },
+          {
+            "tagid": 3843,
+            "weight": 767
+          },
+          {
+            "tagid": 1239876,
+            "weight": 754
+          },
+          {
+            "tagid": 5652,
+            "weight": 693
+          },
+          {
+            "tagid": 1654,
+            "weight": 606
+          },
+          {
+            "tagid": 23491,
+            "weight": 532
+          },
+          {
+            "tagid": 3859,
+            "weight": 470
+          },
+          {
+            "tagid": 4191,
+            "weight": 396
+          },
+          {
+            "tagid": 1685,
+            "weight": 396
+          },
+          {
+            "tagid": 3839,
+            "weight": 346
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 5472080,
+        "success": 1,
+        "name": "SHRED A BILLION",
+        "basic_info": {
+          "short_description": "SHRED A BILLION is a first-person incremental game about a mountain of money! Grab bills by hand, scoop them with a bucket, level up and feed a billion dollars to the shredder. Only 999,999,999 bills left to go!"
+        },
+        "release": {
+          "steam_release_date": 1795542944
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/5472080/${FILENAME}?t=1796980446",
+          "main_capsule": "c4032cd8ae4ea09ffc4dfa82309478251357a2b6/capsule_616x353.jpg",
+          "small_capsule": "4241e6a58cf5461b96f9ed399e661fa16391d0fa/capsule_231x87.jpg",
+          "header": "4584864fda356b4d391b69cc2c0ea73bc286db3d/header.jpg",
+          "library_capsule": "536098b8f31bf6d560dfedd7127b5c9374eb0a45/library_capsule.jpg",
+          "library_capsule_2x": "536098b8f31bf6d560dfedd7127b5c9374eb0a45/library_capsule_2x.jpg",
+          "library_hero": "6d1390813ec600cf449d65dd01998c3102837634/library_hero.jpg",
+          "library_hero_2x": "6d1390813ec600cf449d65dd01998c3102837634/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 560542,
+            "weight": 993
+          },
+          {
+            "tagid": 597,
+            "weight": 945
+          },
+          {
+            "tagid": 615955,
+            "weight": 787
+          },
+          {
+            "tagid": 1685,
+            "weight": 751
+          },
+          {
+            "tagid": 3839,
+            "weight": 593
+          },
+          {
+            "tagid": 599,
+            "weight": 593
+          },
+          {
+            "tagid": 492,
+            "weight": 569
+          },
+          {
+            "tagid": 3843,
+            "weight": 569
+          },
+          {
+            "tagid": 255534,
+            "weight": 545
+          },
+          {
+            "tagid": 1654,
+            "weight": 460
+          },
+          {
+            "tagid": 5652,
+            "weight": 436
+          },
+          {
+            "tagid": 4845,
+            "weight": 436
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 3812600,
+        "success": 1,
+        "name": "ReStory: Chill Electronics Repairs",
+        "basic_info": {
+          "short_description": "Run a quaint electronics repair shop in mid-2000s Tokyo. Grow your business by carefully restoring iconic video game consoles, cell phones, music players, and other nostalgic devices. Talk to customers, hear their stories, and see how your decisions impact both their lives and your shop."
+        },
+        "release": {
+          "steam_release_date": 1786031969
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3812600/${FILENAME}?t=1795697370",
+          "main_capsule": "5ca1e38280107fdfd4ee810d24088b2593d43052/capsule_616x353.jpg",
+          "small_capsule": "fcf913006c05b4afafbfd25388bf4e3fe8bb1f04/capsule_231x87.jpg",
+          "header": "e99dc0e496e4e39fc6f80053ddfd4d5e38fc0125/header.jpg",
+          "library_capsule": "e5b5c644ea016beccffb56e76cf61ca78b552a14/library_capsule.jpg",
+          "library_capsule_2x": "e5b5c644ea016beccffb56e76cf61ca78b552a14/library_capsule_2x.jpg",
+          "library_hero": "beb1310acb5fa09485cec7c8350d34f662e191a5/library_hero.jpg",
+          "library_hero_2x": "beb1310acb5fa09485cec7c8350d34f662e191a5/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 35079,
+            "weight": 900
+          },
+          {
+            "tagid": 97376,
+            "weight": 807
+          },
+          {
+            "tagid": 12472,
+            "weight": 697
+          },
+          {
+            "tagid": 4182,
+            "weight": 643
+          },
+          {
+            "tagid": 4695,
+            "weight": 640
+          },
+          {
+            "tagid": 492,
+            "weight": 593
+          },
+          {
+            "tagid": 1654,
+            "weight": 590
+          },
+          {
+            "tagid": 1643,
+            "weight": 577
+          },
+          {
+            "tagid": 91114,
+            "weight": 560
+          },
+          {
+            "tagid": 599,
+            "weight": 520
+          },
+          {
+            "tagid": 1702,
+            "weight": 517
+          },
+          {
+            "tagid": 42152,
+            "weight": 460
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 5152560,
+        "success": 1,
+        "name": "Quadrillion Carrots",
+        "basic_info": {
+          "short_description": "🥕Harvest an absurd number of carrots in a first-person incremental game. Start with hands, unlock tools and buy robots. Explore huge carrot fields, catch Mandrakes, and turn manual labor into harvesting automated system 🤖"
+        },
+        "release": {
+          "steam_release_date": 1796313683
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/5152560/${FILENAME}?t=1796983982",
+          "main_capsule": "17e6418d6871700cdcf9b554da84f737d8e1e0c0/capsule_616x353.jpg",
+          "small_capsule": "da088077f9673af0d03530dd13741d65fd6f4166/capsule_231x87.jpg",
+          "header": "b4cfe907d5fa9e665105be17f433183287caedb4/header.jpg",
+          "library_capsule": "6c6a816a96e243898e1ed50af35edd166ad5f7a3/library_capsule.jpg",
+          "library_capsule_2x": "6c6a816a96e243898e1ed50af35edd166ad5f7a3/library_capsule_2x.jpg",
+          "library_hero": "e1c9f68ff60fa7b59bdc7e65b0a9d994c377279f/library_hero.jpg",
+          "library_hero_2x": "e1c9f68ff60fa7b59bdc7e65b0a9d994c377279f/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 560542,
+            "weight": 671
+          },
+          {
+            "tagid": 5652,
+            "weight": 619
+          },
+          {
+            "tagid": 3839,
+            "weight": 619
+          },
+          {
+            "tagid": 23491,
+            "weight": 611
+          },
+          {
+            "tagid": 1654,
+            "weight": 606
+          },
+          {
+            "tagid": 599,
+            "weight": 568
+          },
+          {
+            "tagid": 597,
+            "weight": 565
+          },
+          {
+            "tagid": 3968,
+            "weight": 560
+          },
+          {
+            "tagid": 255534,
+            "weight": 541
+          },
+          {
+            "tagid": 97376,
+            "weight": 524
+          },
+          {
+            "tagid": 3834,
+            "weight": 511
+          },
+          {
+            "tagid": 4695,
+            "weight": 497
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2495100,
+        "success": 1,
+        "name": "Hello Kitty Island Adventure",
+        "basic_info": {
+          "short_description": "Embark on a cozy, open-world adventure with Hello Kitty and Friends. Befriend beloved characters as you explore and restore a mysterious island, solve ancient puzzles, cook delicious dishes, customize yourself and your cabins, and so much more."
+        },
+        "release": {
+          "steam_release_date": 1738224044
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2495100/${FILENAME}?t=1796410798",
+          "main_capsule": "185a1702ef1497a1f51d1c88dfffafb640aafeea/capsule_616x353.jpg",
+          "small_capsule": "55b66fcd8f6ea7575c41a7e0a97e849d54eb8450/capsule_231x87.jpg",
+          "header": "33b3efa148506359eb8d6e973f59a38cb95cc794/header.jpg",
+          "library_capsule": "46195fc1a307e876ffe84a40129d3c9e49675dae/library_capsule.jpg",
+          "library_capsule_2x": "46195fc1a307e876ffe84a40129d3c9e49675dae/library_capsule_2x.jpg",
+          "library_hero": "c37159ba3b7759c5d1046cda88e3b07ebe014df9/library_hero.jpg",
+          "library_hero_2x": "c37159ba3b7759c5d1046cda88e3b07ebe014df9/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 97376,
+            "weight": 852
+          },
+          {
+            "tagid": 1695,
+            "weight": 680
+          },
+          {
+            "tagid": 4726,
+            "weight": 655
+          },
+          {
+            "tagid": 21,
+            "weight": 649
+          },
+          {
+            "tagid": 599,
+            "weight": 600
+          },
+          {
+            "tagid": 10235,
+            "weight": 598
+          },
+          {
+            "tagid": 3834,
+            "weight": 591
+          },
+          {
+            "tagid": 597,
+            "weight": 567
+          },
+          {
+            "tagid": 4305,
+            "weight": 518
+          },
+          {
+            "tagid": 1654,
+            "weight": 505
+          },
+          {
+            "tagid": 5350,
+            "weight": 458
+          },
+          {
+            "tagid": 1702,
+            "weight": 454
+          }
+        ]
+      }
+    ]
+  }
+}

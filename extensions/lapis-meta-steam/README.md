@@ -1,7 +1,17 @@
 # lapis-meta-steam
 
-A Lapis `MetadataProvider` for `metadata:steam`. The host starts it once per game, writes one
-`describe` request to stdin, and reads one response line from stdout. Logs go to stderr.
+A Lapis `MetadataProvider` for `metadata:steam`, version 0.2.0. The host starts it once per
+operation, writes one `describe`, `search` or `discover` request to stdin, and reads one
+response line from stdout. Logs go to stderr.
+
+- `describe` describes one game (below).
+- `search` finds games by name: up to `limit` (1 to 50) candidates with canonical id, title,
+  release year, tags, artwork addresses and a short description.
+- `discover` with mode `tags` lists browsing tags in two groups, Themes & Moods (`mood`) and
+  Genres (`genre`), each tag with up to four art addresses; with mode `byTag` it gives the
+  games of one Steam tag (`tagId` is its decimal id, as in `tags`) like `search` does.
+
+`search` and `discover` need no key. Their answers are kept for a while (see Cache).
 
 ## What it returns
 
@@ -37,7 +47,10 @@ alone therefore gets no local files until it is refreshed with `replace: true`.
 | Endpoint | Gives | Key |
 | :--- | :--- | :--- |
 | `store.steampowered.com/api/appdetails` | the store page | no |
-| `IStoreBrowseService/GetItems/v1` | assets, release, reviews, compatibility, DLC | no |
+| `IStoreBrowseService/GetItems/v1` | assets, release, reviews, compatibility, DLC; for `search`, also the tags | no |
+| `store.steampowered.com/api/storesearch` | `search`: the apps whose names match | no |
+| `store.steampowered.com/tagdata/populartags/<lang>` | tag names for `search` and `discover` | no |
+| `IStoreQueryService/Query/v1` | `discover`: games by tag, with art and counts, sorted by Steam's popularity order (`sort` 13; the default order is by app id and shows the oldest games) | no |
 | `ISteamUserStats/GetSchemaForGame/v2` | achievements, asked first when there is a key | yes |
 | `ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2` | rarity for the schema | no |
 | `IPlayerService/GetGameAchievements/v1` | achievements with rarity | no |
@@ -47,6 +60,21 @@ alone therefore gets no local files until it is refreshed with `replace: true`.
 If the store page or the achievements cannot be fetched for a passing reason, the whole
 request fails, since the host cannot tell a partial answer from a whole one. The other
 sources only leave out what they would have added.
+
+## Cache
+
+`search` and `discover` keep Steam's answers in `<dataDir>/cache/`, one file named after a
+hash of the request (`<16 hex digits>.json`), and in memory for one run. A file is used while
+it is younger than: 24 hours for the tag names, 6 hours for the tag lists and the games of a
+tag, 30 minutes for a search and its `GetItems` enrichment. A file that is corrupt, for
+another address, from the future or unreadable is ignored and replaced; a folder that cannot be
+written costs only the cache. Files are written to a temporary name and renamed, and the
+folder is pruned to at most 500 files (the oldest go first, down to 400). It is safe to delete.
+Failed answers are never kept, and `describe` does not use the cache.
+
+A cold `discover` of tags makes at most 15 requests (the tag names, one query for each of the
+two groups, and a query for each of at most 6 tags per group whose art the group's query did
+not fill). Warm, it makes none.
 
 ## Optional Web API key
 
@@ -75,7 +103,7 @@ environment, which the host clears.
 
 | `data.code` | Retryable | When |
 | :--- | :--- | :--- |
-| `steam.bad-request` | no | the request is not a `describe` it can serve |
+| `steam.bad-request` | no | the request is not a `describe`, `search` or `discover` it can serve |
 | `steam.unsupported-game` | no | the canonical id is not `steam:<app id>` |
 | `steam.not-found` | no | no source knows the app |
 | `steam.rate-limited` | yes | Steam asked to wait |
@@ -91,8 +119,11 @@ Offline tests are part of `just verify`. Smoke tests against Steam (need the int
 cargo test -p lapis-meta-steam -- --ignored
 ```
 
+`tests/live_search.rs` holds keyless smoke tests of `search`, `discover` tags and `discover`
+by tag (`cargo test -p lapis-meta-steam -- --ignored live_search`).
+
 The keyed test takes its key from `STEAM_WEB_API_KEY`, else from
-`F:\Projects\.secrets\steam-api-key.txt`, and is skipped without one. It puts the key into a
+`F:\Projects\.secrets\steam-webapi-key.txt`, and is skipped without one. It puts the key into a
 temporary data folder. Only that test reads either.
 
 To run the program by hand, give it one request line. `dataDir` is where `config.json` is

@@ -21,6 +21,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "arbitrary"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
+dependencies = [
+ "derive_arbitrary",
+]
+
+[[package]]
 name = "arrayvec"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -197,6 +206,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "crc32fast"
+version = "1.5.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945"
+dependencies = [
+ "cfg-if",
+]
+
+[[package]]
 name = "crypto-common"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -241,6 +259,17 @@ checksum = "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb"
 dependencies = [
  "const-oid",
  "zeroize",
+]
+
+[[package]]
+name = "derive_arbitrary"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1b034bd7d5f032402a2479444dcc6f74e36a03f31854d41680fb240ef682a1ac"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -328,6 +357,15 @@ name = "find-msvc-tools"
 version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+
+[[package]]
+name = "flate2"
+version = "1.1.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
+dependencies = [
+ "zlib-rs",
+]
 
 [[package]]
 name = "foldhash"
@@ -552,17 +590,6 @@ dependencies = [
 
 [[package]]
 name = "lapis-domain"
-version = "0.1.0-beta.1"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=2b90eeb053e6b0d15359c7b665437fed6ae205e3#2b90eeb053e6b0d15359c7b665437fed6ae205e3"
-dependencies = [
- "chrono",
- "serde",
- "thiserror",
- "uuid",
-]
-
-[[package]]
-name = "lapis-domain"
 version = "0.1.0-beta.2"
 source = "git+https://github.com/omgitsyasir/lapis-core?rev=f2c77a60944049e27eb6e409dbe9b283ae15e392#f2c77a60944049e27eb6e409dbe9b283ae15e392"
 dependencies = [
@@ -573,36 +600,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "lapis-domain"
+version = "0.1.0-beta.3"
+source = "git+https://github.com/omgitsyasir/lapis-core?rev=5ef3f21413f90116e325e81b9e67c7a6883b49c7#5ef3f21413f90116e325e81b9e67c7a6883b49c7"
+dependencies = [
+ "chrono",
+ "serde",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
 name = "lapis-extensions"
-version = "0.1.0-beta.1"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=2b90eeb053e6b0d15359c7b665437fed6ae205e3#2b90eeb053e6b0d15359c7b665437fed6ae205e3"
+version = "0.1.0-beta.3"
+source = "git+https://github.com/omgitsyasir/lapis-core?rev=5ef3f21413f90116e325e81b9e67c7a6883b49c7#5ef3f21413f90116e325e81b9e67c7a6883b49c7"
 dependencies = [
  "base64 0.22.1",
  "chrono",
  "ed25519-dalek",
- "lapis-domain 0.1.0-beta.1",
- "lapis-fs 0.1.0-beta.1",
+ "lapis-domain 0.1.0-beta.3",
+ "lapis-fs 0.1.0-beta.3",
  "lapis-store",
  "lapis-transfers",
  "process-wrap",
+ "rustls",
  "semver",
  "serde",
  "serde_json",
  "thiserror",
  "tokio",
-]
-
-[[package]]
-name = "lapis-fs"
-version = "0.1.0-beta.1"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=2b90eeb053e6b0d15359c7b665437fed6ae205e3#2b90eeb053e6b0d15359c7b665437fed6ae205e3"
-dependencies = [
- "blake3",
- "chrono",
- "lapis-domain 0.1.0-beta.1",
- "serde",
- "serde_json",
- "thiserror",
+ "ureq",
+ "uuid",
+ "zip",
 ]
 
 [[package]]
@@ -619,11 +648,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "lapis-fs"
+version = "0.1.0-beta.3"
+source = "git+https://github.com/omgitsyasir/lapis-core?rev=5ef3f21413f90116e325e81b9e67c7a6883b49c7#5ef3f21413f90116e325e81b9e67c7a6883b49c7"
+dependencies = [
+ "blake3",
+ "chrono",
+ "lapis-domain 0.1.0-beta.3",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "lapis-meta-steam"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
- "lapis-domain 0.1.0-beta.1",
+ "lapis-domain 0.1.0-beta.3",
  "lapis-extensions",
  "regex",
  "serde",
@@ -647,11 +689,11 @@ dependencies = [
 
 [[package]]
 name = "lapis-store"
-version = "0.1.0-beta.1"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=2b90eeb053e6b0d15359c7b665437fed6ae205e3#2b90eeb053e6b0d15359c7b665437fed6ae205e3"
+version = "0.1.0-beta.3"
+source = "git+https://github.com/omgitsyasir/lapis-core?rev=5ef3f21413f90116e325e81b9e67c7a6883b49c7#5ef3f21413f90116e325e81b9e67c7a6883b49c7"
 dependencies = [
  "chrono",
- "lapis-domain 0.1.0-beta.1",
+ "lapis-domain 0.1.0-beta.3",
  "rusqlite",
  "serde",
  "serde_json",
@@ -661,12 +703,12 @@ dependencies = [
 
 [[package]]
 name = "lapis-transfers"
-version = "0.1.0-beta.1"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=2b90eeb053e6b0d15359c7b665437fed6ae205e3#2b90eeb053e6b0d15359c7b665437fed6ae205e3"
+version = "0.1.0-beta.3"
+source = "git+https://github.com/omgitsyasir/lapis-core?rev=5ef3f21413f90116e325e81b9e67c7a6883b49c7#5ef3f21413f90116e325e81b9e67c7a6883b49c7"
 dependencies = [
  "chrono",
- "lapis-domain 0.1.0-beta.1",
- "lapis-fs 0.1.0-beta.1",
+ "lapis-domain 0.1.0-beta.3",
+ "lapis-fs 0.1.0-beta.3",
  "lapis-store",
  "serde",
  "serde_json",
@@ -920,6 +962,7 @@ dependencies = [
  "aws-lc-rs",
  "log",
  "once_cell",
+ "ring",
  "rustls-pki-types",
  "rustls-webpki",
  "subtle",
@@ -1568,6 +1611,25 @@ name = "zeroize"
 version = "1.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+
+[[package]]
+name = "zip"
+version = "4.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "caa8cd6af31c3b31c6631b8f483848b91589021b28fffe50adada48d4f4d2ed1"
+dependencies = [
+ "arbitrary",
+ "crc32fast",
+ "flate2",
+ "indexmap",
+ "memchr",
+]
+
+[[package]]
+name = "zlib-rs"
+version = "0.6.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac"
 
 [[package]]
 name = "zmij"

@@ -13,14 +13,14 @@ use crate::language::steam_language;
 use crate::map;
 use crate::steam::store_items::Item;
 use crate::steam::{appdetails, store_items};
-use crate::wire::Request;
+use crate::wire::DescribeRequest;
 
 /// How many apps one `GetItems` call asks about.
 const BATCH: usize = 50;
 
 pub(crate) fn describe(
     client: &Client<'_>,
-    request: &Request,
+    request: &DescribeRequest,
     key: Option<&ApiKey>,
 ) -> Result<Description, Error> {
     let app_id = request.app_id;

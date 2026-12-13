@@ -44,6 +44,10 @@ impl Clock for Script {
         self.start + self.elapsed.get()
     }
 
+    fn wall(&self) -> SystemTime {
+        SystemTime::UNIX_EPOCH
+    }
+
     fn sleep(&self, time: Duration) {
         self.waits.borrow_mut().push(time.as_secs());
         self.elapsed.set(self.elapsed.get() + time);

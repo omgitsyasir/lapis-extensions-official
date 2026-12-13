@@ -1,0 +1,524 @@
+{
+  "response": {
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 504230,
+        "success": 1,
+        "name": "Celeste",
+        "basic_info": {
+          "short_description": "Help Madeline survive her inner demons on her journey to the top of Celeste Mountain, in this super-tight platformer from the creators of TowerFall. Brave hundreds of hand-crafted challenges, uncover devious secrets, and piece together the mystery of the mountain."
+        },
+        "release": {
+          "steam_release_date": 1516898321,
+          "original_release_date": 1516867200
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/504230/${FILENAME}?t=1714089525",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 3877,
+            "weight": 852
+          },
+          {
+            "tagid": 4026,
+            "weight": 840
+          },
+          {
+            "tagid": 3964,
+            "weight": 828
+          },
+          {
+            "tagid": 1756,
+            "weight": 827
+          },
+          {
+            "tagid": 492,
+            "weight": 803
+          },
+          {
+            "tagid": 1625,
+            "weight": 731
+          },
+          {
+            "tagid": 5379,
+            "weight": 674
+          },
+          {
+            "tagid": 7208,
+            "weight": 585
+          },
+          {
+            "tagid": 4182,
+            "weight": 501
+          },
+          {
+            "tagid": 3871,
+            "weight": 486
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1092840,
+        "success": 1,
+        "name": "Celeste Soundtrack",
+        "basic_info": {
+          "short_description": "Relive the emotional highs and lows of Madeline's journey with Lena Raine's iconic, award-winning soundtrack. All proceeds go to the composer."
+        },
+        "release": {
+          "steam_release_date": 1561131845
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1092840/${FILENAME}?t=1607394540",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "portrait.png"
+        },
+        "tags": [
+          {
+            "tagid": 492,
+            "weight": 2676
+          },
+          {
+            "tagid": 21,
+            "weight": 2535
+          },
+          {
+            "tagid": 19,
+            "weight": 2253
+          },
+          {
+            "tagid": 7948,
+            "weight": 985
+          },
+          {
+            "tagid": 1756,
+            "weight": 704
+          },
+          {
+            "tagid": 5379,
+            "weight": 492
+          },
+          {
+            "tagid": 1621,
+            "weight": 352
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 411401,
+        "success": 1,
+        "name": "Celeste - Sora Extra Soundtrack",
+        "basic_info": {
+          "short_description": "Extra soundtrack for OrangeJuice's acclaimed shoot'em'up Sora."
+        },
+        "release": {
+          "steam_release_date": 1452016894
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/411401/${FILENAME}?t=1643101789",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "portrait.png"
+        },
+        "tags": [
+          {
+            "tagid": 19,
+            "weight": 5740
+          },
+          {
+            "tagid": 7948,
+            "weight": 2407
+          },
+          {
+            "tagid": 492,
+            "weight": 1851
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 3779560,
+        "success": 1,
+        "name": "Celeste Blue Wizard Luna",
+        "basic_info": {
+          "short_description": "Help Luna form a resistance to take down Princess Lucia the Black Witch and free the skyborne land of Jupiterno from her tyranny!"
+        },
+        "release": {
+          "steam_release_date": 1793840430
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3779560/${FILENAME}?t=1793840429",
+          "main_capsule": "ef72741c0c674e5f72d5c9e78fb26c624329cc70/capsule_616x353.jpg",
+          "small_capsule": "d8b2413c897ff2593b8119d4391208de13e0d3ca/capsule_231x87.jpg",
+          "header": "10e807d91328ded9d0981e0d070d1cfbc061fbc4/header.jpg",
+          "library_capsule": "2496be3e185cb9828bf2a8e124fd8690517ce532/library_600x900.jpg",
+          "library_capsule_2x": "2496be3e185cb9828bf2a8e124fd8690517ce532/library_600x900_2x.jpg",
+          "library_hero": "43522e323070bda4caa6d00fb057efa293b33778/library_hero.jpg",
+          "library_hero_2x": "43522e323070bda4caa6d00fb057efa293b33778/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 21,
+            "weight": 1328
+          },
+          {
+            "tagid": 4434,
+            "weight": 1089
+          },
+          {
+            "tagid": 7208,
+            "weight": 958
+          },
+          {
+            "tagid": 122,
+            "weight": 936
+          },
+          {
+            "tagid": 4325,
+            "weight": 827
+          },
+          {
+            "tagid": 597,
+            "weight": 806
+          },
+          {
+            "tagid": 3834,
+            "weight": 762
+          },
+          {
+            "tagid": 1742,
+            "weight": 631
+          },
+          {
+            "tagid": 4085,
+            "weight": 610
+          },
+          {
+            "tagid": 3871,
+            "weight": 566
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4140930,
+        "success": 1,
+        "name": "Trombone Champ: Celeste Song Pack",
+        "basic_info": {
+          "short_description": "This DLC song pack brings 10 songs from the Celeste Original Soundtrack to Trombone Champ."
+        },
+        "release": {
+          "steam_release_date": 1766078757
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4140930/${FILENAME}?t=1766078754",
+          "main_capsule": "f112520d2b49e97021ffeb7a2af43dd8e0d485aa/capsule_616x353.jpg",
+          "small_capsule": "85743ca1c6d3dd5115781e00e514b7118183a1fe/capsule_231x87.jpg",
+          "header": "c7282f29f41d0950c500a962b174a257d5c70587/header.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1752,
+            "weight": 863
+          },
+          {
+            "tagid": 1719,
+            "weight": 702
+          },
+          {
+            "tagid": 4136,
+            "weight": 681
+          },
+          {
+            "tagid": 1621,
+            "weight": 673
+          },
+          {
+            "tagid": 597,
+            "weight": 661
+          },
+          {
+            "tagid": 4726,
+            "weight": 628
+          },
+          {
+            "tagid": 4562,
+            "weight": 607
+          },
+          {
+            "tagid": 4182,
+            "weight": 541
+          },
+          {
+            "tagid": 4305,
+            "weight": 508
+          },
+          {
+            "tagid": 4878,
+            "weight": 471
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4218420,
+        "success": 1,
+        "name": "Trombone Champ: Unflattened - Celeste Song Pack",
+        "basic_info": {
+          "short_description": "Toot to new heights with the Celeste soundtrack, now officially available in the world's most accurate, 100% serious rhythm game! That's right - Lena Raine's award-winning tunes are yours to mangle."
+        },
+        "release": {
+          "steam_release_date": 1766158580
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4218420/${FILENAME}?t=1766158578",
+          "main_capsule": "d024c81c52c39a58edb50b3dcbcc6c30af208c84/capsule_616x353.jpg",
+          "small_capsule": "e87529cf0a61c5e49067196abff91cbe0a50ea53/capsule_231x87.jpg",
+          "header": "ae52ce38a290e311eef609b8577ab97c8df7ac9d/header.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 597,
+            "weight": 966
+          },
+          {
+            "tagid": 21978,
+            "weight": 870
+          },
+          {
+            "tagid": 1752,
+            "weight": 806
+          },
+          {
+            "tagid": 1719,
+            "weight": 658
+          },
+          {
+            "tagid": 4136,
+            "weight": 615
+          },
+          {
+            "tagid": 4835,
+            "weight": 552
+          },
+          {
+            "tagid": 4202,
+            "weight": 541
+          },
+          {
+            "tagid": 4182,
+            "weight": 530
+          },
+          {
+            "tagid": 5652,
+            "weight": 498
+          },
+          {
+            "tagid": 9204,
+            "weight": 467
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4632820,
+        "success": 1,
+        "name": "Rift of the NecroDancer: Celeste Music Pack",
+        "basic_info": {
+          "short_description": "Keep the musical combat flowing with the Celeste Music Pack, featuring FIVE iconic tracks from the award-winning Lena Raine."
+        },
+        "release": {
+          "steam_release_date": 1781192582
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4632820/${FILENAME}?t=1781192581",
+          "main_capsule": "40967e7149b9a9c54c0721a34f0392bb7ad65be2/capsule_616x353.jpg",
+          "small_capsule": "4477fef04dc4e842abf4cc53933c993834f482aa/capsule_231x87.jpg",
+          "header": "d853610f47105cdac86106c61101eb736e40b920/header.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1752,
+            "weight": 1868
+          },
+          {
+            "tagid": 492,
+            "weight": 797
+          },
+          {
+            "tagid": 19,
+            "weight": 721
+          },
+          {
+            "tagid": 1621,
+            "weight": 666
+          },
+          {
+            "tagid": 1773,
+            "weight": 546
+          },
+          {
+            "tagid": 4026,
+            "weight": 546
+          },
+          {
+            "tagid": 7208,
+            "weight": 546
+          },
+          {
+            "tagid": 122,
+            "weight": 535
+          },
+          {
+            "tagid": 1756,
+            "weight": 437
+          },
+          {
+            "tagid": 4305,
+            "weight": 404
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 3429040,
+        "success": 1,
+        "name": "Celeste & Luna: Hentai Puzzle 18+",
+        "basic_info": {
+          "short_description": "Dive into the world of mysterious love between two vampire girls as you solve captivating puzzles. Animations, voice acting, and unique abilities will enhance your experience and reveal hidden images of the heroines."
+        },
+        "release": {
+          "steam_release_date": 1739254418
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3429040/${FILENAME}?t=1739823152",
+          "main_capsule": "292433029af2ce55d78d7c603476ba285ea07745/capsule_616x353.jpg",
+          "small_capsule": "65afc74b9c6fb5f859852d1cca499b94eb9c49c7/capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "ccf25f389d73aedc3b0b9363a46a07a123663cb6/library_600x900.jpg",
+          "library_capsule_2x": "ccf25f389d73aedc3b0b9363a46a07a123663cb6/library_600x900_2x.jpg",
+          "library_hero": "d5644468f9a16dc1f8f09d2b8388588012696d99/library_hero.jpg",
+          "library_hero_2x": "d5644468f9a16dc1f8f09d2b8388588012696d99/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 597,
+            "weight": 1520
+          },
+          {
+            "tagid": 492,
+            "weight": 1000
+          },
+          {
+            "tagid": 4182,
+            "weight": 979
+          },
+          {
+            "tagid": 6650,
+            "weight": 958
+          },
+          {
+            "tagid": 3871,
+            "weight": 937
+          },
+          {
+            "tagid": 12095,
+            "weight": 812
+          },
+          {
+            "tagid": 4085,
+            "weight": 791
+          },
+          {
+            "tagid": 1664,
+            "weight": 687
+          },
+          {
+            "tagid": 44868,
+            "weight": 562
+          },
+          {
+            "tagid": 493,
+            "weight": 458
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1745210,
+        "success": 1,
+        "name": "Timewell: Trail of Celestes",
+        "basic_info": {
+          "short_description": "Dive into an immersive space shooter adventure with Timewell: Trail of Celestes. As SAT-V, explore new planets and fight against Constructs in a RPG storyline. Customize her skills and adaptations for a unique space combat experience. Are you ready to guide SAT-V through a perilous universe?"
+        },
+        "release": {
+          "steam_release_date": 1662994675
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1745210/${FILENAME}?t=1685965181",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 16598,
+            "weight": 614
+          },
+          {
+            "tagid": 11104,
+            "weight": 598
+          },
+          {
+            "tagid": 15045,
+            "weight": 590
+          },
+          {
+            "tagid": 1755,
+            "weight": 582
+          },
+          {
+            "tagid": 4115,
+            "weight": 575
+          },
+          {
+            "tagid": 5030,
+            "weight": 559
+          },
+          {
+            "tagid": 6506,
+            "weight": 554
+          },
+          {
+            "tagid": 620519,
+            "weight": 546
+          },
+          {
+            "tagid": 5363,
+            "weight": 525
+          },
+          {
+            "tagid": 3813,
+            "weight": 509
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
-//! Steam metadata and achievement schema provider: one `describe` request in, one response
-//! line out. See `README.md`.
+//! Steam metadata and achievement schema provider: one `describe`, `search` or `discover`
+//! request in, one response line out. See `README.md`.
 
 #![cfg_attr(
     not(test),
@@ -7,6 +7,7 @@
 )]
 
 mod achievement_source;
+mod cache;
 pub mod config;
 pub mod description;
 pub mod error;
@@ -16,19 +17,24 @@ pub mod language;
 mod map;
 mod media;
 mod resolve;
+mod search;
 mod steam;
 mod text;
 mod wire;
 
 use std::io::{self, BufRead, Write};
 
+use cache::Cache;
 use http::{Client, Clock, Transport};
+use language::steam_language;
+use wire::{DescribeRequest, DiscoverRequest, Mode, Request, SearchRequest};
 
 /// Longer request lines than this are not read.
 const MAX_REQUEST: u64 = 1024 * 1024;
 
-/// Reads one `describe` request from `input` and writes its one response to `output`.
-/// `clock` paces retries and the deadlines. Image files go into the request's `stagingDir`.
+/// Reads one request from `input` and writes its one response to `output`.
+/// `clock` paces retries and the deadlines, and dates what is kept in the data folder. Image
+/// files of a `describe` go into the request's `stagingDir`.
 pub fn serve(
     input: impl BufRead,
     output: &mut dyn Write,
@@ -37,15 +43,71 @@ pub fn serve(
 ) -> io::Result<()> {
     let mut line = Vec::new();
     input.take(MAX_REQUEST).read_until(b'\n', &mut line)?;
-    let answer = wire::parse(&line).and_then(|request| {
-        let key = config::load_key(&request.data_dir);
-        let client = Client::new(transport, clock);
-        let mut description = resolve::describe(&client, &request, key.as_ref())?;
-        if let Some(staging_dir) = &request.staging_dir {
-            media::stage(&mut description, staging_dir, transport, clock);
+    let bytes = match wire::parse(&line) {
+        Err(failure) => wire::response::<()>(Err(failure)),
+        Ok(Request::Describe(request)) => {
+            let answer = describe(&request, clock, transport);
+            wire::response(answer.map_err(Into::into))
         }
-        Ok(description)
-    });
-    output.write_all(&wire::response(answer))?;
+        Ok(Request::Search(request)) => {
+            let answer = search(&request, clock, transport);
+            wire::response(answer.map_err(Into::into))
+        }
+        Ok(Request::Discover(request)) => {
+            let answer = discover(&request, clock, transport);
+            wire::response(answer.map_err(Into::into))
+        }
+    };
+    output.write_all(&bytes)?;
     output.flush()
+}
+
+fn describe(
+    request: &DescribeRequest,
+    clock: &(dyn Clock + Sync),
+    transport: &(dyn Transport + Sync),
+) -> Result<description::Description, error::Error> {
+    let key = config::load_key(&request.data_dir);
+    let client = Client::new(transport, clock);
+    let mut description = resolve::describe(&client, request, key.as_ref())?;
+    if let Some(staging_dir) = &request.staging_dir {
+        media::stage(&mut description, staging_dir, transport, clock);
+    }
+    Ok(description)
+}
+
+fn search(
+    request: &SearchRequest,
+    clock: &dyn Clock,
+    transport: &dyn Transport,
+) -> Result<search::SearchResult, error::Error> {
+    let client = Client::new(transport, clock);
+    let cache = Cache::new(&request.data_dir, clock);
+    let language = steam_language(&request.language);
+    search::find::search(&cache, &client, &request.query, request.limit, language)
+}
+
+fn discover(
+    request: &DiscoverRequest,
+    clock: &dyn Clock,
+    transport: &dyn Transport,
+) -> Result<Discovered, error::Error> {
+    let client = Client::new(transport, clock);
+    let cache = Cache::new(&request.data_dir, clock);
+    let language = steam_language(&request.language);
+    match request.mode {
+        Mode::Tags => search::discover::tags(&cache, &client, language).map(Discovered::Tags),
+        Mode::ByTag { tag_id, limit } => {
+            search::discover::by_tag(&cache, &client, tag_id, limit, language)
+                .map(Discovered::Candidates)
+        }
+    }
+}
+
+/// What a `discover` found, by its mode.
+#[derive(serde::Serialize)]
+#[serde(untagged)]
+enum Discovered {
+    Tags(search::TagsResult),
+    Candidates(search::SearchResult),
 }

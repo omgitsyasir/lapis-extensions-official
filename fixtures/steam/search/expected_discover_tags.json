@@ -1,0 +1,305 @@
+{
+  "groups": [
+    {
+      "id": "themes-moods",
+      "kind": "mood",
+      "tags": [
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/6399de67cce3cecadce7900e03f6e09ff910a235/library_capsule_2x.jpg?t=1794474878",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2947440/0712ff9970f602f1099816cf607ab659566befb0/library_600x900_2x.jpg?t=1770169624",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2537590/360b0a83bcf30de3cfc5c59efa280e3b998b41a8/library_600x900_2x.jpg?t=1791557822",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/5ce4747b1a7c3f3431fefd16976ce4316ac3615e/library_capsule_2x.jpg?t=1785911674"
+          ],
+          "id": "4166",
+          "name": "Atmospheric"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3393110/1f468dfe449ca3a8e222954a5433cac3571644aa/library_capsule_2x.jpg?t=1797007685",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3321460/85f762166594b84330761c11d3106182634c882c/library_capsule_2x.jpg?t=1795743151",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1401590/library_600x900_2x.jpg?t=1796825933",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2001120/f9b802097eff97ac7edcc92f864d4b9a91516b67/library_600x900_2x.jpg?t=1763484567"
+          ],
+          "id": "1684",
+          "name": "Fantasy"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/227300/library_600x900_2x.jpg?t=1796640432",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4019220/6182ce74d95456b557ef361a78866173dc157b58/library_capsule_2x.jpg?t=1796732691",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1401590/library_600x900_2x.jpg?t=1796825933",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/5ce4747b1a7c3f3431fefd16976ce4316ac3615e/library_capsule_2x.jpg?t=1785911674"
+          ],
+          "id": "1654",
+          "name": "Relaxing"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4954910/b1e36948fff77702263fd13feea77d312ae3035f/library_capsule_2x.jpg?t=1796334545",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3241660/46b4813ef1cd20664299c9e5de847f3579b44f2e/library_600x900_2x.jpg?t=1796910897",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/5ce4747b1a7c3f3431fefd16976ce4316ac3615e/library_capsule_2x.jpg?t=1785911674",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5175310/d41ab56a78628d770e558e9debd092e660308282/library_capsule_2x.jpg?t=1795427758"
+          ],
+          "id": "4136",
+          "name": "Funny"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2947440/0712ff9970f602f1099816cf607ab659566befb0/library_600x900_2x.jpg?t=1770169624",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3241660/46b4813ef1cd20664299c9e5de847f3579b44f2e/library_600x900_2x.jpg?t=1796910897",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/739630/5bf30e86d2999864ddccbec94177a0d1a03a643c/library_capsule_2x.jpg?t=1796737201",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1551980/07b6068f2992ba42c2d48846eea5703b7742293b/library_600x900_2x.jpg?t=1796037896"
+          ],
+          "id": "1667",
+          "name": "Horror"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1172470/b727d513ccbd272e35095089837d386176c59a97/library_capsule_2x.jpg?t=1794958367",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/6399de67cce3cecadce7900e03f6e09ff910a235/library_capsule_2x.jpg?t=1794474878",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/553850/8e19ddf4d639bfdd03f258279a74fd53d4d90adb/library_capsule_2x.jpg?t=1796723888",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2001120/f9b802097eff97ac7edcc92f864d4b9a91516b67/library_600x900_2x.jpg?t=1763484567"
+          ],
+          "id": "3942",
+          "name": "Sci-fi"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4080220/81210d536b70c14e4cf9725f3f03d82bf64e5e25/library_capsule_2x.jpg?t=1796407205",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1401590/library_600x900_2x.jpg?t=1796825933",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2537590/360b0a83bcf30de3cfc5c59efa280e3b998b41a8/library_600x900_2x.jpg?t=1791557822",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4084710/442a7a88ce56547b328c32a66b24f511f166f01e/library_capsule_2x.jpg?t=1796401127"
+          ],
+          "id": "5350",
+          "name": "Family Friendly"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3722330/0cc11eb5a6695750d1936f14896c150e952dcb2f/library_capsule_2x.jpg?t=1793103951",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4618570/ce7cf9d8a12a2077598876b0a5722c822de4ac60/library_capsule_2x.jpg?t=1795508349",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3115160/b0a982e1e07ebb9f2faef178f29c176738c91a51/library_capsule_2x.jpg?t=1794851099",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/268910/library_600x900_2x.jpg?t=1709068852"
+          ],
+          "gameCount": 15562,
+          "id": "4004",
+          "name": "Retro"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2272360/c7dfb77d135e6da1b8a392af39b4272c59b1162a/library_capsule_2x.jpg?t=1796889810",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/2115f81764d926edd8bf36ad837495c2adce1f10/library_capsule_2x.jpg?t=1796777147",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/739630/5bf30e86d2999864ddccbec94177a0d1a03a643c/library_capsule_2x.jpg?t=1796737201",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1551980/07b6068f2992ba42c2d48846eea5703b7742293b/library_600x900_2x.jpg?t=1796037896"
+          ],
+          "id": "4342",
+          "name": "Dark"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4312190/fa67be640357a6f8f909400f1b1dd7005d325d8f/library_capsule_2x.jpg?t=1796670316",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/739630/5bf30e86d2999864ddccbec94177a0d1a03a643c/library_capsule_2x.jpg?t=1796737201",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3384600/474fb0b4fb782980e793c758b409ace325b86428/library_capsule_2x.jpg?t=1796829310",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3722330/0cc11eb5a6695750d1936f14896c150e952dcb2f/library_capsule_2x.jpg?t=1793103951"
+          ],
+          "gameCount": 13919,
+          "id": "5716",
+          "name": "Mystery"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4954910/b1e36948fff77702263fd13feea77d312ae3035f/library_capsule_2x.jpg?t=1796334545",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3241660/46b4813ef1cd20664299c9e5de847f3579b44f2e/library_600x900_2x.jpg?t=1796910897",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5175310/d41ab56a78628d770e558e9debd092e660308282/library_capsule_2x.jpg?t=1795427758",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4312190/fa67be640357a6f8f909400f1b1dd7005d325d8f/library_capsule_2x.jpg?t=1796670316"
+          ],
+          "id": "1719",
+          "name": "Comedy"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/2115f81764d926edd8bf36ad837495c2adce1f10/library_capsule_2x.jpg?t=1796777147",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2947440/0712ff9970f602f1099816cf607ab659566befb0/library_600x900_2x.jpg?t=1770169624",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/739630/5bf30e86d2999864ddccbec94177a0d1a03a643c/library_capsule_2x.jpg?t=1796737201",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1551980/07b6068f2992ba42c2d48846eea5703b7742293b/library_600x900_2x.jpg?t=1796037896"
+          ],
+          "id": "1721",
+          "name": "Psychological Horror"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4019220/6182ce74d95456b557ef361a78866173dc157b58/library_capsule_2x.jpg?t=1796732691",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4025700/f3d3ac92f96985f4acd26231308e94b84216f6b8/library_capsule_2x.jpg?t=1794428767",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2320980/33f049cc0ddb1cb552da7354c22e07818831cea1/library_600x900_2x.jpg?t=1795188383",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5228920/a0ba524982981e85058fe104004613be23119670/library_capsule_2x.jpg?t=1797149558"
+          ],
+          "gameCount": 7281,
+          "id": "97376",
+          "name": "Cozy"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3161310/92909bcec058fb2dfc1dbf17bfe806ca80e5f8b1/library_capsule_2x.jpg?t=1796654875",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4253570/10dd348bc5eaee876a01f125e3840ab3fc93d47a/library_capsule_2x.jpg?t=1795802478",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2325290/ba7dafc0b1e289a921470b821fd0c3b286053a44/library_capsule_2x.jpg?t=1791580167",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4521650/f77cbc94f8dcc0285c653fc3ddc39b9a13fa23e9/library_capsule_2x.jpg?t=1796122121"
+          ],
+          "gameCount": 2663,
+          "id": "552282",
+          "name": "Wholesome"
+        }
+      ],
+      "title": "Themes & Moods"
+    },
+    {
+      "id": "genres",
+      "kind": "genre",
+      "tags": [
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/471e77854910665c03eb9a53ad06f2ac12903acd/library_capsule_2x.jpg?t=1793261976",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/578080/36a1a274b3a7870e475ea1e110e58db8a0803c41/library_600x900_2x.jpg?t=1796284799",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3240220/394239e5da54fed177bd0ab04590812f6add1bb5/library_600x900_2x.jpg?t=1781187782",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4078430/16514821db6559e75c9067285fee5dd198492aee/library_capsule_2x.jpg?t=1796991076"
+          ],
+          "id": "19",
+          "name": "Action"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3240220/394239e5da54fed177bd0ab04590812f6add1bb5/library_600x900_2x.jpg?t=1781187782",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1203620/0f641453e3418029205a49c1960e5ae5cb1ce382/library_capsule_2x.jpg?t=1796120795",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4078430/16514821db6559e75c9067285fee5dd198492aee/library_capsule_2x.jpg?t=1796991076",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1401590/library_600x900_2x.jpg?t=1796825933"
+          ],
+          "id": "21",
+          "name": "Adventure"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4115450/471e77854910665c03eb9a53ad06f2ac12903acd/library_capsule_2x.jpg?t=1793261976",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1203620/0f641453e3418029205a49c1960e5ae5cb1ce382/library_capsule_2x.jpg?t=1796120795",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1973530/library_600x900_2x.jpg?t=1796719596",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1151340/fecf1e0cf6d231fb433c6e7908a2138f82e2be6f/library_capsule_2x.jpg?t=1796144842"
+          ],
+          "id": "122",
+          "name": "RPG"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4530370/7ed4ea902189db0f278ae069ff5bfde4f601de93/library_capsule_2x.jpg?t=1796173149",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1973530/library_600x900_2x.jpg?t=1796719596",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3219030/cc1d879275c41850ecd2e7296f314240e8cb768a/library_capsule_2x.jpg?t=1796056795",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2868840/4bf4dad2c9c82b1989eee4a664ca7ce7bf3cc4a7/library_600x900_2x.jpg?t=1787169309"
+          ],
+          "id": "9",
+          "name": "Strategy"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4080220/81210d536b70c14e4cf9725f3f03d82bf64e5e25/library_capsule_2x.jpg?t=1796407205",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4530370/7ed4ea902189db0f278ae069ff5bfde4f601de93/library_capsule_2x.jpg?t=1796173149",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4356430/11042c2123d0b2f5e98e0218e6072fa8f239603d/library_capsule_2x.jpg?t=1796237638",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2483190/711e39803402def82a90e1f31578c64744f952f3/library_capsule_2x.jpg?t=1796963323"
+          ],
+          "id": "599",
+          "name": "Simulation"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/2115f81764d926edd8bf36ad837495c2adce1f10/library_capsule_2x.jpg?t=1796777147",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3219030/cc1d879275c41850ecd2e7296f314240e8cb768a/library_capsule_2x.jpg?t=1796056795",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4019220/6182ce74d95456b557ef361a78866173dc157b58/library_capsule_2x.jpg?t=1796732691",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1401590/library_600x900_2x.jpg?t=1796825933"
+          ],
+          "id": "597",
+          "name": "Casual"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1426210/library_600x900_2x.jpg?t=1796999535",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1478500/5ce4747b1a7c3f3431fefd16976ce4316ac3615e/library_capsule_2x.jpg?t=1785911674",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4656000/feaeb8f6d4b829252a902f0acd2d8fd385271871/library_capsule_2x.jpg?t=1796590648",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1551980/07b6068f2992ba42c2d48846eea5703b7742293b/library_600x900_2x.jpg?t=1796037896"
+          ],
+          "gameCount": 36404,
+          "id": "1664",
+          "name": "Puzzle"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1030300/5a63944159e3d0bf21246b87faaaf87bed08ce36/library_capsule_2x.jpg?t=1797001238",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/216150/285597cd2c541a8b261c236587afa0792c183253/library_capsule_2x.jpg?t=1796950813",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1426210/library_600x900_2x.jpg?t=1796999535",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4084710/442a7a88ce56547b328c32a66b24f511f166f01e/library_capsule_2x.jpg?t=1796401127"
+          ],
+          "gameCount": 17864,
+          "id": "1625",
+          "name": "Platformer"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3240220/394239e5da54fed177bd0ab04590812f6add1bb5/library_600x900_2x.jpg?t=1781187782",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2483190/711e39803402def82a90e1f31578c64744f952f3/library_capsule_2x.jpg?t=1796963323",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4078430/16514821db6559e75c9067285fee5dd198492aee/library_capsule_2x.jpg?t=1796991076",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2929250/aa93232142ad5e206238a49b003a35d6e9fefb60/library_600x900_2x.jpg?t=1796289197"
+          ],
+          "id": "699",
+          "name": "Racing"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4080220/81210d536b70c14e4cf9725f3f03d82bf64e5e25/library_capsule_2x.jpg?t=1796407205",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4530370/7ed4ea902189db0f278ae069ff5bfde4f601de93/library_capsule_2x.jpg?t=1796173149",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4356430/11042c2123d0b2f5e98e0218e6072fa8f239603d/library_capsule_2x.jpg?t=1796237638",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2483190/711e39803402def82a90e1f31578c64744f952f3/library_capsule_2x.jpg?t=1796963323"
+          ],
+          "id": "701",
+          "name": "Sports"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/578080/36a1a274b3a7870e475ea1e110e58db8a0803c41/library_600x900_2x.jpg?t=1796284799",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3240220/394239e5da54fed177bd0ab04590812f6add1bb5/library_600x900_2x.jpg?t=1781187782",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1151340/fecf1e0cf6d231fb433c6e7908a2138f82e2be6f/library_capsule_2x.jpg?t=1796144842",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/632360/library_600x900_2x.jpg?t=1791475448"
+          ],
+          "id": "1774",
+          "name": "Shooter"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/578080/36a1a274b3a7870e475ea1e110e58db8a0803c41/library_600x900_2x.jpg?t=1796284799",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1203620/0f641453e3418029205a49c1960e5ae5cb1ce382/library_capsule_2x.jpg?t=1796120795",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/108600/library_600x900_2x.jpg?t=1794338497",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1151340/fecf1e0cf6d231fb433c6e7908a2138f82e2be6f/library_capsule_2x.jpg?t=1796144842"
+          ],
+          "id": "1662",
+          "name": "Survival"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4078430/16514821db6559e75c9067285fee5dd198492aee/library_capsule_2x.jpg?t=1796991076",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2868840/4bf4dad2c9c82b1989eee4a664ca7ce7bf3cc4a7/library_600x900_2x.jpg?t=1787169309",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/632360/library_600x900_2x.jpg?t=1791475448",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3224770/3852b4c1eabeaa0e0e63a8d7ab3497c45fa80776/library_capsule_2x.jpg?t=1796027695"
+          ],
+          "gameCount": 16397,
+          "id": "1716",
+          "name": "Roguelike"
+        },
+        {
+          "artUrls": [
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4150720/2115f81764d926edd8bf36ad837495c2adce1f10/library_capsule_2x.jpg?t=1796777147",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/108600/library_600x900_2x.jpg?t=1794338497",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2868840/4bf4dad2c9c82b1989eee4a664ca7ce7bf3cc4a7/library_600x900_2x.jpg?t=1787169309",
+            "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2929250/aa93232142ad5e206238a49b003a35d6e9fefb60/library_600x900_2x.jpg?t=1796289197"
+          ],
+          "id": "492",
+          "name": "Indie"
+        }
+      ],
+      "title": "Genres"
+    }
+  ]
+}

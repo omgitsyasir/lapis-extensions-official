@@ -1,0 +1,1592 @@
+{
+  "response": {
+    "metadata": {
+      "total_matching_records": 204233
+    },
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 4115450,
+        "success": 1,
+        "name": "Phantom Blade Zero",
+        "basic_info": {
+          "short_description": "S-GAME presents Phantom Blade Zero, a fusion of classic Wuxia storytelling and exhilarating action powered by Unreal Engine 5. You play as Soul, a warrior with only sixty-six days left to live. Fend off assassins, unravel world-ending conspiracies, and defend your values with your life."
+        },
+        "release": {
+          "steam_release_date": 1793238343
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4115450/${FILENAME}?t=1793261976",
+          "main_capsule": "98af27aecb2eedd674e4e18b5fb3e58754729589/capsule_616x353.jpg",
+          "small_capsule": "aef06490c9a4ad912142fe3b766ee08a2b38ef80/capsule_231x87.jpg",
+          "header": "7f882f889630270d3d3fb93825ac6f55b55e7a6c/header.jpg",
+          "library_capsule": "471e77854910665c03eb9a53ad06f2ac12903acd/library_capsule.jpg",
+          "library_capsule_2x": "471e77854910665c03eb9a53ad06f2ac12903acd/library_capsule_2x.jpg",
+          "library_hero": "1cd52ca84a3d974c4206e9cb90231956324c5999/library_hero.jpg",
+          "library_hero_2x": "1cd52ca84a3d974c4206e9cb90231956324c5999/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 4231,
+            "weight": 1046
+          },
+          {
+            "tagid": 25959,
+            "weight": 1005
+          },
+          {
+            "tagid": 6915,
+            "weight": 936
+          },
+          {
+            "tagid": 19,
+            "weight": 871
+          },
+          {
+            "tagid": 1646,
+            "weight": 638
+          },
+          {
+            "tagid": 4182,
+            "weight": 580
+          },
+          {
+            "tagid": 29482,
+            "weight": 520
+          },
+          {
+            "tagid": 4604,
+            "weight": 508
+          },
+          {
+            "tagid": 3993,
+            "weight": 503
+          },
+          {
+            "tagid": 1697,
+            "weight": 485
+          },
+          {
+            "tagid": 4145,
+            "weight": 439
+          },
+          {
+            "tagid": 122,
+            "weight": 432
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 578080,
+        "success": 1,
+        "name": "PUBG: BATTLEGROUNDS",
+        "basic_info": {
+          "short_description": "PUBG: BATTLEGROUNDS, the high-stakes winner-take-all shooter that started the Battle Royale craze, is free-to-play! Drop into diverse maps, loot unique weapons and supplies, and survive in an ever-shrinking zone where every turn could be your last."
+        },
+        "release": {
+          "steam_release_date": 1513843500
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/578080/${FILENAME}?t=1796284799",
+          "main_capsule": "3c8895a8ff87fb18d50ff17842511514d4200437/capsule_616x353.jpg",
+          "small_capsule": "14f42ab797699a9c9f137fda66582d8776da4330/capsule_231x87.jpg",
+          "header": "841ea38bc58cabb70aef65365cf50bc2d79329d9/header.jpg",
+          "library_capsule": "36a1a274b3a7870e475ea1e110e58db8a0803c41/library_600x900.jpg",
+          "library_capsule_2x": "36a1a274b3a7870e475ea1e110e58db8a0803c41/library_600x900_2x.jpg",
+          "library_hero": "a14b88ee69f55d5354d3efc1f725eddf40650869/library_hero.jpg",
+          "library_hero_2x": "a14b88ee69f55d5354d3efc1f725eddf40650869/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1662,
+            "weight": 1281
+          },
+          {
+            "tagid": 1774,
+            "weight": 1106
+          },
+          {
+            "tagid": 176981,
+            "weight": 946
+          },
+          {
+            "tagid": 3859,
+            "weight": 939
+          },
+          {
+            "tagid": 1663,
+            "weight": 736
+          },
+          {
+            "tagid": 1775,
+            "weight": 667
+          },
+          {
+            "tagid": 3814,
+            "weight": 634
+          },
+          {
+            "tagid": 19,
+            "weight": 522
+          },
+          {
+            "tagid": 3843,
+            "weight": 467
+          },
+          {
+            "tagid": 1708,
+            "weight": 438
+          },
+          {
+            "tagid": 1685,
+            "weight": 377
+          },
+          {
+            "tagid": 3839,
+            "weight": 356
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4080220,
+        "success": 1,
+        "name": "EA SPORTS FC™ 27",
+        "basic_info": {
+          "short_description": "Welcome to The World’s Game in EA SPORTS FC™ 27.\r\nStep into The Grounds to experience a football playground where the streets meet the stadium, and feel greater control in every mode as community-driven innovations deliver more true-to-football gameplay."
+        },
+        "release": {
+          "steam_release_date": 1790290781
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4080220/${FILENAME}?t=1796407205",
+          "main_capsule": "d3e9a412983e68c39b5751a5fc9480129ce745b3/capsule_616x353.jpg",
+          "small_capsule": "b2e806003c348d3348774cddb10e5b31cd787ecf/capsule_231x87.jpg",
+          "header": "ff6a3779f1ca83aae8ad3878454f6c11008ea24d/header.jpg",
+          "library_capsule": "81210d536b70c14e4cf9725f3f03d82bf64e5e25/library_capsule.jpg",
+          "library_capsule_2x": "81210d536b70c14e4cf9725f3f03d82bf64e5e25/library_capsule_2x.jpg",
+          "library_hero": "98909665528dc40a7d43fd3dd6edc8088ed98c44/library_hero.jpg",
+          "library_hero_2x": "98909665528dc40a7d43fd3dd6edc8088ed98c44/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 701,
+            "weight": 1245
+          },
+          {
+            "tagid": 1254546,
+            "weight": 1113
+          },
+          {
+            "tagid": 3859,
+            "weight": 898
+          },
+          {
+            "tagid": 4182,
+            "weight": 802
+          },
+          {
+            "tagid": 1695,
+            "weight": 718
+          },
+          {
+            "tagid": 3841,
+            "weight": 646
+          },
+          {
+            "tagid": 3843,
+            "weight": 610
+          },
+          {
+            "tagid": 7926,
+            "weight": 538
+          },
+          {
+            "tagid": 599,
+            "weight": 526
+          },
+          {
+            "tagid": 7368,
+            "weight": 514
+          },
+          {
+            "tagid": 4175,
+            "weight": 467
+          },
+          {
+            "tagid": 5350,
+            "weight": 443
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 3240220,
+        "success": 1,
+        "name": "Grand Theft Auto V Enhanced",
+        "basic_info": {
+          "short_description": "Experience entertainment blockbusters Grand Theft Auto V and Grand Theft Auto Online — now upgraded for a new generation with stunning visuals, faster loading, 3D audio, and more, plus exclusive content for GTA Online players."
+        },
+        "release": {
+          "steam_release_date": 1741091880
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3240220/${FILENAME}?t=1781187782",
+          "main_capsule": "4c8d7ce5142a528bdac68c093bd1bcc720e2baee/capsule_616x353.jpg",
+          "small_capsule": "a318bd9affe8eee32984b18794b273c256e9b2d6/capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "394239e5da54fed177bd0ab04590812f6add1bb5/library_600x900.jpg",
+          "library_capsule_2x": "394239e5da54fed177bd0ab04590812f6add1bb5/library_600x900_2x.jpg",
+          "library_hero": "156530620aa0b27bc9c73f78c3ca64f7d8fed03d/library_hero.jpg",
+          "library_hero_2x": "156530620aa0b27bc9c73f78c3ca64f7d8fed03d/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1695,
+            "weight": 1063
+          },
+          {
+            "tagid": 12095,
+            "weight": 814
+          },
+          {
+            "tagid": 19,
+            "weight": 770
+          },
+          {
+            "tagid": 3859,
+            "weight": 720
+          },
+          {
+            "tagid": 6378,
+            "weight": 702
+          },
+          {
+            "tagid": 1774,
+            "weight": 599
+          },
+          {
+            "tagid": 1697,
+            "weight": 521
+          },
+          {
+            "tagid": 21,
+            "weight": 474
+          },
+          {
+            "tagid": 3839,
+            "weight": 450
+          },
+          {
+            "tagid": 699,
+            "weight": 409
+          },
+          {
+            "tagid": 1100687,
+            "weight": 401
+          },
+          {
+            "tagid": 3810,
+            "weight": 387
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4530370,
+        "success": 1,
+        "name": "Football Manager 27",
+        "basic_info": {
+          "short_description": "Choose the club. Shape the squad. Set the tactics as the manager of the world’s greatest football clubs. FM27 is where footballing beliefs become reality in a living breathing football world that blends strategy with RPG in the ultimate sports simulation game."
+        },
+        "release": {
+          "steam_release_date": 1794326463
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4530370/${FILENAME}?t=1796173149",
+          "main_capsule": "d4f7eff50df972fcf8e3a5e366377af405cb1853/capsule_616x353.jpg",
+          "small_capsule": "3d06aef381c925bb6c091f13be44dd294b205a72/capsule_231x87.jpg",
+          "header": "32b41d18ffaac3d2e1dc1a9c3915538db0ba3fca/header.jpg",
+          "library_capsule": "7ed4ea902189db0f278ae069ff5bfde4f601de93/library_capsule.jpg",
+          "library_capsule_2x": "7ed4ea902189db0f278ae069ff5bfde4f601de93/library_capsule_2x.jpg",
+          "library_hero": "d38e5bf84f475381c6146e2d54f03d1db5292f10/library_hero.jpg",
+          "library_hero_2x": "d38e5bf84f475381c6146e2d54f03d1db5292f10/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 12472,
+            "weight": 776
+          },
+          {
+            "tagid": 1254546,
+            "weight": 771
+          },
+          {
+            "tagid": 599,
+            "weight": 724
+          },
+          {
+            "tagid": 701,
+            "weight": 703
+          },
+          {
+            "tagid": 5055,
+            "weight": 630
+          },
+          {
+            "tagid": 9,
+            "weight": 609
+          },
+          {
+            "tagid": 1708,
+            "weight": 594
+          },
+          {
+            "tagid": 4175,
+            "weight": 573
+          },
+          {
+            "tagid": 8945,
+            "weight": 547
+          },
+          {
+            "tagid": 4695,
+            "weight": 536
+          },
+          {
+            "tagid": 3810,
+            "weight": 463
+          },
+          {
+            "tagid": 4711,
+            "weight": 422
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4150720,
+        "success": 1,
+        "name": "Drunken Goddess Reflux",
+        "basic_info": {
+          "short_description": "Face off in a Russian roulette drinking survival with a demon who'd kill for you—or kill you—where it's puke or be puked on for your soul. The more you drink, the more the rules break down, until it all spills into one hell of a night you'll never forget."
+        },
+        "release": {
+          "steam_release_date": 1796730529
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4150720/${FILENAME}?t=1796777147",
+          "main_capsule": "3ca56a2811ea278b3ffd429d8b45bc8ab3933e53/capsule_616x353.jpg",
+          "small_capsule": "91de414170ea29202f38dbd457daa8616b779518/capsule_231x87.jpg",
+          "header": "7d4ab50bd6073a912094cb2b17d0617415e002d3/header.jpg",
+          "library_capsule": "2115f81764d926edd8bf36ad837495c2adce1f10/library_capsule.jpg",
+          "library_capsule_2x": "2115f81764d926edd8bf36ad837495c2adce1f10/library_capsule_2x.jpg",
+          "library_hero": "0b2e119f292fa34eb765f05684715f3a8cb5812e/library_hero.jpg",
+          "library_hero_2x": "0b2e119f292fa34eb765f05684715f3a8cb5812e/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 16250,
+            "weight": 1177
+          },
+          {
+            "tagid": 4085,
+            "weight": 1085
+          },
+          {
+            "tagid": 9541,
+            "weight": 871
+          },
+          {
+            "tagid": 6971,
+            "weight": 664
+          },
+          {
+            "tagid": 492,
+            "weight": 639
+          },
+          {
+            "tagid": 9130,
+            "weight": 620
+          },
+          {
+            "tagid": 3959,
+            "weight": 545
+          },
+          {
+            "tagid": 1721,
+            "weight": 527
+          },
+          {
+            "tagid": 4342,
+            "weight": 425
+          },
+          {
+            "tagid": 12095,
+            "weight": 413
+          },
+          {
+            "tagid": 597,
+            "weight": 411
+          },
+          {
+            "tagid": 4975,
+            "weight": 406
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4356430,
+        "success": 1,
+        "name": "NBA 2K27",
+        "basic_info": {
+          "short_description": "The hustle doesn’t stop and the run never ends in NBA 2K27. Chase greatness around the clock in MyCAREER, MyTEAM, and MyNBA, and make your hoop dreams a reality.\r\n"
+        },
+        "release": {
+          "steam_release_date": 1788494457
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4356430/${FILENAME}?t=1796237638",
+          "main_capsule": "f36173562a29d72ec0da4bfcd5e66e5825b671e0/capsule_616x353.jpg",
+          "small_capsule": "92d7aa92bafdd80d200ef25467a3680cf525836a/capsule_231x87.jpg",
+          "header": "9152438fde7de9f4c20b4fd9072ba69f844dacab/header.jpg",
+          "library_capsule": "11042c2123d0b2f5e98e0218e6072fa8f239603d/library_capsule.jpg",
+          "library_capsule_2x": "11042c2123d0b2f5e98e0218e6072fa8f239603d/library_capsule_2x.jpg",
+          "library_hero": "df162f57e7a2dac7873158d6c37af11f076bc10e/library_hero.jpg",
+          "library_hero_2x": "df162f57e7a2dac7873158d6c37af11f076bc10e/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 701,
+            "weight": 1285
+          },
+          {
+            "tagid": 599,
+            "weight": 820
+          },
+          {
+            "tagid": 1746,
+            "weight": 807
+          },
+          {
+            "tagid": 4191,
+            "weight": 793
+          },
+          {
+            "tagid": 16250,
+            "weight": 711
+          },
+          {
+            "tagid": 1775,
+            "weight": 656
+          },
+          {
+            "tagid": 4747,
+            "weight": 601
+          },
+          {
+            "tagid": 1685,
+            "weight": 560
+          },
+          {
+            "tagid": 3859,
+            "weight": 533
+          },
+          {
+            "tagid": 4182,
+            "weight": 519
+          },
+          {
+            "tagid": 3841,
+            "weight": 465
+          },
+          {
+            "tagid": 7368,
+            "weight": 369
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1203620,
+        "success": 1,
+        "name": "Enshrouded",
+        "basic_info": {
+          "short_description": "Enshrouded is a solo and co-op survival action RPG where your freedom and creativity come first. Conquer the Shroud, a corrupting fog devouring the kingdom of Embervale: explore a handcrafted world full of secrets, forge your hero your way, and build anything, anywhere in a fully terraformable land."
+        },
+        "release": {
+          "steam_release_date": 1792076633
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1203620/${FILENAME}?t=1796120795",
+          "main_capsule": "60e46c05fe4ca9a8b930919d8c4f73b25df09c1f/capsule_616x353.jpg",
+          "small_capsule": "8af4416eb10538ba60047c325789ded4c7f02681/capsule_231x87.jpg",
+          "header": "731368301f231d622bd0b1e34afd2afcd86a1dcf/header.jpg",
+          "library_capsule": "0f641453e3418029205a49c1960e5ae5cb1ce382/library_capsule.jpg",
+          "library_capsule_2x": "0f641453e3418029205a49c1960e5ae5cb1ce382/library_capsule_2x.jpg",
+          "library_hero": "65bf9ce18aee402c94c5e370f0a4c7c87119f910/library_hero.jpg",
+          "library_hero_2x": "65bf9ce18aee402c94c5e370f0a4c7c87119f910/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1695,
+            "weight": 926
+          },
+          {
+            "tagid": 1662,
+            "weight": 830
+          },
+          {
+            "tagid": 7332,
+            "weight": 729
+          },
+          {
+            "tagid": 3859,
+            "weight": 679
+          },
+          {
+            "tagid": 3843,
+            "weight": 674
+          },
+          {
+            "tagid": 1702,
+            "weight": 593
+          },
+          {
+            "tagid": 122,
+            "weight": 533
+          },
+          {
+            "tagid": 21,
+            "weight": 474
+          },
+          {
+            "tagid": 3834,
+            "weight": 468
+          },
+          {
+            "tagid": 1643,
+            "weight": 452
+          },
+          {
+            "tagid": 4231,
+            "weight": 449
+          },
+          {
+            "tagid": 1684,
+            "weight": 420
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2483190,
+        "success": 1,
+        "name": "Forza Horizon 6",
+        "basic_info": {
+          "short_description": "Discover the breathtaking landscapes of Japan in over 550 real-world cars and become a racing Legend in Forza Horizon's biggest open world driving adventure yet."
+        },
+        "release": {
+          "steam_release_date": 1779162600
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2483190/${FILENAME}?t=1796963323",
+          "main_capsule": "0ad3d6fca1aed5dd7bc8a4e133d65a19eabb5668/capsule_616x353_alt_assets_7.jpg",
+          "small_capsule": "9ebc00142ffce66f708dfdac28cf03959e54ca49/capsule_231x87_alt_assets_7.jpg",
+          "header": "4b9a052f98890bffe6af6ae6b60eab8e382a49b5/header_alt_assets_7.jpg",
+          "library_capsule": "711e39803402def82a90e1f31578c64744f952f3/library_capsule.jpg",
+          "library_capsule_2x": "711e39803402def82a90e1f31578c64744f952f3/library_capsule_2x.jpg",
+          "library_hero": "3eeb9970d8a8b6634d114b43e0edba78a7ee1eb6/library_hero.jpg",
+          "library_hero_2x": "3eeb9970d8a8b6634d114b43e0edba78a7ee1eb6/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 699,
+            "weight": 980
+          },
+          {
+            "tagid": 1695,
+            "weight": 807
+          },
+          {
+            "tagid": 1644,
+            "weight": 758
+          },
+          {
+            "tagid": 3859,
+            "weight": 675
+          },
+          {
+            "tagid": 1100687,
+            "weight": 657
+          },
+          {
+            "tagid": 599,
+            "weight": 584
+          },
+          {
+            "tagid": 3834,
+            "weight": 531
+          },
+          {
+            "tagid": 4175,
+            "weight": 518
+          },
+          {
+            "tagid": 1773,
+            "weight": 503
+          },
+          {
+            "tagid": 701,
+            "weight": 483
+          },
+          {
+            "tagid": 4166,
+            "weight": 433
+          },
+          {
+            "tagid": 4182,
+            "weight": 414
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1973530,
+        "success": 1,
+        "name": "Limbus Company",
+        "basic_info": {
+          "short_description": "As the Executive Manager of Limbus Company, lead your group of twelve Sinners, venture into the buried facilities of Lobotomy Corporation, and lay claim on the Golden Boughs."
+        },
+        "release": {
+          "steam_release_date": 1677453900
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1973530/${FILENAME}?t=1796719596",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1742,
+            "weight": 874
+          },
+          {
+            "tagid": 3854,
+            "weight": 815
+          },
+          {
+            "tagid": 113,
+            "weight": 776
+          },
+          {
+            "tagid": 4325,
+            "weight": 711
+          },
+          {
+            "tagid": 3799,
+            "weight": 645
+          },
+          {
+            "tagid": 14139,
+            "weight": 603
+          },
+          {
+            "tagid": 1756,
+            "weight": 597
+          },
+          {
+            "tagid": 4182,
+            "weight": 569
+          },
+          {
+            "tagid": 9,
+            "weight": 536
+          },
+          {
+            "tagid": 122,
+            "weight": 491
+          },
+          {
+            "tagid": 1741,
+            "weight": 442
+          },
+          {
+            "tagid": 17305,
+            "weight": 422
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 3219030,
+        "success": 1,
+        "name": "Planet Zoo 2",
+        "basic_info": {
+          "short_description": "Build a wilder world in Planet Zoo 2. Create distinctive zoos around the globe filled with awe-inspiring animals, including fully aquatic and flying species, before taking your experience beyond the zoo to release your animals into expansive Wildlife Reserves. \r\n"
+        },
+        "release": {
+          "steam_release_date": 1791899938
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3219030/${FILENAME}?t=1796056795",
+          "main_capsule": "d42390b547a06884e2b7cbf9bd1b0ae927b9bb46/capsule_616x353.jpg",
+          "small_capsule": "d4ea06b2e49dbf8c9b3b2f96540613de960b48e1/capsule_231x87.jpg",
+          "header": "a5131aa4b84d04a55e3b9c561d7c886cc22bbe1c/header.jpg",
+          "library_capsule": "cc1d879275c41850ecd2e7296f314240e8cb768a/library_capsule.jpg",
+          "library_capsule_2x": "cc1d879275c41850ecd2e7296f314240e8cb768a/library_capsule_2x.jpg",
+          "library_hero": "28d1cd9fdd7aa6640a13fa27afa4248bc415e483/library_hero.jpg",
+          "library_hero_2x": "28d1cd9fdd7aa6640a13fa27afa4248bc415e483/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 599,
+            "weight": 994
+          },
+          {
+            "tagid": 9,
+            "weight": 728
+          },
+          {
+            "tagid": 3810,
+            "weight": 674
+          },
+          {
+            "tagid": 46348,
+            "weight": 666
+          },
+          {
+            "tagid": 597,
+            "weight": 657
+          },
+          {
+            "tagid": 9626,
+            "weight": 648
+          },
+          {
+            "tagid": 4328,
+            "weight": 639
+          },
+          {
+            "tagid": 1643,
+            "weight": 586
+          },
+          {
+            "tagid": 12472,
+            "weight": 568
+          },
+          {
+            "tagid": 4726,
+            "weight": 479
+          },
+          {
+            "tagid": 4175,
+            "weight": 435
+          },
+          {
+            "tagid": 4695,
+            "weight": 426
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4078430,
+        "success": 1,
+        "name": "STAR WARS: Galactic Racer™",
+        "basic_info": {
+          "short_description": "STAR WARS: Galactic Racer™ is a ​runs-based, ​high-stakes reinvention of racing born in the lawless Outer Rim. With the Empire gone and the galaxy rebuilding, the Galactic League is created: an underground, unsanctioned circuit where syndicates bankroll chaos and champions are forged. "
+        },
+        "release": {
+          "steam_release_date": 1791277112
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4078430/${FILENAME}?t=1796991076",
+          "main_capsule": "bdd1adf45b0afc6b0ca99227520e208d453430cf/capsule_616x353_alt_assets_0.jpg",
+          "small_capsule": "18d6e0c2538931ba38490c9276c9f5027f97ea83/capsule_231x87_alt_assets_0.jpg",
+          "header": "e1017a02f2a3747c9059d255136fa1331e189b16/header_alt_assets_0.jpg",
+          "library_capsule": "16514821db6559e75c9067285fee5dd198492aee/library_capsule.jpg",
+          "library_capsule_2x": "16514821db6559e75c9067285fee5dd198492aee/library_capsule_2x.jpg",
+          "library_hero": "541b6180ab006e79bb64ad768ad523ef0207c489/library_hero.jpg",
+          "library_hero_2x": "541b6180ab006e79bb64ad768ad523ef0207c489/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 699,
+            "weight": 745
+          },
+          {
+            "tagid": 3859,
+            "weight": 677
+          },
+          {
+            "tagid": 1716,
+            "weight": 640
+          },
+          {
+            "tagid": 4182,
+            "weight": 620
+          },
+          {
+            "tagid": 21,
+            "weight": 616
+          },
+          {
+            "tagid": 4145,
+            "weight": 610
+          },
+          {
+            "tagid": 3878,
+            "weight": 600
+          },
+          {
+            "tagid": 19,
+            "weight": 535
+          },
+          {
+            "tagid": 1775,
+            "weight": 522
+          },
+          {
+            "tagid": 1644,
+            "weight": 505
+          },
+          {
+            "tagid": 6426,
+            "weight": 471
+          },
+          {
+            "tagid": 3942,
+            "weight": 450
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4019220,
+        "success": 1,
+        "name": "Dressmaker",
+        "basic_info": {
+          "short_description": "Become a dressmaker! Choose fabric, cut out pattern pieces and sew them all together to make the dresses of your dreams - in this cozy crafting game, inspired by real dressmaking."
+        },
+        "release": {
+          "steam_release_date": 1789990310
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4019220/${FILENAME}?t=1796732691",
+          "main_capsule": "dde8e789013d3ff938c10dffa3689e6977b0672c/capsule_616x353.jpg",
+          "small_capsule": "7f07d1dd7a97e00694481ee7747940989dc5820c/capsule_231x87.jpg",
+          "header": "f1cd08127872e60e4c47a4bc3e40d682d94741bf/header.jpg",
+          "library_capsule": "6182ce74d95456b557ef361a78866173dc157b58/library_capsule.jpg",
+          "library_capsule_2x": "6182ce74d95456b557ef361a78866173dc157b58/library_capsule_2x.jpg",
+          "library_hero": "122eb9b7e28c9db5679448517302037834d70309/library_hero.jpg",
+          "library_hero_2x": "122eb9b7e28c9db5679448517302037834d70309/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1702,
+            "weight": 936
+          },
+          {
+            "tagid": 84,
+            "weight": 895
+          },
+          {
+            "tagid": 97376,
+            "weight": 798
+          },
+          {
+            "tagid": 35079,
+            "weight": 742
+          },
+          {
+            "tagid": 599,
+            "weight": 692
+          },
+          {
+            "tagid": 1654,
+            "weight": 682
+          },
+          {
+            "tagid": 4182,
+            "weight": 479
+          },
+          {
+            "tagid": 597,
+            "weight": 475
+          },
+          {
+            "tagid": 4726,
+            "weight": 466
+          },
+          {
+            "tagid": 10235,
+            "weight": 456
+          },
+          {
+            "tagid": 12472,
+            "weight": 438
+          },
+          {
+            "tagid": 4305,
+            "weight": 415
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 108600,
+        "success": 1,
+        "name": "Project Zomboid",
+        "basic_info": {
+          "short_description": "Project Zomboid is the ultimate in zombie survival. \r\nAlone or in MP: you loot, build, craft, fight, farm and fish in a struggle to survive. A hardcore RPG skillset, a vast map, massively customisable sandbox and a cute tutorial raccoon await the unwary. \r\nSo how will you die? All it takes is a bite.."
+        },
+        "release": {
+          "steam_release_date": 1383930960,
+          "original_release_date": 1383897600
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/108600/${FILENAME}?t=1794338497",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1662,
+            "weight": 1221
+          },
+          {
+            "tagid": 1659,
+            "weight": 986
+          },
+          {
+            "tagid": 1695,
+            "weight": 837
+          },
+          {
+            "tagid": 3859,
+            "weight": 743
+          },
+          {
+            "tagid": 1100689,
+            "weight": 726
+          },
+          {
+            "tagid": 3810,
+            "weight": 622
+          },
+          {
+            "tagid": 3835,
+            "weight": 529
+          },
+          {
+            "tagid": 1685,
+            "weight": 502
+          },
+          {
+            "tagid": 1702,
+            "weight": 427
+          },
+          {
+            "tagid": 1643,
+            "weight": 400
+          },
+          {
+            "tagid": 492,
+            "weight": 370
+          },
+          {
+            "tagid": 599,
+            "weight": 365
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2868840,
+        "success": 1,
+        "name": "Slay the Spire 2",
+        "basic_info": {
+          "short_description": "The iconic roguelike deckbuilder returns. Craft a unique deck, encounter bizarre creatures, and discover relics of immense power in Slay the Spire 2!"
+        },
+        "release": {
+          "steam_release_date": 1772733048
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2868840/${FILENAME}?t=1787169309",
+          "main_capsule": "6a19172e7bc3045dd4625018ca82dce8a18ed0ab/capsule_616x353.jpg",
+          "small_capsule": "fb0ad136e9eaa4297a1ab3440d88ecb7209f44a2/capsule_231x87.jpg",
+          "header": "b0958d387dc366211e0f353443710cfcf9fdb020/header.jpg",
+          "library_capsule": "4bf4dad2c9c82b1989eee4a664ca7ce7bf3cc4a7/library_600x900.jpg",
+          "library_capsule_2x": "4bf4dad2c9c82b1989eee4a664ca7ce7bf3cc4a7/library_600x900_2x.jpg",
+          "library_hero": "142685c713492a21940cf2c01e50f85aca5780c8/library_hero.jpg",
+          "library_hero_2x": "142685c713492a21940cf2c01e50f85aca5780c8/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1716,
+            "weight": 1018
+          },
+          {
+            "tagid": 1666,
+            "weight": 912
+          },
+          {
+            "tagid": 32322,
+            "weight": 845
+          },
+          {
+            "tagid": 1685,
+            "weight": 798
+          },
+          {
+            "tagid": 9,
+            "weight": 729
+          },
+          {
+            "tagid": 1091588,
+            "weight": 675
+          },
+          {
+            "tagid": 3859,
+            "weight": 669
+          },
+          {
+            "tagid": 4325,
+            "weight": 583
+          },
+          {
+            "tagid": 791774,
+            "weight": 484
+          },
+          {
+            "tagid": 492,
+            "weight": 464
+          },
+          {
+            "tagid": 4026,
+            "weight": 372
+          },
+          {
+            "tagid": 3959,
+            "weight": 370
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1401590,
+        "success": 1,
+        "name": "Disney Dreamlight Valley",
+        "basic_info": {
+          "short_description": "Relax in a cozy world filled with the magic of Disney and Pixar!  Discover rich stories and build the perfect Valley alongside more than 50 heroes and villains in this life-sim adventure game. "
+        },
+        "release": {
+          "steam_release_date": 1701785145
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1401590/${FILENAME}?t=1796825933",
+          "main_capsule": "5b2f4693ce6544a96c77eceb4e7176e395f73b68/capsule_616x353.jpg",
+          "small_capsule": "01e324902da58cc2959b7a7a72049cc034d09f27/capsule_231x87.jpg",
+          "header": "75d93354f2e88500f256a1cd75ef8c6d25591d14/header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "b3ceb947e4c73b3ddf678c34b073f4667b3a2c11/library_hero.jpg",
+          "library_hero_2x": "b3ceb947e4c73b3ddf678c34b073f4667b3a2c11/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1654,
+            "weight": 653
+          },
+          {
+            "tagid": 10235,
+            "weight": 628
+          },
+          {
+            "tagid": 4747,
+            "weight": 611
+          },
+          {
+            "tagid": 3834,
+            "weight": 583
+          },
+          {
+            "tagid": 21,
+            "weight": 560
+          },
+          {
+            "tagid": 599,
+            "weight": 544
+          },
+          {
+            "tagid": 3810,
+            "weight": 518
+          },
+          {
+            "tagid": 1684,
+            "weight": 507
+          },
+          {
+            "tagid": 597,
+            "weight": 499
+          },
+          {
+            "tagid": 4182,
+            "weight": 495
+          },
+          {
+            "tagid": 1742,
+            "weight": 479
+          },
+          {
+            "tagid": 5350,
+            "weight": 473
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1426210,
+        "success": 1,
+        "name": "It Takes Two",
+        "basic_info": {
+          "short_description": "Embark on the craziest journey of your life in It Takes Two. Invite a friend to join for free with Friend’s Pass and work together across a huge variety of gleefully disruptive gameplay challenges.  Winner of GAME OF THE YEAR at the Game Awards 2021."
+        },
+        "release": {
+          "steam_release_date": 1616731207
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1426210/${FILENAME}?t=1796999535",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1685,
+            "weight": 1496
+          },
+          {
+            "tagid": 3859,
+            "weight": 1085
+          },
+          {
+            "tagid": 10816,
+            "weight": 902
+          },
+          {
+            "tagid": 3841,
+            "weight": 875
+          },
+          {
+            "tagid": 3843,
+            "weight": 736
+          },
+          {
+            "tagid": 1664,
+            "weight": 677
+          },
+          {
+            "tagid": 21,
+            "weight": 561
+          },
+          {
+            "tagid": 1742,
+            "weight": 469
+          },
+          {
+            "tagid": 4508,
+            "weight": 412
+          },
+          {
+            "tagid": 7368,
+            "weight": 403
+          },
+          {
+            "tagid": 5537,
+            "weight": 306
+          },
+          {
+            "tagid": 4106,
+            "weight": 275
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1151340,
+        "success": 1,
+        "name": "Fallout 76",
+        "basic_info": {
+          "short_description": "Twenty-five years after the bombs fall, you and your fellow Vault Dwellers emerge into post-nuclear America. Join millions of players as you explore, build, quest, and triumph in a massive open-world multiplayer adventure.  "
+        },
+        "release": {
+          "steam_release_date": 1586883600
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1151340/${FILENAME}?t=1796144842",
+          "main_capsule": "64f49896bf91bf2ec5f424e0774b8f733e845a39/capsule_616x353.jpg",
+          "small_capsule": "d827784a61faee53c2dc56a659f9180d355ec456/capsule_231x87.jpg",
+          "header": "3af8a3ccfb301d46baf5a3b6e0c59c4380bf55b9/header.jpg",
+          "library_capsule": "fecf1e0cf6d231fb433c6e7908a2138f82e2be6f/library_capsule.jpg",
+          "library_capsule_2x": "fecf1e0cf6d231fb433c6e7908a2138f82e2be6f/library_capsule_2x.jpg",
+          "library_hero": "54bc43ebc11b8f3c8f5f0c1a1e4368dfd32d9728/library_hero.jpg",
+          "library_hero_2x": "54bc43ebc11b8f3c8f5f0c1a1e4368dfd32d9728/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1695,
+            "weight": 901
+          },
+          {
+            "tagid": 3859,
+            "weight": 856
+          },
+          {
+            "tagid": 3835,
+            "weight": 802
+          },
+          {
+            "tagid": 122,
+            "weight": 783
+          },
+          {
+            "tagid": 19995,
+            "weight": 764
+          },
+          {
+            "tagid": 4845,
+            "weight": 712
+          },
+          {
+            "tagid": 1662,
+            "weight": 629
+          },
+          {
+            "tagid": 7332,
+            "weight": 621
+          },
+          {
+            "tagid": 1685,
+            "weight": 518
+          },
+          {
+            "tagid": 1774,
+            "weight": 445
+          },
+          {
+            "tagid": 1754,
+            "weight": 422
+          },
+          {
+            "tagid": 1667,
+            "weight": 354
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 2929250,
+        "success": 1,
+        "name": "over the hill",
+        "basic_info": {
+          "short_description": "Explore the world in the golden age of offroading. Drive iconic 4x4 vehicles from the 60s to 80s by yourself or with friends through challenging trails and beautiful scenery."
+        },
+        "release": {
+          "steam_release_date": 1791993401
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/2929250/${FILENAME}?t=1796289197",
+          "main_capsule": "c9074a798026361d9c8521ef9a23d6e52c0bea38/capsule_616x353.jpg",
+          "small_capsule": "36a5e318291b96b49df81d3d5de731b19c094a2b/capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "aa93232142ad5e206238a49b003a35d6e9fefb60/library_600x900.jpg",
+          "library_capsule_2x": "aa93232142ad5e206238a49b003a35d6e9fefb60/library_600x900_2x.jpg",
+          "library_hero": "8511fad37dfe8ccedee5790c95287fb7d6de9fb9/library_hero.jpg",
+          "library_hero_2x": "8511fad37dfe8ccedee5790c95287fb7d6de9fb9/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1644,
+            "weight": 787
+          },
+          {
+            "tagid": 1685,
+            "weight": 667
+          },
+          {
+            "tagid": 21,
+            "weight": 637
+          },
+          {
+            "tagid": 3859,
+            "weight": 624
+          },
+          {
+            "tagid": 7622,
+            "weight": 619
+          },
+          {
+            "tagid": 1695,
+            "weight": 606
+          },
+          {
+            "tagid": 1654,
+            "weight": 602
+          },
+          {
+            "tagid": 3834,
+            "weight": 551
+          },
+          {
+            "tagid": 492,
+            "weight": 507
+          },
+          {
+            "tagid": 4094,
+            "weight": 486
+          },
+          {
+            "tagid": 699,
+            "weight": 482
+          },
+          {
+            "tagid": 4182,
+            "weight": 456
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 632360,
+        "success": 1,
+        "name": "Risk of Rain 2",
+        "basic_info": {
+          "short_description": "Escape a chaotic alien planet by fighting through hordes of frenzied monsters – with your friends, or on your own. Combine loot in surprising ways and master each character until you become the havoc you feared upon your first crash landing."
+        },
+        "release": {
+          "steam_release_date": 1597157640
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/632360/${FILENAME}?t=1791475448",
+          "main_capsule": "capsule_616x353.jpg",
+          "small_capsule": "capsule_231x87.jpg",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "library_hero_2x": "library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 3814,
+            "weight": 872
+          },
+          {
+            "tagid": 42804,
+            "weight": 862
+          },
+          {
+            "tagid": 3859,
+            "weight": 836
+          },
+          {
+            "tagid": 1685,
+            "weight": 747
+          },
+          {
+            "tagid": 1716,
+            "weight": 697
+          },
+          {
+            "tagid": 3959,
+            "weight": 685
+          },
+          {
+            "tagid": 19,
+            "weight": 665
+          },
+          {
+            "tagid": 353880,
+            "weight": 625
+          },
+          {
+            "tagid": 4236,
+            "weight": 505
+          },
+          {
+            "tagid": 3843,
+            "weight": 432
+          },
+          {
+            "tagid": 1774,
+            "weight": 385
+          },
+          {
+            "tagid": 1756,
+            "weight": 375
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 4001890,
+        "success": 1,
+        "name": "How to Fish",
+        "basic_info": {
+          "short_description": "A 1-4 player physics based fishing simulator. While drinking and boating you suddenly crash into a small island. To work your way back home you have to learn How to Fish."
+        },
+        "release": {
+          "steam_release_date": 1787234619
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/4001890/${FILENAME}?t=1792508550",
+          "main_capsule": "c5ccd85d2910a21019adb2581011ac186741d030/capsule_616x353.jpg",
+          "small_capsule": "8f65bb2b78d37a9147aa79c970a51610e6955bf1/capsule_231x87.jpg",
+          "header": "45c4ddff4901e32c4b8b643e1b97d0d01898d299/header.jpg",
+          "library_capsule": "280684ffc5f512083f4e81a551df2b9ae3ff71db/library_capsule.jpg",
+          "library_capsule_2x": "280684ffc5f512083f4e81a551df2b9ae3ff71db/library_capsule_2x.jpg",
+          "library_hero": "3f394793c83684fdc214de2bc28a754d8f4a293e/library_hero.jpg",
+          "library_hero_2x": "3f394793c83684fdc214de2bc28a754d8f4a293e/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 3859,
+            "weight": 990
+          },
+          {
+            "tagid": 3843,
+            "weight": 866
+          },
+          {
+            "tagid": 1685,
+            "weight": 722
+          },
+          {
+            "tagid": 492,
+            "weight": 690
+          },
+          {
+            "tagid": 15564,
+            "weight": 679
+          },
+          {
+            "tagid": 1774,
+            "weight": 598
+          },
+          {
+            "tagid": 3839,
+            "weight": 557
+          },
+          {
+            "tagid": 3968,
+            "weight": 536
+          },
+          {
+            "tagid": 21,
+            "weight": 495
+          },
+          {
+            "tagid": 1663,
+            "weight": 452
+          },
+          {
+            "tagid": 30358,
+            "weight": 405
+          },
+          {
+            "tagid": 19,
+            "weight": 405
+          }
+        ]
+      },
+      {
+        "item_type": 0,
+        "id": 1030300,
+        "success": 1,
+        "name": "Hollow Knight: Silksong",
+        "basic_info": {
+          "short_description": "Discover a vast, haunted kingdom in Hollow Knight: Silksong! Explore, fight and survive as you ascend to the peak of a land ruled by silk and song."
+        },
+        "release": {
+          "steam_release_date": 1756994412
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1030300/${FILENAME}?t=1797001238",
+          "main_capsule": "0af0738a69eb4d07967944805033efc5b38f8595/capsule_616x353.jpg",
+          "small_capsule": "9f502d9a3ac6a5dbf39675285bd6c661c55fb456/capsule_231x87.jpg",
+          "header": "825cc71ed73a41c2c172be2ed8c4d970838a4720/header.jpg",
+          "library_capsule": "5a63944159e3d0bf21246b87faaaf87bed08ce36/library_capsule.jpg",
+          "library_capsule_2x": "5a63944159e3d0bf21246b87faaaf87bed08ce36/library_capsule_2x.jpg",
+          "library_hero": "76b04e3e326ddf123c44996fc01c53feb2ecfd03/library_hero.jpg",
+          "library_hero_2x": "76b04e3e326ddf123c44996fc01c53feb2ecfd03/library_hero_2x.jpg"
+        },
+        "tags": [
+          {
+            "tagid": 1628,
+            "weight": 813
+          },
+          {
+            "tagid": 4026,
+            "weight": 696
+          },
+          {
+            "tagid": 492,
+            "weight": 666
+          },
+          {
+            "tagid": 1756,
+            "weight": 643
+          },
+          {
+            "tagid": 29482,
+            "weight": 632
+          },
+          {
+            "tagid": 3871,
+            "weight": 626
+          },
+          {
+            "tagid": 4182,
+            "weight": 585
+          },
+          {
+            "tagid": 1625,
+            "weight": 565
+          },
+          {
+            "tagid": 3834,
+            "weight": 516
+          },
+          {
+            "tagid": 7208,
+            "weight": 473
+          },
+          {
+            "tagid": 21,
+            "weight": 459
+          },
+          {
+            "tagid": 5411,
+            "weight": 450
+          }
+        ]
+      }
+    ]
+  }
+}
