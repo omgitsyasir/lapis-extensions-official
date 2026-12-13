@@ -47,6 +47,8 @@ pub struct Shared {
     pub subscribers: Vec<Writer>,
     pub seq: u64,
     pub preexisting: bool,
+    /// Set once the script has run all its steps.
+    pub script_done: bool,
 }
 
 pub type State = Arc<Mutex<Shared>>;
@@ -131,6 +133,7 @@ fn script(state: &State, clock: &Arc<FakeClock>) {
             }
         }
     }
+    lock(state).script_done = true;
 }
 
 fn push(state: &State, event: &Value) {

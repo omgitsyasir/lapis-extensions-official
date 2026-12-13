@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use lapis_p2p::daemon::{Conn, Connector};
 use lapis_p2p::{Input, Timing};
@@ -145,6 +145,30 @@ fn address() -> &'static str {
     }
 }
 
+/// Waits for the run to finish. Once the script has ended and a grace period has passed, keeps
+/// moving the fake clock so a timer that started late (slow runner) still expires. Never blocks
+/// unboundedly: panics after `DEADLINE` of real time.
+fn wait_for_worker<T>(worker: &thread::JoinHandle<T>, shared: &State, clock: &Arc<FakeClock>) {
+    const GRACE: Duration = Duration::from_secs(2);
+    const DEADLINE: Duration = Duration::from_secs(120);
+    let start = Instant::now();
+    let mut done_since: Option<Instant> = None;
+    while !worker.is_finished() {
+        assert!(
+            start.elapsed() < DEADLINE,
+            "the run was still going after {DEADLINE:?} of real time (fake daemon script done: {})",
+            fake::lock(shared).script_done
+        );
+        if fake::lock(shared).script_done {
+            let since = *done_since.get_or_insert_with(Instant::now);
+            if since.elapsed() >= GRACE {
+                clock.advance(Duration::from_secs(30));
+            }
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
 pub fn run(case: Case) -> Outcome {
     let staging = TempDir::new().unwrap();
     let data = TempDir::new().unwrap();
@@ -243,6 +267,7 @@ pub fn run(case: Case) -> Outcome {
         thread::sleep(Duration::from_millis(150));
         cancel.send(Input::Cancel).unwrap();
     }
+    wait_for_worker(&worker, &shared, &clock);
     worker
         .join()
         .expect("the run panicked")
