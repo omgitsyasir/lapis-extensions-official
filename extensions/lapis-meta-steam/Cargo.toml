@@ -19,6 +19,6 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [dev-dependencies]
 # The host's own types, so tests read a description as it will. Committed code only.
-lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", rev = "5ef3f21413f90116e325e81b9e67c7a6883b49c7" }
-lapis-extensions = { git = "https://github.com/omgitsyasir/lapis-core", rev = "5ef3f21413f90116e325e81b9e67c7a6883b49c7" }
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.4" }
+lapis-extensions = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.4" }
 regex = "1"
