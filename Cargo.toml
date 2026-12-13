@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "extensions/lapis-meta-steam",
+    "extensions/lapis-p2p",
 ]
 
 [workspace.package]

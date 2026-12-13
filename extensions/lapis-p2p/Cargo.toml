@@ -1,0 +1,30 @@
+[package]
+name = "lapis-p2p"
+description = "Peer-to-peer acquisition sidecar for Lapis (drives the lapis-p2p daemon)"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "lapis_p2p"
+
+[[bin]]
+name = "lapis-p2p-acquire"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+# The host's own types, used only to cross-check validation and compute tree roots.
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", rev = "f2c77a60944049e27eb6e409dbe9b283ae15e392" }
+lapis-fs = { git = "https://github.com/omgitsyasir/lapis-core", rev = "f2c77a60944049e27eb6e409dbe9b283ae15e392" }
+regex = "1"
+tempfile = "3"

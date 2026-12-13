@@ -1,0 +1,5 @@
+{"steps":[
+  {"advance":1,"event":{"type":"transfer.accepted","data":{"id":"{id}","bytesTotal":1000,"bytesDone":0}}},
+  {"advance":1,"event":{"type":"transfer.progress","data":{"id":"{id}","bytesTotal":1000,"bytesDone":100}}},
+  {"expectCancel":true}
+]}

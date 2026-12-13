@@ -11,8 +11,9 @@ other over a peer-to-peer link.
 
 ## Status
 
-Design only. The implementation is milestone M3b (sidecar and packaging); the launcher
-side is L5. Nothing in this folder builds yet.
+The M3b sidecar `lapis-p2p-acquire` is implemented in this crate (`cargo test -p lapis-p2p`;
+the two-daemon loopback tests are `#[ignore]` and need `LAPIS_P2P_BIN`). Packaging is M2c;
+the launcher side is L5.
 
 ## Documents
 

@@ -1,0 +1,5 @@
+{"steps":[
+  {"advance":1,"event":{"type":"transfer.accepted","data":{"id":"{id}","bytesTotal":1000,"bytesDone":0}}},
+  {"advance":1,"event":{"type":"transfer.source","data":{"id":"{id}","deviceId":"SRC-1","state":"mismatch","reason":"hash"}}},
+  {"advance":1,"listState":"failed","event":{"type":"transfer.failed","data":{"id":"{id}","state":"failed","reason":"source has different content"}}}
+]}

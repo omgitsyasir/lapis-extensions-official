@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "lapis-p2p",
+  "version": "0.1.0",
+  "kind": "Acquisition",
+  "displayName": "Peer-to-peer (lapis-p2p)",
+  "provides": ["acquisition:p2p"],
+  "permissions": ["network"],
+  "platforms": ["windows"],
+  "entryPoints": ["bin/lapis-p2p-acquire.exe", "bin/lapis-p2p.exe"]
+}

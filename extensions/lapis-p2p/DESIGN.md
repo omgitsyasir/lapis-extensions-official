@@ -1,7 +1,7 @@
 # lapis-p2p extension: design (roadmap M3a)
 
-Status: design only. Implementation is M3b (the `lapis-p2p-acquire` sidecar and the package)
-and L5 (launcher supervisor and P2P UI). Marker words used below: **defined here** means a
+Status: the M3b sidecar `lapis-p2p-acquire` is implemented in this crate (packaging is M2c);
+the launcher supervisor and P2P UI are L5. Marker words used below: **defined here** means a
 format or name this document invents; **proposed lapis-core change** means something
 lapis-core does not have today. Everything else exists in the sources listed at the end.
 
@@ -210,7 +210,9 @@ user account. The sidecar never starts, stops or reconfigures the daemon and nev
 
 Rust note for M3b: Unix socket via `std::os::unix::net::UnixStream`; the Windows pipe is
 opened as a file (`std::fs::OpenOptions`, read plus write, on the pipe path) or with tokio's
-named pipe client. The workspace forbids `unsafe`.
+named pipe client. The workspace forbids `unsafe`. The sidecar uses two control connections
+(one for requests, one for events) because a synchronous Windows pipe handle cannot read and
+write concurrently; there is no tokio.
 
 ## 5. Offers: share naming and the offer card
 
@@ -314,6 +316,7 @@ On `transfer.completed`, parse the card strictly, then delete it:
   "offer is invalid"). The same checks are repeated in the sidecar at finalize (section 7,
   step 9), because `driverState` is the only thing the sidecar trusts.
 - Extension: `platform` equals this OS and `blake3` is 64 hex.
+- `workingDir` that is empty or `.` counts as absent.
 
 **Game install.** The UI shows title, size, sender, free space (needs `sizeBytes` + 5%) and a
 library folder picker. Install calls `engine.enqueue(TransferRequestDto{ canonical_id,
@@ -326,7 +329,10 @@ providing `acquisition:p2p` (`docs/extensions.md`, "Provider lookup").
 **Extension install.** Engine transfers are for games, so the host pulls the zip itself:
 `v1.transfer.pull {peer: P, share, directory: <home>/lapis/inbox/<id>}`, shows
 `transfer.progress`, checks size and BLAKE3 against the card, then calls
-`engine.install_extension_file(zip)` (proposed lapis-core change 2). That leaves it disabled
+`engine.install_extension_file(zip)` (proposed lapis-core change 2). Before hashing, the host
+requires `<home>/lapis/inbox/<id>` to contain exactly one entry, a regular file (not a link or
+folder) named `lapis-extension-<platform>.zip`; anything else is rejected as `p2p.bad-offer`
+and the inbox folder is deleted. That leaves it disabled
 and unapproved; the UI then runs the normal trust, approve and enable flow
 (`docs/extensions.md`, "Trust and approval"). An id already installed from a GitHub release
 is refused (`sourceConflict`) and the UI says so.
@@ -352,7 +358,8 @@ Steps:
 
 1. Read the request line. Missing or invalid `driverState`: error `p2p.no-offer`,
    `retryable: false`.
-2. Find and check the daemon (section 4).
+2. Find and check the daemon (section 4). If `phase` is `finalize` or `done`, the sidecar
+   skips steps 2 to 8 and finalizes without the daemon (step 9).
 3. `v1.events.subscribe {types:["transfer.*"]}`.
 4. If `transferId` is set, look it up in `v1.transfer.list`: requested, offered, pending,
    active or waiting means attach; completed means go to finalize; failed, cancelled,
@@ -430,6 +437,10 @@ Steps:
   milestone M1b; today core checks only the describe/refresh path in `refresh_check.rs`),
   so the sidecar check is defense in depth.
 - The daemon runs with the user's rights only; its control socket or pipe is user-only.
+- Residual risk: the game's files, including its executables, come from a paired friend and
+  run with the player's rights on Play. The tree hash in the card is supplied by the same
+  friend, so the checks prove integrity and safe paths, not that the content is benign.
+  Trusting a friend's offer means trusting that friend (and their machine) like any download.
 - Permissions are not a sandbox (`docs/extensions.md`), so the approval dialog must say the
   package runs a background network service.
 
@@ -518,6 +529,8 @@ Bao sub-chunk verification.
 - The features used are marked experimental in capabilities (`transfer`,
   `transfer.multisource`, `pairing`, `roles`).
 - The host must keep draining daemon stdout or the daemon blocks.
+- Friend-supplied game executables run on Play with the player's rights; the tree hash and
+  path checks prove integrity and safe paths, not that the content is benign (section 8).
 - LAN multicast discovery may be blocked on Public networks; relay needs a user-configured
   relay.
 
