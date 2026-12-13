@@ -212,7 +212,7 @@ Rust note for M3b: Unix socket via `std::os::unix::net::UnixStream`; the Windows
 opened as a file (`std::fs::OpenOptions`, read plus write, on the pipe path) or with tokio's
 named pipe client. The workspace forbids `unsafe`. The sidecar uses two control connections
 (one for requests, one for events) because a synchronous Windows pipe handle cannot read and
-write concurrently; there is no tokio.
+write concurrently; there is no tokio. The daemon (go-winio `ListenPipe`) has only one connectable pipe instance per pending `Accept`, so a client opening a connection right after another one can get `ERROR_PIPE_BUSY` (231); every Windows client of the control pipe, including the launcher's future control client (L5), must retry PIPE_BUSY with a short bounded backoff (the sidecar retries up to ~5 s), as go-winio's own `DialPipe` does.
 
 ## 5. Offers: share naming and the offer card
 
