@@ -1,0 +1,14 @@
+{
+  "achievementpercentages": {
+    "achievements": [
+      {
+        "name": "FIRST",
+        "percent": "87.0"
+      },
+      {
+        "name": "SECRET",
+        "percent": "3.5"
+      }
+    ]
+  }
+}

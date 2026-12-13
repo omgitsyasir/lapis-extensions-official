@@ -1,0 +1,91 @@
+{
+  "105600": {
+    "success": true,
+    "data": {
+      "type": "game",
+      "name": "Terraria",
+      "steam_appid": 105600,
+      "controller_support": "full",
+      "short_description": "Dig, fight, explore, build! Nothing is impossible in this action-packed adventure game. Four Pack also available!",
+      "supported_languages": "English<strong>*</strong>, French, German, Portuguese - Brazil, Simplified Chinese<br><strong>*</strong>languages with full audio support",
+      "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/header.jpg?t=1792530636",
+      "website": "http://www.terraria.org/",
+      "developers": [
+        "Re-Logic"
+      ],
+      "publishers": [
+        "Re-Logic"
+      ],
+      "platforms": {
+        "windows": true,
+        "mac": true,
+        "linux": true
+      },
+      "release_date": {
+        "coming_soon": false,
+        "date": "May 16, 2011"
+      },
+      "about_the_game": "Dig, Fight, Explore, Build:<br><br>The very world is at your fingertips.",
+      "genres": [
+        {
+          "id": "1",
+          "description": "Action"
+        },
+        {
+          "id": "25",
+          "description": "Adventure"
+        },
+        {
+          "id": "23",
+          "description": "Indie"
+        }
+      ],
+      "categories": [
+        {
+          "id": 2,
+          "description": "Single-player"
+        },
+        {
+          "id": 1,
+          "description": "Multi-player"
+        },
+        {
+          "id": 49,
+          "description": "PvP"
+        }
+      ],
+      "screenshots": [
+        {
+          "id": 0,
+          "path_thumbnail": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_8c03886f214d2108cafca13845533eaa3d87d83f.600x338.jpg?t=1792530636",
+          "path_full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_8c03886f214d2108cafca13845533eaa3d87d83f.1920x1080.jpg?t=1792530636"
+        },
+        {
+          "id": 1,
+          "path_thumbnail": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_ae168a00ab08104ba266dc30232654d4b3c919e5.600x338.jpg?t=1792530636",
+          "path_full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_ae168a00ab08104ba266dc30232654d4b3c919e5.1920x1080.jpg?t=1792530636"
+        }
+      ],
+      "metacritic": {
+        "score": 83
+      },
+      "achievements": {
+        "total": 137
+      },
+      "pc_requirements": [],
+      "dlc": [
+        409210,
+        1323320,
+        4922500
+      ],
+      "ratings": {
+        "esrb": {
+          "rating": "t"
+        },
+        "pegi": {
+          "rating": "12"
+        }
+      }
+    }
+  }
+}

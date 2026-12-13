@@ -1,0 +1,189 @@
+{
+  "achievements": [
+    {
+      "apiName": "TIMBER",
+      "description": "Chop down your first tree.",
+      "globalPercent": 87.0,
+      "hidden": false,
+      "icon": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/105600/0fbb33098c9da39d1d4771d8209afface9c46e81.jpg"
+      },
+      "iconLocked": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/105600/215ab323d2700314c7e46077e4d8609f2ff6e1d4.jpg"
+      },
+      "name": "Timber!!"
+    },
+    {
+      "apiName": "NO_HOBO",
+      "description": "Build a house suitable enough for your first town NPC, such as the guide, to move into.",
+      "globalPercent": 70.8,
+      "hidden": false,
+      "icon": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/105600/65bbc5ea6a030b963d9a06e5e1b315c3872837a3.jpg"
+      },
+      "iconLocked": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/105600/d7991d4cfd2277daf7717a5ec9710a20137ec547.jpg"
+      },
+      "name": "No Hobo"
+    },
+    {
+      "apiName": "OBTAIN_HAMMER",
+      "description": "Obtain your first hammer via crafting or otherwise.",
+      "globalPercent": 66.2,
+      "hidden": false,
+      "icon": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/105600/4760436e9973519098bb2cc419339d24e56af139.jpg"
+      },
+      "iconLocked": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/105600/43638a5dcbe4106165c36e688048ac4b48ec19d6.jpg"
+      },
+      "name": "Stop! Hammer Time!"
+    }
+  ],
+  "artwork": [
+    {
+      "kind": "Poster",
+      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/library_600x900_2x.jpg?t=1792530636",
+      "thumbUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/library_600x900.jpg?t=1792530636"
+    },
+    {
+      "kind": "Hero",
+      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/library_hero.jpg?t=1792530636"
+    },
+    {
+      "kind": "Header",
+      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/header.jpg?t=1792530636"
+    },
+    {
+      "kind": "Icon",
+      "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/105600/858961e95fbf869f136e1770d586e0caefd4cfac.jpg"
+    },
+    {
+      "kind": "Logo",
+      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/logo.png"
+    },
+    {
+      "kind": "Screenshot",
+      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_8c03886f214d2108cafca13845533eaa3d87d83f.1920x1080.jpg?t=1792530636",
+      "sortOrder": 0,
+      "thumbUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_8c03886f214d2108cafca13845533eaa3d87d83f.600x338.jpg?t=1792530636"
+    },
+    {
+      "kind": "Screenshot",
+      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_ae168a00ab08104ba266dc30232654d4b3c919e5.1920x1080.jpg?t=1792530636",
+      "sortOrder": 1,
+      "thumbUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_ae168a00ab08104ba266dc30232654d4b3c919e5.600x338.jpg?t=1792530636"
+    }
+  ],
+  "dlc": [
+    {
+      "canonicalId": "steam:409210",
+      "description": "Short text of 409210 & more.",
+      "header": {
+        "kind": "Header",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/409210/header.jpg?t=1"
+      },
+      "name": "Terraria: Official Soundtrack",
+      "releasedOn": "2016-01-11T00:00:00Z"
+    },
+    {
+      "canonicalId": "steam:1323320",
+      "description": "Short text of 1323320 & more.",
+      "header": {
+        "kind": "Header",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1323320/header.jpg?t=1"
+      },
+      "name": "Terraria - Test DLC",
+      "releasedOn": "2016-01-11T00:00:00Z"
+    }
+  ],
+  "metadata": {
+    "ageRating": {
+      "board": "ESRB",
+      "rating": "t"
+    },
+    "categories": [
+      "Single-player",
+      "Multi-player",
+      "PvP"
+    ],
+    "compatibility": [
+      {
+        "level": "verified",
+        "target": "steamdeck"
+      },
+      {
+        "level": "playable",
+        "target": "steamos"
+      }
+    ],
+    "controllerSupport": "full",
+    "description": "Dig, Fight, Explore, Build:\n\nThe very world is at your fingertips.",
+    "developers": [
+      "Re-Logic"
+    ],
+    "genres": [
+      "Action",
+      "Adventure",
+      "Indie"
+    ],
+    "languages": [
+      {
+        "audio": true,
+        "code": "en",
+        "interface": true
+      },
+      {
+        "audio": false,
+        "code": "fr",
+        "interface": true
+      },
+      {
+        "audio": false,
+        "code": "de",
+        "interface": true
+      },
+      {
+        "audio": false,
+        "code": "pt-BR",
+        "interface": true
+      },
+      {
+        "audio": false,
+        "code": "zh-Hans",
+        "interface": true
+      }
+    ],
+    "platforms": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "publishers": [
+      "Re-Logic"
+    ],
+    "ratings": [
+      {
+        "count": 1254911,
+        "label": "Overwhelmingly Positive",
+        "percent": 97,
+        "source": "steam"
+      },
+      {
+        "score": 83,
+        "source": "metacritic"
+      }
+    ],
+    "releasedOn": "2011-05-16T17:52:00Z",
+    "shortDescription": "Dig, fight, explore, build! Nothing is impossible in this action-packed adventure game. Four Pack also available!",
+    "singleplayer": true,
+    "storeUrl": "https://store.steampowered.com/app/105600/",
+    "website": "http://www.terraria.org/"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "response": {
+    "achievements": [
+      {
+        "internal_name": "TIMBER",
+        "localized_name": "Timber!!",
+        "localized_desc": "Chop down your first tree.",
+        "icon": "0fbb33098c9da39d1d4771d8209afface9c46e81.jpg",
+        "icon_gray": "215ab323d2700314c7e46077e4d8609f2ff6e1d4.jpg",
+        "hidden": false,
+        "player_percent_unlocked": "87.0"
+      },
+      {
+        "internal_name": "NO_HOBO",
+        "localized_name": "No Hobo",
+        "localized_desc": "Build a house suitable enough for your first town NPC, such as the guide, to move into.",
+        "icon": "65bbc5ea6a030b963d9a06e5e1b315c3872837a3.jpg",
+        "icon_gray": "d7991d4cfd2277daf7717a5ec9710a20137ec547.jpg",
+        "hidden": false,
+        "player_percent_unlocked": "70.8"
+      },
+      {
+        "internal_name": "OBTAIN_HAMMER",
+        "localized_name": "Stop! Hammer Time!",
+        "localized_desc": "Obtain your first hammer via crafting or otherwise.",
+        "icon": "4760436e9973519098bb2cc419339d24e56af139.jpg",
+        "icon_gray": "43638a5dcbe4106165c36e688048ac4b48ec19d6.jpg",
+        "hidden": false,
+        "player_percent_unlocked": "66.2"
+      }
+    ]
+  }
+}

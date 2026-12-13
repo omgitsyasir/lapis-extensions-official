@@ -1,0 +1,17 @@
+{
+  "response": {
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 1092840,
+        "success": 1,
+        "appid": 1092840,
+        "name": "Celeste Soundtrack",
+        "assets": {
+          "asset_url_format": "steam/apps/1092840/${FILENAME}?t=1607394540",
+          "header": "header.jpg"
+        }
+      }
+    ]
+  }
+}

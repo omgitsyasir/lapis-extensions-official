@@ -1,0 +1,41 @@
+{
+  "response": {
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 105600,
+        "success": 1,
+        "appid": 105600,
+        "name": "Terraria",
+        "basic_info": {
+          "short_description": "Dig, fight, explore, build!"
+        },
+        "release": {
+          "steam_release_date": 1305568320
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/105600/${FILENAME}?t=1792530636",
+          "header": "header.jpg",
+          "library_capsule": "library_600x900.jpg",
+          "library_capsule_2x": "library_600x900_2x.jpg",
+          "library_hero": "library_hero.jpg",
+          "community_icon": "858961e95fbf869f136e1770d586e0caefd4cfac"
+        },
+        "platforms": {
+          "windows": true,
+          "mac": true,
+          "steamos_linux": true,
+          "steam_deck_compat_category": 3,
+          "steam_os_compat_category": 2
+        },
+        "reviews": {
+          "summary_filtered": {
+            "review_count": 1254911,
+            "percent_positive": 97,
+            "review_score_label": "Overwhelmingly Positive"
+          }
+        }
+      }
+    ]
+  }
+}

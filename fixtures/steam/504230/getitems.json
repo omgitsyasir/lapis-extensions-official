@@ -1,0 +1,27 @@
+{
+  "response": {
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 504230,
+        "success": 1,
+        "appid": 504230,
+        "name": "Celeste",
+        "release": {
+          "steam_release_date": 1516898280,
+          "original_release_date": 1516867200
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/504230/${FILENAME}?t=1714089525",
+          "header": "header.jpg",
+          "header_2x": "header_2x.jpg"
+        },
+        "platforms": {
+          "windows": true,
+          "mac": true,
+          "steamos_linux": true
+        }
+      }
+    ]
+  }
+}

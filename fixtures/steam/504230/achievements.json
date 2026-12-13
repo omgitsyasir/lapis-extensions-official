@@ -1,0 +1,33 @@
+{
+  "response": {
+    "achievements": [
+      {
+        "internal_name": "CH7",
+        "localized_name": "Celeste",
+        "localized_desc": "Synthetischer Testtext.",
+        "icon": "f8563120e18b88ff7e31b03ff6fcb61c5553b1ac.jpg",
+        "icon_gray": "89873d2063ca6c68cb5ca6082356ff2591c8d33c.jpg",
+        "hidden": false,
+        "player_percent_unlocked": "34.6"
+      },
+      {
+        "internal_name": "CH1",
+        "localized_name": "Forsaken",
+        "localized_desc": "Synthetischer Testtext zu einem versteckten Erfolg.",
+        "icon": "6d16bf0629b862295a62b2d92ab22a94dc593903.jpg",
+        "icon_gray": "8537ffcbf48c8ea47a2acee6b1cba9465b73bf7f.jpg",
+        "hidden": true,
+        "player_percent_unlocked": "70.8"
+      },
+      {
+        "internal_name": "CH2",
+        "localized_name": "Archaeology",
+        "localized_desc": "Noch ein synthetischer Testtext.",
+        "icon": "7544829d732b63de52eb0e68c796a68e8153c26f.jpg",
+        "icon_gray": "ba3a0b98c79dcbdb25f4e802da77b9e3c544b979.jpg",
+        "hidden": true,
+        "player_percent_unlocked": "61.7"
+      }
+    ]
+  }
+}

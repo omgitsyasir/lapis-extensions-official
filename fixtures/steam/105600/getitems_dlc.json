@@ -1,0 +1,46 @@
+{
+  "response": {
+    "store_items": [
+      {
+        "item_type": 0,
+        "id": 409210,
+        "success": 1,
+        "appid": 409210,
+        "name": "Terraria: Official Soundtrack",
+        "basic_info": {
+          "short_description": "Short text of 409210 &amp; more."
+        },
+        "release": {
+          "steam_release_date": 1452470400
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/409210/${FILENAME}?t=1",
+          "header": "header.jpg"
+        }
+      },
+      {
+        "item_type": 0,
+        "id": 1323320,
+        "success": 1,
+        "appid": 1323320,
+        "name": "Terraria - Test DLC",
+        "basic_info": {
+          "short_description": "Short text of 1323320 &amp; more."
+        },
+        "release": {
+          "steam_release_date": 1452470400
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/1323320/${FILENAME}?t=1",
+          "header": "header.jpg"
+        }
+      },
+      {
+        "item_type": 0,
+        "id": 4922500,
+        "success": 15,
+        "appid": 0
+      }
+    ]
+  }
+}

@@ -1,9 +1,7 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = [
-    # Add extension crates here as each is scaffolded, e.g.:
-    # "extensions/lapis-meta-steam",
-    # "extensions/lapis-p2p",
+    "extensions/lapis-meta-steam",
 ]
 
 [workspace.package]

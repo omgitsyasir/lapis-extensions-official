@@ -1,0 +1,115 @@
+{
+  "achievements": [
+    {
+      "apiName": "CH7",
+      "description": "Synthetischer Testtext.",
+      "globalPercent": 34.6,
+      "hidden": false,
+      "icon": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/f8563120e18b88ff7e31b03ff6fcb61c5553b1ac.jpg"
+      },
+      "iconLocked": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/89873d2063ca6c68cb5ca6082356ff2591c8d33c.jpg"
+      },
+      "name": "Celeste"
+    },
+    {
+      "apiName": "CH1",
+      "description": "Synthetischer Testtext zu einem versteckten Erfolg.",
+      "globalPercent": 70.8,
+      "hidden": true,
+      "icon": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/6d16bf0629b862295a62b2d92ab22a94dc593903.jpg"
+      },
+      "iconLocked": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/8537ffcbf48c8ea47a2acee6b1cba9465b73bf7f.jpg"
+      },
+      "name": "Forsaken"
+    },
+    {
+      "apiName": "CH2",
+      "description": "Noch ein synthetischer Testtext.",
+      "globalPercent": 61.7,
+      "hidden": true,
+      "icon": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/7544829d732b63de52eb0e68c796a68e8153c26f.jpg"
+      },
+      "iconLocked": {
+        "kind": "Icon",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/ba3a0b98c79dcbdb25f4e802da77b9e3c544b979.jpg"
+      },
+      "name": "Archaeology"
+    }
+  ],
+  "artwork": [
+    {
+      "kind": "Header",
+      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/header_2x.jpg?t=1714089525",
+      "thumbUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/header.jpg?t=1714089525"
+    },
+    {
+      "kind": "Screenshot",
+      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/ss_1ad297c2044cdcf450ee83e56350cafb590da755.1920x1080.jpg?t=1714089525",
+      "sortOrder": 0,
+      "thumbUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/ss_1ad297c2044cdcf450ee83e56350cafb590da755.600x338.jpg?t=1714089525"
+    },
+    {
+      "kind": "Screenshot",
+      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/ss_03bfe6bd5ddac7f747c8d2aa1a4f82cfd53c6dcb.1920x1080.jpg?t=1714089525",
+      "sortOrder": 1,
+      "thumbUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/ss_03bfe6bd5ddac7f747c8d2aa1a4f82cfd53c6dcb.600x338.jpg?t=1714089525"
+    }
+  ],
+  "dlc": [
+    {
+      "canonicalId": "steam:1092840",
+      "header": {
+        "kind": "Header",
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1092840/header.jpg?t=1607394540"
+      },
+      "name": "Celeste Soundtrack"
+    }
+  ],
+  "metadata": {
+    "categories": [
+      "Single-player",
+      "Steam Achievements",
+      "Full controller support"
+    ],
+    "controllerSupport": "full",
+    "description": "Synthetischer Testtext über Celeste.\n\nEins\n\nZwei & drei",
+    "developers": [
+      "Maddy Makes Games Inc.",
+      "Extremely OK Games, Ltd."
+    ],
+    "genres": [
+      "Action",
+      "Adventure",
+      "Indie"
+    ],
+    "platforms": [
+      "windows",
+      "macos",
+      "linux"
+    ],
+    "publishers": [
+      "Maddy Makes Games Inc."
+    ],
+    "ratings": [
+      {
+        "score": 88,
+        "source": "metacritic"
+      }
+    ],
+    "releasedOn": "2018-01-25T08:00:00Z",
+    "shortDescription": "Synthetische Kurzbeschreibung.",
+    "singleplayer": true,
+    "storeUrl": "https://store.steampowered.com/app/504230/",
+    "website": "http://www.celestegame.com"
+  }
+}

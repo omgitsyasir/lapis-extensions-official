@@ -1,0 +1,24 @@
+{
+  "game": {
+    "gameName": "Synthetic",
+    "availableGameStats": {
+      "achievements": [
+        {
+          "name": "FIRST",
+          "displayName": "First",
+          "description": "The first.",
+          "hidden": 0,
+          "icon": "https://example.invalid/icons/first.jpg",
+          "icongray": "https://example.invalid/icons/first_gray.jpg"
+        },
+        {
+          "name": "SECRET",
+          "displayName": "Secret",
+          "hidden": 1,
+          "icon": "https://example.invalid/icons/secret.jpg",
+          "icongray": "http://example.invalid/plain_http.jpg"
+        }
+      ]
+    }
+  }
+}

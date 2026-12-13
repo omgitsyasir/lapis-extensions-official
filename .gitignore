@@ -20,3 +20,6 @@ out/
 .lapis/plan.json
 .lapis/change.json
 .lapis/audit.json
+
+# Local raw Steam dumps (large, mostly artwork), not for version control
+fixtures/mock_dumps/
