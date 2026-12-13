@@ -13,6 +13,11 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 const DEADLINE: Duration = Duration::from_secs(90);
 /// The waits before the retries; their number is the number of retries.
 const BACKOFF: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
+/// The longest the one attempt of a keyed request may take, so that a failing key leaves
+/// time for the keyless requests.
+const KEYED_TIMEOUT: Duration = Duration::from_secs(10);
+/// The largest body of an API answer.
+pub const MAX_API_BODY: u64 = 4 * 1024 * 1024;
 /// A `Retry-After` longer than this is not waited for.
 const MAX_RETRY_AFTER: Duration = Duration::from_secs(10);
 
@@ -36,6 +41,8 @@ pub struct Options {
     pub timeout: Duration,
     /// Off for requests that carry a key.
     pub follow_redirects: bool,
+    /// A larger body is a failure.
+    pub max_body: u64,
 }
 
 /// Every status is a response; only the lack of one is an error.
@@ -80,12 +87,19 @@ impl<'a> Client<'a> {
 
     /// GET with retries. A status that retrying cannot change is returned as it is.
     pub fn get(&self, url: &str) -> Result<Response, Error> {
-        self.send(url, true)
+        self.send(url)
     }
 
-    /// [`Client::get`] for a URL that holds a key: redirects are not followed.
+    /// GET for a URL that holds a key: one attempt, and redirects are not followed.
     pub fn get_keyed(&self, url: &str) -> Result<Response, Error> {
-        self.send(url, false)
+        let mut options = self.options(false)?;
+        options.timeout = options.timeout.min(KEYED_TIMEOUT);
+        match self.transport.get(url, options) {
+            Ok(response) if response.status == 429 => Err(Error::RateLimited),
+            Ok(response) if response.status >= 500 => Err(Error::Unavailable),
+            Ok(response) => Ok(response),
+            Err(error) => Err(failed(&error)),
+        }
     }
 
     /// The JSON body of a successful GET.
@@ -109,13 +123,14 @@ impl<'a> Client<'a> {
         Ok(Options {
             timeout: left.min(REQUEST_TIMEOUT),
             follow_redirects,
+            max_body: MAX_API_BODY,
         })
     }
 
-    fn send(&self, url: &str, follow_redirects: bool) -> Result<Response, Error> {
+    fn send(&self, url: &str) -> Result<Response, Error> {
         let mut retries = BACKOFF.into_iter();
         loop {
-            let options = self.options(follow_redirects)?;
+            let options = self.options(true)?;
             let (failed, asked) = match self.transport.get(url, options) {
                 Ok(response) if response.status == 429 => {
                     (Error::RateLimited, response.retry_after)
@@ -124,13 +139,10 @@ impl<'a> Client<'a> {
                     (Error::Unavailable, response.retry_after)
                 }
                 Ok(response) => return Ok(response),
-                Err(error) => {
-                    eprintln!("request failed: {}", error.reason);
-                    if !error.transient {
-                        return Err(Error::BadResponse("Steam's answer could not be read"));
-                    }
-                    (Error::Unavailable, None)
-                }
+                Err(error) => match failed(&error) {
+                    Error::Unavailable => (Error::Unavailable, None),
+                    lasting => return Err(lasting),
+                },
             };
             if asked.is_some_and(|wait| wait > MAX_RETRY_AFTER) {
                 return Err(Error::RateLimited);
@@ -144,6 +156,16 @@ impl<'a> Client<'a> {
             }
             self.clock.sleep(wait);
         }
+    }
+}
+
+/// What a request without a response comes to.
+fn failed(error: &TransportError) -> Error {
+    eprintln!("request failed: {}", error.reason);
+    if error.transient {
+        Error::Unavailable
+    } else {
+        Error::BadResponse("Steam's answer could not be read")
     }
 }
 

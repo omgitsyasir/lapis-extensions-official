@@ -1,0 +1,36 @@
+{
+  "game": {
+    "gameName": "Terraria",
+    "availableGameStats": {
+      "achievements": [
+        {
+          "name": "TIMBER",
+          "defaultvalue": 0,
+          "displayName": "Timber!!",
+          "hidden": 0,
+          "description": "Chop down your first tree.",
+          "icon": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/105600/0fbb33098c9da39d1d4771d8209afface9c46e81.jpg",
+          "icongray": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/105600/215ab323d2700314c7e46077e4d8609f2ff6e1d4.jpg"
+        },
+        {
+          "name": "NO_HOBO",
+          "defaultvalue": 0,
+          "displayName": "No Hobo",
+          "hidden": 0,
+          "description": "Build a house suitable enough for your first town NPC, such as the guide, to move into.",
+          "icon": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/105600/65bbc5ea6a030b963d9a06e5e1b315c3872837a3.jpg",
+          "icongray": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/105600/d7991d4cfd2277daf7717a5ec9710a20137ec547.jpg"
+        },
+        {
+          "name": "OBTAIN_HAMMER",
+          "defaultvalue": 0,
+          "displayName": "Stop! Hammer Time!",
+          "hidden": 0,
+          "description": "Obtain your first hammer via crafting or otherwise.",
+          "icon": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/105600/4760436e9973519098bb2cc419339d24e56af139.jpg",
+          "icongray": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/105600/43638a5dcbe4106165c36e688048ac4b48ec19d6.jpg"
+        }
+      ]
+    }
+  }
+}

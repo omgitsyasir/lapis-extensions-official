@@ -40,6 +40,7 @@ struct List {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Entry {
+    #[serde(deserialize_with = "nullable")]
     internal_name: String,
     localized_name: Option<String>,
     localized_desc: Option<String>,

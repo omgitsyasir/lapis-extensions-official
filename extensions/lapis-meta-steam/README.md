@@ -9,11 +9,28 @@ A Lapis `MetadataProvider` for `metadata:steam`. The host starts it once per gam
   genres, categories, platforms, release date, single player, store page, website,
   controller support, Steam and Metacritic ratings, Steam Deck and SteamOS compatibility,
   languages (only when asked in a language that maps to English), ESRB or PEGI age rating.
-- `artwork`: poster, hero, header, icon, logo and screenshots, as addresses only.
+- `artwork`: poster, hero, header, icon, logo and screenshots.
 - `dlc`: id, name, short description, release date and header.
 - `achievements`: name, description, hidden, rarity and both icons.
 
-Nothing is downloaded into `stagingDir`, so the library holds no art for offline use yet.
+## Image files
+
+Images are downloaded into the request's `stagingDir`, so the host can keep them for offline
+use. Each one is sent with its file (`file`, `thumbFile`) and still with its address
+(`remoteUrl`, `thumbUrl`), which is the fallback when there is no file.
+
+- Poster, hero, header, logo and icon come first, then DLC headers (at most 128), then
+  achievement icons (at most 2000). Screenshots stay addresses only.
+- Only HTTPS on Steam's image hosts, without redirects, and only PNG, JPEG, WebP, GIF or ICO
+  content.
+- At most 8 MiB for artwork, 2 MiB for a DLC header, 1 MiB for an achievement icon, 128 MiB
+  and 2048 files in all, and 60 seconds for all downloads together.
+- An image that cannot be saved never fails the `describe`.
+- Without an absolute `stagingDir` that exists, nothing is downloaded.
+
+A refresh without `replace` only adds what a game lacks: artwork kinds it has none of, and
+achievement icons and DLC headers that are absent. A game already described by addresses
+alone therefore gets no local files until it is refreshed with `replace: true`.
 
 ## Endpoints
 
@@ -21,10 +38,11 @@ Nothing is downloaded into `stagingDir`, so the library holds no art for offline
 | :--- | :--- | :--- |
 | `store.steampowered.com/api/appdetails` | the store page | no |
 | `IStoreBrowseService/GetItems/v1` | assets, release, reviews, compatibility, DLC | no |
+| `ISteamUserStats/GetSchemaForGame/v2` | achievements, asked first when there is a key | yes |
+| `ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2` | rarity for the schema | no |
 | `IPlayerService/GetGameAchievements/v1` | achievements with rarity | no |
 | `shared.akamai.steamstatic.com` (`HEAD`) | whether there is a logo | no |
-| `ISteamUserStats/GetSchemaForGame/v2` | achievements, as a fallback | yes |
-| `ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2` | rarity for the fallback | no |
+| Steam's image hosts | the image files | no |
 
 If the store page or the achievements cannot be fetched for a passing reason, the whole
 request fails, since the host cannot tell a partial answer from a whole one. The other
@@ -32,16 +50,26 @@ sources only leave out what they would have added.
 
 ## Optional Web API key
 
-No key is needed. It is used only if the keyless achievements call fails for good. Put it in
-`config.json` in the extension's data folder
+No key is needed. With one, achievements are read from Steam's keyed schema first. The Web
+API has no keyed equivalent for the store page, artwork, DLC or metadata, so those are
+always keyless.
+
+The keyed schema leaves out the descriptions of hidden achievements, so what it leaves blank
+is filled in from the keyless endpoint. If the keyed request fails (a refused key, a limit,
+an error, an unreadable answer) it is not retried, and the keyless endpoint is used instead.
+
+Put the key in `config.json` in the extension's data folder
 (`<lapis data root>/extension-data/lapis-meta-steam/`):
 
 ```json
 { "webApiKey": "your 32 hex digit key" }
 ```
 
-The program does not read a key from the environment, which the host clears. The fallback
-has not been tried against the real API.
+[`config.schema.json`](config.schema.json) describes the file; the manifest has no member for
+settings. A launcher that offers the key (a settings page or a first-run wizard) should set
+`webApiKey` in the existing object, keeping the other members, and may need to create the
+folder. An empty string or `null` means no key. The program does not read a key from the
+environment, which the host clears.
 
 ## Error codes
 
@@ -53,23 +81,28 @@ has not been tried against the real API.
 | `steam.rate-limited` | yes | Steam asked to wait |
 | `steam.unavailable` | yes | Steam could not be reached |
 | `steam.bad-response` | no | Steam's answer was not understood |
-| `steam.achievements-unavailable` | no | the game has achievements that only a key can read |
+| `steam.achievements-unavailable` | no | the game has achievements, and no endpoint gives them |
 
 ## Trying it
 
-Offline tests are part of `just verify`. A smoke test against Steam (needs the internet):
+Offline tests are part of `just verify`. Smoke tests against Steam (need the internet):
 
 ```sh
 cargo test -p lapis-meta-steam -- --ignored
 ```
 
-It puts the key in `LAPIS_STEAM_WEB_API_KEY`, if set, into a temporary data folder. Only that
-test reads the variable.
+The keyed test takes its key from `STEAM_WEB_API_KEY`, else from
+`F:\Projects\.secrets\steam-api-key.txt`, and is skipped without one. It puts the key into a
+temporary data folder. Only that test reads either.
 
-To run the program by hand, give it one request line with an existing data folder:
+To run the program by hand, give it one request line. `dataDir` is where `config.json` is
+looked for. Images are only downloaded if `stagingDir` is an absolute path to an existing,
+empty folder. On Windows an absolute path has a drive letter, as below; `/tmp/...` is not one
+there, so nothing would be downloaded. On Linux use a path such as `/tmp/steam-staging`.
 
 ```sh
-echo '{"jsonrpc":"2.0","id":1,"method":"describe","params":{"protocolVersion":1,"capability":"metadata:steam","canonicalId":"steam:105600","title":"Terraria","language":"en","stagingDir":".","dataDir":"."}}' | cargo run -q -p lapis-meta-steam
+mkdir -p C:/steam-staging
+echo '{"jsonrpc":"2.0","id":1,"method":"describe","params":{"protocolVersion":1,"capability":"metadata:steam","canonicalId":"steam:105600","title":"Terraria","language":"en","stagingDir":"C:/steam-staging","dataDir":"."}}' | cargo run -q -p lapis-meta-steam
 ```
 
 ## Not done yet

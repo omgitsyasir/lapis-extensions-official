@@ -1,0 +1,34 @@
+{
+  "game": {
+    "gameName": "Celeste",
+    "availableGameStats": {
+      "achievements": [
+        {
+          "name": "CH7",
+          "defaultvalue": 0,
+          "displayName": "Celeste",
+          "hidden": 0,
+          "description": "Synthetischer Testtext.",
+          "icon": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/504230/f8563120e18b88ff7e31b03ff6fcb61c5553b1ac.jpg",
+          "icongray": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/504230/89873d2063ca6c68cb5ca6082356ff2591c8d33c.jpg"
+        },
+        {
+          "name": "CH1",
+          "defaultvalue": 0,
+          "displayName": "Forsaken",
+          "hidden": 1,
+          "icon": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/504230/6d16bf0629b862295a62b2d92ab22a94dc593903.jpg",
+          "icongray": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/504230/8537ffcbf48c8ea47a2acee6b1cba9465b73bf7f.jpg"
+        },
+        {
+          "name": "CH2",
+          "defaultvalue": 0,
+          "displayName": "Archaeology",
+          "hidden": 1,
+          "icon": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/504230/7544829d732b63de52eb0e68c796a68e8153c26f.jpg",
+          "icongray": "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/504230/ba3a0b98c79dcbdb25f4e802da77b9e3c544b979.jpg"
+        }
+      ]
+    }
+  }
+}

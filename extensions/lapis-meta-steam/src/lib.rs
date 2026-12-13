@@ -6,6 +6,7 @@
     deny(clippy::print_stdout, clippy::unwrap_used, clippy::expect_used)
 )]
 
+mod achievement_source;
 pub mod config;
 pub mod description;
 pub mod error;
@@ -13,6 +14,7 @@ pub mod http;
 pub mod http_ureq;
 pub mod language;
 mod map;
+mod media;
 mod resolve;
 mod steam;
 mod text;
@@ -26,19 +28,23 @@ use http::{Client, Clock, Transport};
 const MAX_REQUEST: u64 = 1024 * 1024;
 
 /// Reads one `describe` request from `input` and writes its one response to `output`.
-/// `clock` paces retries and the overall deadline.
+/// `clock` paces retries and the deadlines. Image files go into the request's `stagingDir`.
 pub fn serve(
     input: impl BufRead,
     output: &mut dyn Write,
-    clock: &dyn Clock,
-    transport: &dyn Transport,
+    clock: &(dyn Clock + Sync),
+    transport: &(dyn Transport + Sync),
 ) -> io::Result<()> {
     let mut line = Vec::new();
     input.take(MAX_REQUEST).read_until(b'\n', &mut line)?;
     let answer = wire::parse(&line).and_then(|request| {
         let key = config::load_key(&request.data_dir);
         let client = Client::new(transport, clock);
-        resolve::describe(&client, &request, key.as_ref()).map_err(wire::Failure::from)
+        let mut description = resolve::describe(&client, &request, key.as_ref())?;
+        if let Some(staging_dir) = &request.staging_dir {
+            media::stage(&mut description, staging_dir, transport, clock);
+        }
+        Ok(description)
     });
     output.write_all(&wire::response(answer))?;
     output.flush()

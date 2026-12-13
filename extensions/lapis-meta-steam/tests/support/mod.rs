@@ -1,25 +1,39 @@
 //! A transport that answers from a table, so that no test reaches the network.
 
 // Each test binary uses its own part of this.
-#![allow(dead_code)]
+#![allow(dead_code, unused_imports)]
 
-use std::cell::RefCell;
+mod rules;
+
 use std::collections::VecDeque;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use lapis_meta_steam::http::{Clock, Options, Response, Transport, TransportError};
 use lapis_meta_steam::serve;
 use serde_json::{json, Value};
 
+pub use rules::{assert_engine_rules, copyable, list};
+
 const APPDETAILS: &str = "https://store.steampowered.com/api/appdetails?appids=";
 const ITEMS: &str = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=";
-const ACHIEVEMENTS: &str = "https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/";
+pub const ACHIEVEMENTS: &str =
+    "https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/";
 pub const SCHEMA: &str = "https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/";
 pub const PERCENTAGES: &str =
     "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/";
 const CDN: &str = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
+/// The hosts the fixtures' images are on.
+pub const IMAGE_HOSTS: [&str; 2] = [
+    "https://shared.akamai.steamstatic.com/",
+    "https://steamcdn-a.akamaihd.net/",
+];
+/// An obviously made-up Web API key.
+pub const FAKE_KEY: &str = "0123456789abcdef0123456789abcdef";
+pub const JPEG: &[u8] = b"\xff\xd8\xff\xe0 a tiny picture";
+pub const PNG: &[u8] = b"\x89PNG\r\n\x1a\n a tiny picture";
 
 struct Route {
     prefix: String,
@@ -31,9 +45,11 @@ struct Route {
 
 #[derive(Default)]
 pub struct FixtureTransport {
-    routes: RefCell<Vec<Route>>,
+    routes: Mutex<Vec<Route>>,
     /// Every URL asked, with whether redirects were allowed.
-    pub requests: RefCell<Vec<(String, bool)>>,
+    pub requests: Mutex<Vec<(String, bool)>>,
+    /// The URLs asked with GET.
+    gets: Mutex<Vec<String>>,
 }
 
 pub fn answer(status: u16, body: impl Into<Vec<u8>>) -> Response {
@@ -60,9 +76,9 @@ pub fn fixture_json(name: &str) -> Value {
 
 impl FixtureTransport {
     /// Sets the answers for URLs starting with `prefix` and containing `needle`, replacing
-    /// what was set for the same pair.
+    /// what was set for the same pair. The longest match answers.
     pub fn on(&self, prefix: &str, needle: &str, answers: Vec<Response>) {
-        let mut routes = self.routes.borrow_mut();
+        let mut routes = self.routes.lock().unwrap();
         routes.retain(|r| r.prefix != prefix || r.needle != needle);
         routes.push(Route {
             prefix: prefix.into(),
@@ -90,21 +106,47 @@ impl FixtureTransport {
     }
 
     pub fn logo(&self, app: u32, status: u16) {
-        let url = format!("{CDN}{app}/logo.png");
-        self.on(&url, "", vec![answer(status, "")]);
+        self.on(&logo_url(app), "", vec![answer(status, "")]);
+    }
+
+    /// The keyed schema and the percentages of a game that has fixtures for them.
+    pub fn keyed(&self, app: u32) {
+        let schema = ok(fixture(&format!("{app}/schema.json")));
+        self.on(SCHEMA, "", vec![schema]);
+        let percentages = ok(fixture(&format!("{app}/percentages.json")));
+        self.on(PERCENTAGES, "", vec![percentages]);
+    }
+
+    /// Every image is a JPEG, but the logo, where there is one, is a PNG.
+    pub fn images(&self, logo_of: Option<u32>) {
+        for host in IMAGE_HOSTS {
+            self.on(host, "", vec![ok(JPEG)]);
+        }
+        if let Some(app) = logo_of {
+            self.on(&logo_url(app), "", vec![ok(PNG)]);
+        }
     }
 
     pub fn urls(&self) -> Vec<String> {
-        self.requests.borrow().iter().map(|r| r.0.clone()).collect()
+        let requests = self.requests.lock().unwrap();
+        requests.iter().map(|r| r.0.clone()).collect()
+    }
+
+    /// The images asked for, without the HEAD for the logo.
+    pub fn image_gets(&self) -> Vec<String> {
+        let image = |url: &&String| !url.contains(".steampowered.com/");
+        let gets = self.gets.lock().unwrap();
+        gets.iter().filter(image).cloned().collect()
     }
 
     fn respond(&self, url: &str, options: Options) -> Response {
         let entry = (url.to_owned(), options.follow_redirects);
-        self.requests.borrow_mut().push(entry);
-        let mut routes = self.routes.borrow_mut();
+        self.requests.lock().unwrap().push(entry);
+        let mut routes = self.routes.lock().unwrap();
         let route = routes
             .iter_mut()
-            .find(|r| url.starts_with(&r.prefix) && url.contains(&r.needle))
+            .filter(|r| url.starts_with(&r.prefix) && url.contains(&r.needle))
+            .max_by_key(|r| r.prefix.len() + r.needle.len())
             .unwrap_or_else(|| panic!("a URL that is not in the table: {url}"));
         if route.answers.len() > 1 {
             route.answers.pop_front().unwrap()
@@ -116,12 +158,17 @@ impl FixtureTransport {
 
 impl Transport for FixtureTransport {
     fn get(&self, url: &str, options: Options) -> Result<Response, TransportError> {
+        self.gets.lock().unwrap().push(url.to_owned());
         Ok(self.respond(url, options))
     }
 
     fn head(&self, url: &str, options: Options) -> Result<u16, TransportError> {
         Ok(self.respond(url, options).status)
     }
+}
+
+fn logo_url(app: u32) -> String {
+    format!("{CDN}{app}/logo.png")
 }
 
 /// Everything about Terraria, app 105600.
@@ -180,6 +227,16 @@ impl DataDir {
         fs::write(dir.0.join("config.json"), config).unwrap();
         dir
     }
+
+    /// Makes the staging folder that [`params`] names, as the host does.
+    pub fn staged(self) -> Self {
+        fs::create_dir_all(self.staging()).unwrap();
+        self
+    }
+
+    pub fn staging(&self) -> PathBuf {
+        self.0.join("staging")
+    }
 }
 
 impl Drop for DataDir {
@@ -208,9 +265,16 @@ pub fn request(params: Value) -> String {
 
 /// Runs [`serve`] and returns its output, checked to be one line.
 pub fn output(transport: &FixtureTransport, line: &str) -> String {
+    output_with(transport, &NoSleep::default(), line)
+}
+
+pub fn output_with(
+    transport: &(dyn Transport + Sync),
+    clock: &(dyn Clock + Sync),
+    line: &str,
+) -> String {
     let mut written = Vec::new();
-    let clock = NoSleep::default();
-    serve(line.as_bytes(), &mut written, &clock, transport).unwrap();
+    serve(line.as_bytes(), &mut written, clock, transport).unwrap();
     let text = String::from_utf8(written).unwrap();
     assert_eq!(text.matches('\n').count(), 1, "{text}");
     assert!(text.ends_with('\n'));
@@ -236,4 +300,10 @@ pub fn describe(transport: &FixtureTransport, app: u32, language: &str) -> Value
 pub fn result(mut response: Value) -> Value {
     assert!(response.get("error").is_none(), "{response}");
     response["result"].take()
+}
+
+/// The `result` of a `describe` with `dir` as the data folder.
+pub fn describe_in(transport: &FixtureTransport, app: u32, language: &str, dir: &DataDir) -> Value {
+    let line = request(params(&format!("steam:{app}"), language, &dir.0));
+    result(exchange(transport, &line))
 }

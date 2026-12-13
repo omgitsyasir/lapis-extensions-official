@@ -1,4 +1,4 @@
-//! Image addresses on Steam's CDN. Nothing is downloaded.
+//! Image addresses on Steam's CDN; `media` downloads them.
 
 use super::is_web;
 use crate::description::{Image, ImageKind};

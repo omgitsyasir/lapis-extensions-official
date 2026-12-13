@@ -100,6 +100,12 @@ pub enum ImageKind {
 #[serde(rename_all = "camelCase")]
 pub struct Image {
     pub kind: ImageKind,
+    /// A downloaded copy of `remote_url`, `/`-separated and below the staging folder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// The same for `thumb_url`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thumb_file: Option<String>,
     pub remote_url: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub thumb_url: Option<String>,
@@ -111,6 +117,8 @@ impl Image {
     pub fn new(kind: ImageKind, remote_url: String) -> Self {
         Self {
             kind,
+            file: None,
+            thumb_file: None,
             remote_url,
             thumb_url: None,
             sort_order: None,

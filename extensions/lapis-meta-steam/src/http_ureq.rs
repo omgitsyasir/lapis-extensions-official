@@ -8,8 +8,9 @@ use ureq::{Agent, Error};
 use crate::http::{Options, Response, Transport, TransportError};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-const MAX_BODY: u64 = 4 * 1024 * 1024;
 const MAX_REDIRECTS: u32 = 3;
+/// As many as download images at once.
+const IDLE_PER_HOST: usize = 4;
 const USER_AGENT: &str = concat!("lapis-meta-steam/", env!("CARGO_PKG_VERSION"));
 
 pub struct UreqTransport {
@@ -34,6 +35,7 @@ impl UreqTransport {
             .timeout_connect(Some(CONNECT_TIMEOUT))
             .http_status_as_error(false)
             .max_redirects(MAX_REDIRECTS)
+            .max_idle_connections_per_host(IDLE_PER_HOST)
             .user_agent(USER_AGENT);
         if !https_only {
             config = config.proxy(None);
@@ -65,7 +67,7 @@ impl Transport for UreqTransport {
             .and_then(|value| value.to_str().ok())
             .and_then(|value| value.trim().parse().ok())
             .map(Duration::from_secs);
-        let body = response.body_mut().with_config().limit(MAX_BODY);
+        let body = response.body_mut().with_config().limit(options.max_body);
         let body = body.read_to_vec().map_err(describe)?;
         Ok(Response {
             status,

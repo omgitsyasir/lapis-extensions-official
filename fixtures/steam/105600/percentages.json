@@ -1,0 +1,18 @@
+{
+  "achievementpercentages": {
+    "achievements": [
+      {
+        "name": "TIMBER",
+        "percent": "87.1"
+      },
+      {
+        "name": "NO_HOBO",
+        "percent": "70.9"
+      },
+      {
+        "name": "OBTAIN_HAMMER",
+        "percent": "66.3"
+      }
+    ]
+  }
+}

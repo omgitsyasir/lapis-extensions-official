@@ -172,12 +172,27 @@ fn other_sources_only_take_their_part_away() {
 fn a_key_is_in_no_output() {
     let key = "fedcba9876543210fedcba9876543210";
     let dir = DataDir::with_key("hidden", key);
-    for schema in [answer(500, ""), answer(200, "garbage"), answer(403, "")] {
-        let transport = terraria();
-        transport.achievements(105600, vec![answer(400, "")]);
-        transport.on(SCHEMA, "", vec![schema]);
-        let line = request(params("steam:105600", "en", &dir.0));
-        assert!(!output(&transport, &line).contains(key));
-        assert!(transport.urls().iter().any(|url| url.contains(key)));
+    let answers = [
+        answer(302, ""),
+        answer(400, "{}"),
+        answer(401, ""),
+        answer(403, ""),
+        answer(429, ""),
+        answer(500, ""),
+        answer(200, "garbage"),
+        answer(200, "{\"game\":{}}"),
+    ];
+    for schema in answers {
+        // With the keyless call answering, then failing as well.
+        for keyless_fails in [false, true] {
+            let transport = terraria();
+            if keyless_fails {
+                transport.achievements(105600, vec![answer(400, "")]);
+            }
+            transport.on(SCHEMA, "", vec![schema.clone()]);
+            let line = request(params("steam:105600", "en", &dir.0));
+            assert!(!output(&transport, &line).contains(key));
+            assert!(transport.urls().iter().any(|url| url.contains(key)));
+        }
     }
 }

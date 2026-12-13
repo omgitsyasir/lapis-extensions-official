@@ -10,17 +10,20 @@ use crate::steam::achievements::{IconSource, Raw};
 const MAX_ACHIEVEMENTS: usize = 10_000;
 const MAX_API_NAME_BYTES: usize = 256;
 
-/// In Steam's order. Entries without a usable api name, and repeats, are left out.
+/// In Steam's order. Entries without a usable api name, and repeats, are left out. The api
+/// name is kept as it is, since the game asks for it exactly.
 pub(crate) fn build(app_id: u32, raw: Vec<Raw>) -> Vec<Achievement> {
     let mut seen = HashSet::new();
     let mut usable = move |name: &str| {
-        !name.is_empty() && name.len() <= MAX_API_NAME_BYTES && seen.insert(name.to_owned())
+        !name.trim().is_empty() && name.len() <= MAX_API_NAME_BYTES && seen.insert(name.to_owned())
     };
     raw.into_iter()
         .filter(|a| usable(&a.api_name))
         .take(MAX_ACHIEVEMENTS)
         .map(|a| Achievement {
-            name: given(&a.name).unwrap_or_else(|| a.api_name.clone()),
+            name: given(&a.name)
+                .or_else(|| given(&a.api_name))
+                .unwrap_or_default(),
             description: given(&a.description),
             hidden: a.hidden,
             global_percent: a.percent.as_deref().and_then(percent),

@@ -1,5 +1,8 @@
-//! The keyed fallback: `GetSchemaForGame`, with rarity from the keyless percentages. The
-//! shape is Valve's documented one; it has not been checked against the live API.
+//! `GetSchemaForGame`, asked with a Web API key, with rarity from the keyless percentages.
+//!
+//! As seen live: the achievements have the names and order of the keyless endpoint and full
+//! icon URLs, but a hidden one has no description. A bad key gets 403, an unknown app 400,
+//! and an app without achievements `{"game":{}}`.
 
 use std::collections::HashMap;
 
@@ -32,6 +35,7 @@ struct Stats {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Entry {
+    #[serde(deserialize_with = "nullable")]
     name: String,
     #[serde(rename = "displayName")]
     display_name: Option<String>,
@@ -41,13 +45,26 @@ struct Entry {
     icongray: Option<String>,
 }
 
-/// The game's achievements, or `None` when Steam refuses the key.
+/// Why the keyed request gave nothing.
+pub(crate) enum Failure {
+    /// Steam does not take the key.
+    Refused,
+    Other(Error),
+}
+
+impl From<Error> for Failure {
+    fn from(error: Error) -> Self {
+        Self::Other(error)
+    }
+}
+
+/// The game's achievements in Steam's order; empty for a game without any.
 pub(crate) fn fetch(
     client: &Client<'_>,
     app_id: u32,
     language: &str,
     key: &ApiKey,
-) -> Result<Option<Vec<Raw>>, Error> {
+) -> Result<Vec<Raw>, Failure> {
     let url = format!(
         "{API}/ISteamUserStats/GetSchemaForGame/v2/?appid={app_id}&l={}&key={}",
         encode(language),
@@ -55,8 +72,7 @@ pub(crate) fn fetch(
     );
     let response = client.get_keyed(&url)?;
     if matches!(response.status, 401 | 403) {
-        eprintln!("warning: Steam refused the Web API key in config.json");
-        return Ok(None);
+        return Err(Failure::Refused);
     }
     let answer: Answer = json(&response)?;
     let entries = answer
@@ -65,7 +81,7 @@ pub(crate) fn fetch(
         .map(|s| s.achievements)
         .unwrap_or_default();
     if entries.is_empty() {
-        return Ok(Some(Vec::new()));
+        return Ok(Vec::new());
     }
     let mut percents = percentages(client, app_id);
     let raw = |entry: Entry| Raw {
@@ -77,7 +93,7 @@ pub(crate) fn fetch(
         icon: entry.icon.map(IconSource::Url),
         icon_locked: entry.icongray.map(IconSource::Url),
     };
-    Ok(Some(entries.into_iter().map(raw).collect()))
+    Ok(entries.into_iter().map(raw).collect())
 }
 
 #[derive(Deserialize)]
@@ -93,6 +109,7 @@ struct PercentList {
 
 #[derive(Deserialize)]
 struct Percent {
+    #[serde(default, deserialize_with = "nullable")]
     name: String,
     /// A string, but a number is accepted too.
     percent: Value,

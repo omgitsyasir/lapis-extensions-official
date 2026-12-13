@@ -5,7 +5,7 @@ mod support;
 use std::collections::HashSet;
 
 use serde_json::Value;
-use support::{celeste, describe, fixture_json, result, terraria};
+use support::{celeste, describe, fixture_json, list, result, terraria, SCHEMA};
 
 fn assert_matches(actual: &Value, fixture: &str) {
     let expected = fixture_json(fixture);
@@ -35,7 +35,9 @@ fn celeste_is_described_in_german() {
 fn no_request_carries_a_key_without_a_config_file() {
     let transport = terraria();
     describe(&transport, 105600, "en");
-    assert!(transport.urls().iter().all(|url| !url.contains("key=")));
+    let urls = transport.urls();
+    assert!(urls.iter().all(|url| !url.contains("key=")));
+    assert!(urls.iter().all(|url| !url.starts_with(SCHEMA)));
 }
 
 fn assert_keys(value: &Value, allowed: &[&str]) {
@@ -44,11 +46,14 @@ fn assert_keys(value: &Value, allowed: &[&str]) {
     }
 }
 
-fn list<'a>(value: &'a Value, member: &str) -> &'a [Value] {
-    value[member].as_array().map(Vec::as_slice).unwrap_or(&[])
-}
-
-const IMAGE: &[&str] = &["kind", "remoteUrl", "thumbUrl", "sortOrder"];
+const IMAGE: &[&str] = &[
+    "kind",
+    "file",
+    "thumbFile",
+    "remoteUrl",
+    "thumbUrl",
+    "sortOrder",
+];
 
 /// The host drops members it does not know without a word, so the names are spelled out.
 #[test]

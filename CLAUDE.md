@@ -10,8 +10,8 @@ Rust monorepo for official Lapis extensions.
 
 ## Engineering Guardrails
 - **MSRV & Lints:** Maintain Rust 1.90 compatibility (`rust-version = "1.90"`) and workspace `unsafe_code = "forbid"` + `clippy::all = "deny"`.
-- **Offline-first tests:** Unit and integration tests in `just verify` must never hit the live internet or require API keys; use `fixtures/`. Any live smoke tests must be `#[ignore]` and read keys only from environment variables (never hardcoded or logged).
-- **Protocol conformance:** All `describe` payloads, JSON-RPC messages, and `manifest.json` signing fields must match `lapis-core/protocol/` (`6j` / `6k`).
+- **Offline-first tests:** Unit and integration tests in `just verify` must never hit the live internet or require API keys; use `fixtures/`. Any live smoke tests must be `#[ignore]` and read keys from environment variables, or from a local secrets file outside the repo (`F:\Projects\.secrets\`) as a fallback; keys are never hardcoded, logged or committed.
+- **Protocol conformance:** All `describe` payloads, JSON-RPC messages, and `lapis-extension.json` signing fields must match `lapis-core/protocol/` (`6j` / `6k`).
 - **Keep files focused:** Target ~300 lines per source/test file.
 
 ## Workflow (Planner → Worker → Auditor)

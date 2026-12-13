@@ -1,0 +1,97 @@
+//! The result read with the host's own types. It drops a member it does not know without a
+//! word, so what is sent is looked for on the other side.
+
+mod support;
+
+use lapis_domain::{ArtworkKind, ControllerSupport};
+use lapis_extensions::{DescribedImage, Description};
+use serde_json::Value;
+use support::{
+    assert_engine_rules, celeste, describe_in, terraria, DataDir, FixtureTransport, FAKE_KEY,
+};
+
+/// The `result` of one describe with a staging folder, as the host reads it.
+fn read(transport: &FixtureTransport, app: u32, dir: DataDir) -> Description {
+    let dir = dir.staged();
+    let result: Value = describe_in(transport, app, "en", &dir);
+    assert_engine_rules(&result, &dir.staging());
+    serde_json::from_value(result).expect("the host can read it")
+}
+
+fn assert_copied(image: &DescribedImage) {
+    assert!(image.remote_url.is_some());
+    assert!(image.file.is_some());
+    assert_eq!(image.thumb_url.is_some(), image.thumb_file.is_some());
+}
+
+fn assert_achievements(description: &Description) {
+    assert_eq!(description.achievements.len(), 3);
+    for achievement in &description.achievements {
+        assert!(!achievement.api_name.is_empty() && !achievement.name.is_empty());
+        assert!(achievement.description.is_some());
+        assert!(achievement.hidden.is_some());
+        assert!(achievement.global_percent.is_some());
+        assert_copied(achievement.icon.as_ref().expect("an icon"));
+        assert_copied(achievement.icon_locked.as_ref().expect("a locked icon"));
+    }
+}
+
+#[test]
+fn a_keyless_description_arrives_whole() {
+    let transport = terraria();
+    transport.images(Some(105600));
+    let description = read(&transport, 105600, DataDir::new("conform"));
+
+    let metadata = description.metadata.as_ref().expect("metadata");
+    assert!(metadata.description.is_some() && metadata.short_description.is_some());
+    for list in [
+        &metadata.developers,
+        &metadata.publishers,
+        &metadata.genres,
+        &metadata.categories,
+        &metadata.platforms,
+    ] {
+        assert!(!list.is_empty());
+    }
+    assert!(metadata.released_on.is_some() && metadata.singleplayer);
+    assert!(metadata.store_url.is_some() && metadata.website.is_some());
+    assert_eq!(metadata.controller_support, Some(ControllerSupport::Full));
+    assert!(!metadata.ratings.is_empty() && !metadata.compatibility.is_empty());
+    assert!(!metadata.languages.is_empty());
+    let age = metadata.age_rating.as_ref().expect("an age rating");
+    assert_eq!((age.board.as_str(), age.rating.as_str()), ("ESRB", "T"));
+
+    let mut screenshots = Vec::new();
+    for image in &description.artwork {
+        if image.kind == ArtworkKind::Screenshot {
+            assert!(image.remote_url.is_some() && image.thumb_url.is_some());
+            screenshots.push(image.sort_order);
+        } else {
+            assert_copied(image);
+        }
+    }
+    assert_eq!(screenshots, [0, 1]);
+
+    assert!(!description.dlc.is_empty());
+    for dlc in &description.dlc {
+        assert!(dlc.canonical_id.is_some() && !dlc.name.is_empty());
+    }
+    assert!(description.dlc.iter().any(|d| d.description.is_some()));
+    assert!(description.dlc.iter().any(|d| d.released_on.is_some()));
+    let headers = description.dlc.iter().filter_map(|d| d.header.as_ref());
+    headers.for_each(assert_copied);
+    assert_achievements(&description);
+}
+
+#[test]
+fn a_key_first_description_arrives_whole() {
+    let transport = celeste();
+    transport.keyed(504230);
+    transport.images(None);
+    let dir = DataDir::with_key("conform-keyed", FAKE_KEY);
+    let description = read(&transport, 504230, dir);
+    assert_achievements(&description);
+    let icon = description.achievements[0].icon.as_ref().unwrap();
+    let url = icon.remote_url.as_deref().unwrap();
+    assert!(url.starts_with("https://steamcdn-a.akamaihd.net/"), "{url}");
+}

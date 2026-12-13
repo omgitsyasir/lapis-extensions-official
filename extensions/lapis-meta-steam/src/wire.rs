@@ -26,6 +26,8 @@ pub(crate) struct Request {
     /// BCP 47.
     pub language: String,
     pub data_dir: PathBuf,
+    /// Where image files go.
+    pub staging_dir: Option<PathBuf>,
 }
 
 /// An error and its JSON-RPC code.
@@ -57,6 +59,7 @@ struct Params {
     canonical_id: String,
     language: String,
     data_dir: PathBuf,
+    staging_dir: Option<PathBuf>,
 }
 
 pub(crate) fn parse(line: &[u8]) -> Result<Request, Failure> {
@@ -87,6 +90,7 @@ pub(crate) fn parse(line: &[u8]) -> Result<Request, Failure> {
         app_id,
         language: params.language,
         data_dir: params.data_dir,
+        staging_dir: params.staging_dir,
     })
 }
 

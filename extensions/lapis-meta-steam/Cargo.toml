@@ -16,3 +16,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+# The host's own types, so tests read a description as it will. Committed code only.
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", rev = "2b90eeb053e6b0d15359c7b665437fed6ae205e3" }
+lapis-extensions = { git = "https://github.com/omgitsyasir/lapis-core", rev = "2b90eeb053e6b0d15359c7b665437fed6ae205e3" }
+regex = "1"

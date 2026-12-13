@@ -1,14 +1,11 @@
-//! Achievements: the keyless endpoint, and the keyed fallback when it fails.
+//! Achievements without a key, and what is made of entries from either source.
 
 mod support;
 
 use serde_json::{json, Value};
 use support::{
-    answer, celeste, describe, exchange, fixture, ok, params, request, result, terraria, DataDir,
-    FixtureTransport, PERCENTAGES, SCHEMA,
+    celeste, describe, describe_in, fixture, ok, result, terraria, DataDir, FAKE_KEY, SCHEMA,
 };
-
-const FAKE_KEY: &str = "0123456789abcdef0123456789abcdef";
 
 fn with_achievements(body: impl Into<Vec<u8>>) -> Value {
     let transport = terraria();
@@ -16,22 +13,9 @@ fn with_achievements(body: impl Into<Vec<u8>>) -> Value {
     result(describe(&transport, 105600, "en"))
 }
 
-/// Terraria with the keyless achievements refused and the keyed schema answering.
-fn keyless_fails() -> FixtureTransport {
-    let transport = terraria();
-    transport.achievements(105600, vec![answer(400, "")]);
-    transport.on(SCHEMA, "", vec![ok(fixture("errors/schema.json"))]);
-    transport.on(
-        PERCENTAGES,
-        "",
-        vec![ok(fixture("errors/percentages.json"))],
-    );
-    transport
-}
-
-fn describe_with(transport: &FixtureTransport, dir: &DataDir) -> Value {
-    let line = request(params("steam:105600", "en", &dir.0));
-    exchange(transport, &line)
+fn named(names: &[&str]) -> Value {
+    let plain = |n: &&str| json!({"apiName": n, "name": n, "hidden": false});
+    names.iter().map(plain).collect()
 }
 
 #[test]
@@ -65,6 +49,7 @@ fn repeats_and_unusable_values_are_left_out() {
         entry("A", "NaN"),
         entry("A", "5"),
         entry("", "5"),
+        entry("  ", "5"),
         entry(&"n".repeat(257), "5"),
         entry("B", "100.5"),
         entry("C", "-1"),
@@ -72,78 +57,35 @@ fn repeats_and_unusable_values_are_left_out() {
     ];
     let body = json!({"response": {"achievements": list}}).to_string();
     let description = with_achievements(body);
-    let expected: Vec<_> = ["A", "B", "C", "D"]
-        .iter()
-        .map(|n| json!({"apiName": n, "name": n, "hidden": false}))
-        .collect();
-    assert_eq!(description["achievements"], Value::from(expected));
+    assert_eq!(description["achievements"], named(&["A", "B", "C", "D"]));
 }
 
 #[test]
-fn without_a_key_a_lasting_failure_says_what_to_do() {
-    let transport = keyless_fails();
-    let response = describe(&transport, 105600, "en");
-    let data = &response["error"]["data"];
-    assert_eq!(data["code"], "steam.achievements-unavailable");
-    assert_eq!(data["retryable"], false);
-    assert!(data["action"].as_str().unwrap().contains("webApiKey"));
-    assert!(transport.urls().iter().all(|url| !url.starts_with(SCHEMA)));
-}
-
-#[test]
-fn a_lasting_failure_is_nothing_for_a_game_without_achievements() {
-    let transport = keyless_fails();
-    let mut page: Value = support::fixture_json("105600/appdetails.json");
-    page["105600"]["data"]["achievements"] = Value::Null;
-    transport.page(105600, vec![ok(page.to_string())]);
-    let description = result(describe(&transport, 105600, "en"));
-    assert!(description.get("achievements").is_none());
-}
-
-#[test]
-fn a_key_reads_the_schema_instead() {
-    let transport = keyless_fails();
-    let dir = DataDir::with_key("schema", FAKE_KEY);
-    let description = result(describe_with(&transport, &dir));
-
-    let icon = |name: &str| {
-        let url = format!("https://example.invalid/icons/{name}.jpg");
-        json!({"kind": "Icon", "remoteUrl": url})
-    };
-    let expected = json!([
-        {"apiName": "FIRST", "name": "First", "description": "The first.", "hidden": false,
-         "globalPercent": 87.0, "icon": icon("first"), "iconLocked": icon("first_gray")},
-        {"apiName": "SECRET", "name": "Secret", "hidden": true,
-         "globalPercent": 3.5, "icon": icon("secret")},
+fn a_null_name_loses_only_its_own_entry() {
+    let list = json!([
+        {"internal_name": "A"},
+        {"internal_name": null, "localized_name": "Nameless"},
+        {"internal_name": "B", "localized_name": null, "localized_desc": null},
     ]);
-    assert_eq!(description["achievements"], expected);
-
-    for (url, follow_redirects) in transport.requests.borrow().iter() {
-        let keyed = url.starts_with(SCHEMA);
-        assert_eq!(url.contains(FAKE_KEY), keyed, "{url}");
-        assert!(!(keyed && *follow_redirects));
-    }
+    let body = json!({"response": {"achievements": list}}).to_string();
+    let description = with_achievements(body);
+    assert_eq!(description["achievements"], named(&["A", "B"]));
 }
 
 #[test]
-fn a_refused_key_is_as_good_as_none() {
-    let transport = keyless_fails();
-    transport.on(SCHEMA, "", vec![answer(403, "")]);
-    let dir = DataDir::with_key("refused", FAKE_KEY);
-    let response = describe_with(&transport, &dir);
-    assert_eq!(
-        response["error"]["data"]["code"],
-        "steam.achievements-unavailable"
-    );
-}
-
-#[test]
-fn rarity_that_cannot_be_read_is_left_out() {
-    let transport = keyless_fails();
-    transport.on(PERCENTAGES, "", vec![answer(403, "{}")]);
-    let dir = DataDir::with_key("no-rarity", FAKE_KEY);
-    let description = result(describe_with(&transport, &dir));
-    let first = &description["achievements"][0];
-    assert_eq!(first["name"], "First");
-    assert!(first.get("globalPercent").is_none());
+fn the_same_holds_for_the_keyed_schema() {
+    let list = json!([
+        {"name": "A", "displayName": "  "},
+        {"name": null, "displayName": "Nameless"},
+        {"name": "  ", "displayName": "Blank"},
+        {"name": "", "displayName": "Empty"},
+        {"name": "B", "displayName": null},
+    ]);
+    let body = json!({"game": {"availableGameStats": {"achievements": list}}}).to_string();
+    let transport = terraria();
+    transport.keyed(105600);
+    transport.on(SCHEMA, "", vec![ok(body)]);
+    let dir = DataDir::with_key("blank", FAKE_KEY);
+    let description = describe_in(&transport, 105600, "en", &dir);
+    assert_eq!(description["achievements"], named(&["A", "B"]));
 }

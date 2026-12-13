@@ -139,6 +139,11 @@ fn age_rating(data: &AppData) -> Option<AgeRating> {
         .into_iter()
         .find_map(|(key, board)| {
             let rating = given(data.ratings.get(key)?.rating.as_deref()?)?;
+            // The store writes them in lower case.
+            let mut rating = rating.to_uppercase();
+            if board == "ESRB" && rating == "E10" {
+                rating.push('+');
+            }
             Some(AgeRating { board, rating })
         })
 }
@@ -171,6 +176,19 @@ mod tests {
         let found = languages(html);
         let found: Vec<_> = found.iter().map(|l| (l.code, l.audio)).collect();
         assert_eq!(found, [("en", true), ("zh-Hans", false)]);
+    }
+
+    #[test]
+    fn age_ratings_are_written_as_the_boards_do() {
+        let rated = |board: &str, rating: &str| {
+            let json = serde_json::json!({"ratings": {board: {"rating": rating}}});
+            let data: AppData = serde_json::from_value(json).unwrap();
+            age_rating(&data).map(|a| a.rating)
+        };
+        assert_eq!(rated("esrb", "t").as_deref(), Some("T"));
+        assert_eq!(rated("esrb", " e10 ").as_deref(), Some("E10+"));
+        assert_eq!(rated("esrb", "m").as_deref(), Some("M"));
+        assert_eq!(rated("pegi", "16").as_deref(), Some("16"));
     }
 
     #[test]

@@ -5,12 +5,13 @@ use std::net::TcpListener;
 use std::thread;
 use std::time::Duration;
 
-use lapis_meta_steam::http::{Options, Transport};
+use lapis_meta_steam::http::{Options, Transport, MAX_API_BODY};
 use lapis_meta_steam::http_ureq::UreqTransport;
 
 const OPTIONS: Options = Options {
     timeout: Duration::from_secs(5),
     follow_redirects: true,
+    max_body: MAX_API_BODY,
 };
 
 /// Serves the responses, one connection each, and returns the address.
@@ -65,6 +66,19 @@ fn a_body_over_the_limit_is_refused_for_good() {
         .get(&url, OPTIONS)
         .unwrap_err();
     assert!(!error.transient, "{}", error.reason);
+}
+
+#[test]
+fn the_body_limit_is_the_callers() {
+    let small = Options {
+        max_body: 3,
+        ..OPTIONS
+    };
+    let transport = UreqTransport::plain_http_for_tests();
+    let url = serve(vec![reply("200 OK", "", b"abc")]);
+    assert_eq!(transport.get(&url, small).unwrap().body, b"abc");
+    let url = serve(vec![reply("200 OK", "", b"abcd")]);
+    assert!(!transport.get(&url, small).unwrap_err().transient);
 }
 
 #[test]

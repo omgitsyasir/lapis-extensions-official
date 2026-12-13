@@ -108,6 +108,28 @@ fn other_statuses_and_lasting_failures_are_not_retried() {
 }
 
 #[test]
+fn a_keyed_request_is_tried_once_and_briefly() {
+    let cases = [
+        (status(429, Some(1)), Error::RateLimited),
+        (status(500, None), Error::Unavailable),
+        (broken(true), Error::Unavailable),
+    ];
+    for (answer, expected) in cases {
+        let script = Script::new(vec![answer]);
+        let got = Client::new(&script, &script).get_keyed("u");
+        assert_eq!(got.map(|r| r.status), Err(expected));
+        assert!(script.waits.borrow().is_empty());
+        assert_eq!(*script.timeouts.borrow(), [10]);
+    }
+    let script = Script::new(vec![broken(false)]);
+    let got = Client::new(&script, &script).get_keyed("u");
+    assert!(matches!(got, Err(Error::BadResponse(_))));
+    let script = Script::new(vec![status(403, None)]);
+    let got = Client::new(&script, &script).get_keyed("u");
+    assert_eq!(got.map(|r| r.status), Ok(403));
+}
+
+#[test]
 fn the_deadline_bounds_every_request() {
     let answers = (0..5).map(|_| status(200, None)).collect();
     let mut script = Script::new(answers);

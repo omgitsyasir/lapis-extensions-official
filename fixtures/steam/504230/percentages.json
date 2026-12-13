@@ -1,0 +1,18 @@
+{
+  "achievementpercentages": {
+    "achievements": [
+      {
+        "name": "CH7",
+        "percent": "34.5"
+      },
+      {
+        "name": "CH1",
+        "percent": "70.7"
+      },
+      {
+        "name": "CH2",
+        "percent": "61.6"
+      }
+    ]
+  }
+}

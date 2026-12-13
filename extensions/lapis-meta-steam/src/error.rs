@@ -15,8 +15,19 @@ pub enum Error {
     Unavailable,
     #[error("{0}")]
     BadResponse(&'static str),
-    #[error("Steam's achievements for this game could not be read without a Web API key")]
-    AchievementsUnavailable,
+    #[error("Steam's achievements for this game could not be read")]
+    AchievementsUnavailable { key: Key },
+}
+
+/// What part a Web API key had in a failure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Key {
+    /// None is configured.
+    Absent,
+    /// Steam does not take it.
+    Refused,
+    /// One is configured, and Steam did not refuse it.
+    NotRefused,
 }
 
 impl Error {
@@ -29,7 +40,7 @@ impl Error {
             Self::RateLimited => "steam.rate-limited",
             Self::Unavailable => "steam.unavailable",
             Self::BadResponse(_) => "steam.bad-response",
-            Self::AchievementsUnavailable => "steam.achievements-unavailable",
+            Self::AchievementsUnavailable { .. } => "steam.achievements-unavailable",
         }
     }
 
@@ -41,9 +52,10 @@ impl Error {
     /// What the player can do about it.
     pub fn action(&self) -> Option<&'static str> {
         match self {
-            Self::AchievementsUnavailable => Some(
+            Self::AchievementsUnavailable { key: Key::Absent } => Some(
                 "Add a Steam Web API key as \"webApiKey\" in config.json in this extension's data folder.",
             ),
+            Self::AchievementsUnavailable { key: Key::Refused } => Some("Check the \"webApiKey\" in config.json in this extension's data folder."),
             _ => None,
         }
     }

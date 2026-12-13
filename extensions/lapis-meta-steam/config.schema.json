@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Steam metadata settings",
+  "description": "config.json in the data folder of the lapis-meta-steam extension.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "webApiKey": {
+      "title": "Steam Web API key",
+      "description": "Optional. Used for achievements. Get one at https://steamcommunity.com/dev/apikey",
+      "type": "string",
+      "pattern": "^([0-9A-Fa-f]{32})?$",
+      "writeOnly": true,
+      "format": "password"
+    }
+  }
+}
