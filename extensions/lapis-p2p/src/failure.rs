@@ -46,6 +46,14 @@ pub fn classify(state: &str, reason: &str, we_cancelled: bool) -> AcquireError {
     }
 }
 
+/// True when a `rejected` transfer was killed by lapis-p2p v0.1.0's
+/// duplicate-pull race, not by the friend: the puller re-sends a pending pull
+/// on connect, the sharer's `newOutgoing` refuses the copy with "transfer: ID
+/// in use", and `handleEnd` on the puller appends " by the peer".
+pub fn is_id_clash(state: &str, reason: &str) -> bool {
+    state == "rejected" && reason.to_lowercase().contains("id in use")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,6 +91,19 @@ mod tests {
             let e = classify(state, reason, we);
             assert_eq!(e.code, code, "{state} {reason}");
             assert!(!e.message.is_empty());
+        }
+    }
+
+    #[test]
+    fn id_clash() {
+        let cases = [
+            ("rejected", "transfer: ID in use by the peer", true),
+            ("rejected", "declined by the peer", false),
+            ("failed", "transfer: ID in use", false),
+            ("cancelled", "transfer: ID in use by the peer", false),
+        ];
+        for (state, reason, want) in cases {
+            assert_eq!(is_id_clash(state, reason), want, "{state} {reason}");
         }
     }
 

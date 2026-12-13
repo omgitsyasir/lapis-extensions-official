@@ -1,17 +1,19 @@
 //! The transfer loop of one acquire (DESIGN section 7, steps 3 to 8).
 
+mod start;
+
 use std::io::{self, Write};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
-use serde_json::{json, Value};
+use serde_json::json;
 
 use crate::clock::{Clock, Timing};
 use crate::daemon::types::clamp;
 use crate::daemon::{Daemon, Event, RpcError, TransferStatus};
 use crate::error::AcquireError;
-use crate::failure::classify;
+use crate::failure::{classify, is_id_clash};
 use crate::finalize::RECEIVE_DIR;
 use crate::progress::{ProgressLine, ProgressTracker};
 use crate::state::{DriverState, Phase};
@@ -47,11 +49,19 @@ pub struct Session<'a, W: Write> {
     pub staging: &'a Path,
     tracker: ProgressTracker,
     waiting_since: Option<Duration>,
+    pulls: u32,
 }
+
+/// The most pulls one acquire starts. lapis-p2p v0.1.0 can send a pending
+/// pull twice on connect; the sharer rejects the copy with "ID in use" and
+/// that rejection ends the puller's own live transfer. A new pull fixes it.
+const MAX_PULLS: u32 = 3;
 
 enum Seen {
     Running,
     Completed,
+    /// Our transfer was killed by the daemon's duplicate-pull race.
+    Clashed(String),
 }
 
 fn lost(error: &RpcError) -> AcquireError {
@@ -79,6 +89,7 @@ impl<'a, W: Write> Session<'a, W> {
             staging,
             tracker: ProgressTracker::new(timing),
             waiting_since: None,
+            pulls: 0,
         }
     }
 
@@ -100,79 +111,15 @@ impl<'a, W: Write> Session<'a, W> {
             .into_owned()
     }
 
-    fn list(&self) -> Result<Vec<TransferStatus>, RpcError> {
-        let value = self.daemon.call("v1.transfer.list", json!({}))?;
-        let items = match &value {
-            Value::Object(o) => o.get("transfers").cloned().unwrap_or(Value::Null),
-            other => other.clone(),
-        };
-        let Value::Array(items) = items else {
-            return Ok(Vec::new());
-        };
-        Ok(items
-            .into_iter()
-            .filter_map(|v| serde_json::from_value(v).ok())
-            .collect())
-    }
-
-    fn ours(&self, status: &TransferStatus) -> bool {
-        status.peer == self.state.peer
-            && status.share.as_deref() == Some(self.state.share.as_str())
-            && status
-                .directory
-                .as_deref()
-                .is_some_and(|d| Path::new(d) == Path::new(&self.receive_dir()))
-    }
-
-    fn pull(&mut self) -> Result<TransferStatus, Stop> {
-        let directory = self.receive_dir();
-        std::fs::create_dir_all(&directory)
-            .map_err(|e| AcquireError::disk(format!("{directory}: {e}")))?;
-        let params = json!({"peer": self.state.peer, "share": self.state.share,
-            "directory": directory, "autoSources": true});
-        let value = match self.daemon.call("v1.transfer.pull", params) {
-            Ok(v) => v,
-            Err(RpcError::Rpc { message, .. }) => {
-                return Err(classify("failed", &message, false).into())
-            }
-            Err(e) => return Err(lost(&e).into()),
-        };
-        let status: TransferStatus = serde_json::from_value(value)
-            .map_err(|e| AcquireError::transfer_failed(format!("unreadable pull answer: {e}")))?;
-        if status.id.is_empty() {
-            return Err(AcquireError::transfer_failed("the daemon returned no transfer id").into());
-        }
-        self.state.transfer_id = Some(status.id.clone());
-        self.save()?;
-        Ok(status)
-    }
-
-    /// Attaches to the saved transfer or starts a pull; returns its status.
-    fn start(&mut self) -> Result<TransferStatus, Stop> {
-        if let Some(id) = self.state.transfer_id.clone() {
-            let found = self
-                .list()
-                .map_err(|e| lost(&e))?
-                .into_iter()
-                .find(|s| s.id == id && self.ours(s));
-            if let Some(status) = found {
-                if matches!(
-                    status.state.as_str(),
-                    "requested" | "offered" | "pending" | "active" | "waiting" | "completed"
-                ) {
-                    return Ok(status);
-                }
-            }
-        }
-        self.pull()
-    }
-
     fn apply(&mut self, status: &TransferStatus) -> Result<Seen, Stop> {
         let now = self.clock.now();
         match status.state.as_str() {
             "completed" => return Ok(Seen::Completed),
             "failed" | "cancelled" | "rejected" => {
                 let reason = status.error.clone().unwrap_or_default();
+                if is_id_clash(&status.state, &reason) {
+                    return Ok(Seen::Clashed(reason));
+                }
                 return Err(classify(&status.state, &reason, false).into());
             }
             "waiting" => {
@@ -194,6 +141,20 @@ impl<'a, W: Write> Session<'a, W> {
                 AcquireError::transfer_failed("the transfer disappeared from the daemon").into(),
             ),
         }
+    }
+
+    /// Cancels the clashed transfer and pulls again, up to `MAX_PULLS`.
+    fn repull(&mut self, old: &str, reason: &str) -> Result<TransferStatus, Stop> {
+        if self.pulls >= MAX_PULLS {
+            return Err(classify("rejected", reason, false).into());
+        }
+        let _ = self.daemon.call("v1.transfer.cancel", json!({"id": old}));
+        self.state.transfer_id = None;
+        self.save()?;
+        self.out.log(
+            "the daemon reported a transfer id clash (lapis-p2p duplicate pull); pulling again",
+        )?;
+        self.pull()
     }
 
     fn daemon_lost(&mut self, error: &RpcError) -> Stop {
@@ -232,6 +193,9 @@ impl<'a, W: Write> Session<'a, W> {
             }
             "transfer.failed" => {
                 if let Some(data) = event.failed().filter(|d| d.id == id) {
+                    if is_id_clash(&data.state, &data.reason) {
+                        return Ok(Seen::Clashed(data.reason.clone()));
+                    }
                     return Err(classify(&data.state, &data.reason, false).into());
                 }
             }
@@ -254,17 +218,41 @@ impl<'a, W: Write> Session<'a, W> {
         Ok(Seen::Running)
     }
 
+    /// Handles one `Seen`: `Ok(true)` when done, re-pulling on a clash.
+    fn settle(
+        &mut self,
+        seen: Seen,
+        id: &mut String,
+        last_poll: &mut Duration,
+    ) -> Result<bool, Stop> {
+        let mut seen = seen;
+        loop {
+            match seen {
+                Seen::Running => return Ok(false),
+                Seen::Completed => return Ok(true),
+                Seen::Clashed(reason) => {
+                    let status = self.repull(id, &reason)?;
+                    *id = status.id.clone();
+                    self.waiting_since = None;
+                    *last_poll = self.clock.now();
+                    seen = self.apply(&status)?;
+                }
+            }
+        }
+    }
+
     /// Runs until the transfer completes. Errors carry the answer to send.
     pub fn run(&mut self) -> Result<(), Stop> {
         let line = self.tracker.update(0, None, self.clock.now());
         self.emit(line)?;
         let status = self.start()?;
-        let id = status.id.clone();
+        let mut id = status.id.clone();
         self.state.transfer_id = Some(id.clone());
-        if matches!(self.apply(&status)?, Seen::Completed) {
+        let mut last_poll = self.clock.now();
+        let seen = self.apply(&status)?;
+        if self.settle(seen, &mut id, &mut last_poll)? {
             return Ok(());
         }
-        let mut last_poll = self.clock.now();
         loop {
             let mut seen = Seen::Running;
             match self.inputs.recv_timeout(self.timing.tick) {
@@ -277,13 +265,14 @@ impl<'a, W: Write> Session<'a, W> {
                 Ok(Input::Event(event)) => seen = self.event(&event, &id)?,
                 Err(RecvTimeoutError::Timeout) => {}
             }
-            if matches!(seen, Seen::Completed) {
+            if self.settle(seen, &mut id, &mut last_poll)? {
                 return Ok(());
             }
             let now = self.clock.now();
             if now.saturating_sub(last_poll) >= self.timing.poll {
                 last_poll = now;
-                if matches!(self.poll(&id)?, Seen::Completed) {
+                let seen = self.poll(&id)?;
+                if self.settle(seen, &mut id, &mut last_poll)? {
                     return Ok(());
                 }
             }

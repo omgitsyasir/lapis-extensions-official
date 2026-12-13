@@ -395,6 +395,11 @@ Steps:
    | anything else | `p2p.transfer-failed` | yes | |
 
    All codes match `^[a-z0-9][a-z0-9._-]{0,63}$` (sidecar spec, "Error").
+   A `rejected` status whose reason contains "ID in use" is lapis-p2p v0.1.0's duplicate-pull
+   race (the puller re-sends a pending pull on connect; the sharer rejects the copy), not a
+   refusal by the friend. The sidecar cancels that id, emits `driverState` with `transferId`
+   null, logs, and starts a new pull, up to 3 pulls per acquire; after that it reports
+   `p2p.cancelled-by-peer` as before.
 9. Finalize on completed. Set `phase` `finalize` in `driverState`. `<stagingDir>/.lapis-p2p`
    must hold exactly one folder. If that folder's root contains `.lapis-vanilla` (any case):
    `p2p.overlay-present`, `retryable: true` (the sender had an overlay applied). Remove a
