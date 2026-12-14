@@ -1,5 +1,6 @@
 //! The result of `describe`, as written. The host ignores members it does not know, so a
-//! misspelled name is silently lost; keep these in step with its types.
+//! misspelled name is silently lost; keep these in step with its types (lapis-core's
+//! `DescribedMedia`, `DescribedScreenshot` and `DescribedTrailer` for the media members).
 
 use serde::Serialize;
 
@@ -13,6 +14,57 @@ pub struct Description {
     pub dlc: Vec<Dlc>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub achievements: Vec<Achievement>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub logo: Option<Media>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub screenshots: Vec<Screenshot>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub trailers: Vec<Trailer>,
+}
+
+/// An image whose kind is given by where it sits (logo, screenshot, trailer poster).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Media {
+    /// A downloaded copy of `remote_url`, `/`-separated and below the staging folder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    pub remote_url: String,
+}
+
+impl Media {
+    pub fn new(remote_url: String) -> Self {
+        Self {
+            file: None,
+            remote_url,
+        }
+    }
+}
+
+/// A screenshot: addresses only, never downloaded.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Screenshot {
+    pub full: Media,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thumb: Option<Media>,
+}
+
+/// A trailer: the streams are addresses only and are never downloaded; the poster is
+/// copied like artwork.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Trailer {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub poster: Option<Media>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub webm: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mp4: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hls: Option<String>,
 }
 
 #[derive(Debug, Default, PartialEq, Serialize)]

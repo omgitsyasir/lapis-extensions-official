@@ -33,6 +33,8 @@ pub(crate) struct AppData {
     #[serde(deserialize_with = "nullable")]
     pub screenshots: Vec<Screenshot>,
     #[serde(deserialize_with = "nullable")]
+    pub movies: Vec<Movie>,
+    #[serde(deserialize_with = "nullable")]
     pub dlc: Vec<u32>,
     #[serde(deserialize_with = "nullable")]
     pub ratings: BTreeMap<String, Board>,
@@ -67,6 +69,19 @@ pub(crate) struct Screenshot {
     #[serde(default)]
     pub path_thumbnail: String,
     pub path_full: String,
+}
+
+/// Every field is a raw value on purpose: Steam has changed this shape (old: `webm` and
+/// `mp4` objects of `480` and `max` addresses; new: `hls_h264` and `dash_*` strings), and
+/// a type nobody expected in one movie must not fail the whole page.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub(crate) struct Movie {
+    pub name: serde_json::Value,
+    pub thumbnail: serde_json::Value,
+    pub webm: serde_json::Value,
+    pub mp4: serde_json::Value,
+    pub hls_h264: serde_json::Value,
 }
 
 #[derive(Debug, Deserialize)]

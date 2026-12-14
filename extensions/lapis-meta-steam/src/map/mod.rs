@@ -3,6 +3,7 @@
 pub(crate) mod achievements;
 pub(crate) mod artwork;
 pub(crate) mod dlc;
+pub(crate) mod gallery;
 pub(crate) mod metadata;
 
 /// Whether an address can be sent: web, and without control characters.

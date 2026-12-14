@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use super::*;
-use crate::description::{Achievement, Dlc};
+use crate::description::{Achievement, Dlc, Media, Trailer};
 use crate::http::{Options, Response, SystemClock, TransportError};
 
 const MIB: u64 = 1024 * 1024;
@@ -182,4 +182,49 @@ fn only_so_many_achievement_icons_are_asked_for() {
     assert_eq!(saved, [true, true, true, false]);
     assert_eq!(files, 3);
     assert!(!caps.contains_key(&url("d")));
+}
+
+fn trailer(poster: &str) -> Trailer {
+    Trailer {
+        name: None,
+        poster: Some(Media::new(url(poster))),
+        webm: None,
+        mp4: None,
+        hls: Some("https://video.akamai.steamstatic.com/a.m3u8".into()),
+    }
+}
+
+#[test]
+fn the_logo_and_trailer_posters_are_copied() {
+    let mut description = Description {
+        artwork: vec![image(ImageKind::Logo, "logo")],
+        logo: Some(Media::new(url("logo"))),
+        trailers: vec![trailer("p1"), trailer("p2")],
+        dlc: vec![dlc("h")],
+        ..Description::default()
+    };
+    let jobs = wanted(&description, &LIMITS);
+    let order: Vec<&str> = jobs.list.iter().map(|j| j.url).collect();
+    let expected = ["logo", "p1", "p2", "h"].map(url);
+    assert_eq!(
+        order, expected,
+        "the logo is fetched once, posters before headers"
+    );
+
+    let dir = std::env::temp_dir().join(format!("lapis-meta-steam-{}-media", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    stage_within(
+        &LIMITS,
+        &mut description,
+        &dir,
+        &Pictures::default(),
+        &SystemClock,
+    );
+    fs::remove_dir_all(&dir).unwrap();
+    let logo_file = description.artwork[0].file.clone();
+    assert!(logo_file.is_some());
+    assert_eq!(description.logo.unwrap().file, logo_file);
+    for trailer in &description.trailers {
+        assert!(trailer.poster.as_ref().unwrap().file.is_some());
+    }
 }

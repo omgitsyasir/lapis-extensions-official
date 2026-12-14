@@ -1,5 +1,6 @@
 //! Copies of the images in the staging folder, so the library can show them offline. The
-//! address stays beside every copy, as the fallback; screenshots keep only the address.
+//! address stays beside every copy, as the fallback. The logo and trailer posters are copied
+//! too; screenshots and trailer streams keep only the address.
 
 mod fetch;
 
@@ -69,6 +70,15 @@ fn wanted<'a>(description: &'a Description, limits: &Limits) -> Jobs<'a> {
         let images = description.artwork.iter().filter(|i| i.kind == kind);
         jobs.add(images.flat_map(addresses), limits.artwork, limits.files);
     }
+    // The logo is the Logo artwork's address, so it is fetched once.
+    let logo = description.logo.iter().map(|m| m.remote_url.as_str());
+    jobs.add(logo, limits.artwork, limits.files);
+    let posters = description
+        .trailers
+        .iter()
+        .filter_map(|t| t.poster.as_ref());
+    let posters = posters.map(|m| m.remote_url.as_str());
+    jobs.add(posters, limits.header, limits.files);
     let headers = description.dlc.iter().filter_map(|d| d.header.as_ref());
     let headers = headers.flat_map(addresses);
     jobs.add(headers, limits.header, limits.dlc_headers);
@@ -130,6 +140,13 @@ fn stage_within(
         image.file = files.get(&image.remote_url).cloned();
         let thumb = image.thumb_url.as_ref();
         image.thumb_file = thumb.and_then(|url| files.get(url)).cloned();
+    }
+    let posters = description
+        .trailers
+        .iter_mut()
+        .filter_map(|t| t.poster.as_mut());
+    for media in description.logo.iter_mut().chain(posters) {
+        media.file = files.get(&media.remote_url).cloned();
     }
 }
 

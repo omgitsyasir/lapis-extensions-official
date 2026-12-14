@@ -1,6 +1,6 @@
 # lapis-meta-steam
 
-A Lapis `MetadataProvider` for `metadata:steam`, version 0.2.0. The host starts it once per
+A Lapis `MetadataProvider` for `metadata:steam`, version 0.3.0. The host starts it once per
 operation, writes one `describe`, `search` or `discover` request to stdin, and reads one
 response line from stdout. Logs go to stderr.
 
@@ -19,7 +19,12 @@ response line from stdout. Logs go to stderr.
   genres, categories, platforms, release date, single player, store page, website,
   controller support, Steam and Metacritic ratings, Steam Deck and SteamOS compatibility,
   languages (only when asked in a language that maps to English), ESRB or PEGI age rating.
-- `artwork`: poster, hero, header, icon, logo and screenshots.
+- `artwork`: poster, hero, header, icon, logo and screenshots. It still carries the logo and
+  screenshots for hosts older than the media members below, which they ignore.
+- `logo`: the logo, only when it exists.
+- `screenshots`: full size and thumbnail addresses only, at most 64.
+- `trailers`: name, poster, WebM and MP4 (from the older store shape) and HLS; DASH is not
+  sent. At most 16, and only trailers with a stream.
 - `dlc`: id, name, short description, release date and header.
 - `achievements`: name, description, hidden, rarity and both icons.
 
@@ -29,8 +34,9 @@ Images are downloaded into the request's `stagingDir`, so the host can keep them
 use. Each one is sent with its file (`file`, `thumbFile`) and still with its address
 (`remoteUrl`, `thumbUrl`), which is the fallback when there is no file.
 
-- Poster, hero, header, logo and icon come first, then DLC headers (at most 128), then
-  achievement icons (at most 2000). Screenshots stay addresses only.
+- Poster, hero, header, logo and icon come first, then the logo member and trailer posters
+  (at most 2 MiB each), then DLC headers (at most 128), then achievement icons (at most
+  2000). Screenshots and trailer streams stay addresses only.
 - Only HTTPS on Steam's image hosts, without redirects, and only PNG, JPEG, WebP, GIF or ICO
   content.
 - At most 8 MiB for artwork, 2 MiB for a DLC header, 1 MiB for an achievement icon, 128 MiB

@@ -67,6 +67,38 @@
           "path_full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/ss_03bfe6bd5ddac7f747c8d2aa1a4f82cfd53c6dcb.1920x1080.jpg?t=1714089525"
         }
       ],
+      "movies": [
+        {
+          "id": 256706951,
+          "name": "Launch",
+          "thumbnail": "https://cdn.akamai.steamstatic.com/steam/apps/256706951/movie.293x165.jpg?t=1516898311",
+          "webm": {
+            "480": "http://cdn.akamai.steamstatic.com/steam/apps/256706951/movie480.webm?t=1516898311",
+            "max": "http://cdn.akamai.steamstatic.com/steam/apps/256706951/movie_max.webm?t=1516898311"
+          },
+          "mp4": {
+            "480": "http://cdn.akamai.steamstatic.com/steam/apps/256706951/movie480.mp4?t=1516898311",
+            "max": "http://cdn.akamai.steamstatic.com/steam/apps/256706951/movie_max.mp4?t=1516898311"
+          },
+          "highlight": true
+        },
+        {
+          "id": 2,
+          "name": "  ",
+          "thumbnail": "",
+          "webm": {
+            "480": "https://cdn.akamai.steamstatic.com/steam/apps/2/movie480.webm"
+          },
+          "highlight": false
+        },
+        {
+          "id": 3,
+          "name": "No stream",
+          "thumbnail": "",
+          "webm": {},
+          "highlight": false
+        }
+      ],
       "metacritic": {
         "score": 88
       },

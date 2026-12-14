@@ -44,6 +44,9 @@ pub(crate) fn describe(
         artwork: map::artwork::build(app_id, data.as_ref(), assets, logo),
         dlc: dlc.unwrap_or_default(),
         achievements: map::achievements::build(app_id, raw),
+        logo: map::gallery::logo(app_id, logo),
+        screenshots: map::gallery::screenshots(data.as_ref()),
+        trailers: map::gallery::trailers(data.as_ref()),
     })
 }
 

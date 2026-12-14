@@ -27,8 +27,9 @@ pub const PERCENTAGES: &str =
     "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/";
 const CDN: &str = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
 /// The hosts the fixtures' images are on.
-pub const IMAGE_HOSTS: [&str; 2] = [
+pub const IMAGE_HOSTS: [&str; 3] = [
     "https://shared.akamai.steamstatic.com/",
+    "https://cdn.akamai.steamstatic.com/",
     "https://steamcdn-a.akamaihd.net/",
 ];
 /// An obviously made-up Web API key.

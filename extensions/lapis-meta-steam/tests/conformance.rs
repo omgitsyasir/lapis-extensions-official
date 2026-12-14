@@ -81,6 +81,20 @@ fn a_keyless_description_arrives_whole() {
     let headers = description.dlc.iter().filter_map(|d| d.header.as_ref());
     headers.for_each(assert_copied);
     assert_achievements(&description);
+
+    let logo = description.logo.as_ref().expect("a logo");
+    assert!(logo.file.is_some() && logo.remote_url.is_some());
+    assert_eq!(description.screenshots.len(), 2);
+    for shot in &description.screenshots {
+        assert!(shot.full.remote_url.is_some() && shot.full.file.is_none());
+        let thumb = shot.thumb.as_ref().expect("a thumbnail");
+        assert!(thumb.remote_url.is_some() && thumb.file.is_none());
+    }
+    assert_eq!(description.trailers.len(), 2);
+    for trailer in &description.trailers {
+        assert!(trailer.hls.is_some() && trailer.webm.is_none() && trailer.mp4.is_none());
+        assert!(trailer.poster.as_ref().expect("a poster").file.is_some());
+    }
 }
 
 #[test]
@@ -94,4 +108,15 @@ fn a_key_first_description_arrives_whole() {
     let icon = description.achievements[0].icon.as_ref().unwrap();
     let url = icon.remote_url.as_deref().unwrap();
     assert!(url.starts_with("https://steamcdn-a.akamaihd.net/"), "{url}");
+
+    assert!(description.logo.is_none());
+    assert_eq!(description.trailers.len(), 2);
+    let (first, second) = (&description.trailers[0], &description.trailers[1]);
+    for stream in [&first.webm, &first.mp4] {
+        assert!(stream.as_deref().unwrap().contains("movie_max"));
+    }
+    assert!(first.poster.as_ref().unwrap().file.is_some());
+    assert!(second.webm.as_deref().unwrap().contains("movie480"));
+    assert!(second.mp4.is_none() && second.hls.is_none());
+    assert!(second.name.is_none() && second.poster.is_none());
 }

@@ -62,7 +62,15 @@ fn only_members_the_host_knows_are_sent() {
         let description = result(describe(&transport, app, "en"));
         assert_keys(
             &description,
-            &["metadata", "artwork", "dlc", "achievements"],
+            &[
+                "metadata",
+                "artwork",
+                "dlc",
+                "achievements",
+                "logo",
+                "screenshots",
+                "trailers",
+            ],
         );
         let metadata = &description["metadata"];
         assert_keys(
@@ -114,6 +122,23 @@ fn only_members_the_host_knows_are_sent() {
             ];
             assert_keys(achievement, &allowed);
         }
+        let media = ["file", "remoteUrl"];
+        if let Some(logo) = description.get("logo") {
+            assert_keys(logo, &media);
+        }
+        for shot in list(&description, "screenshots") {
+            assert_keys(shot, &["full", "thumb"]);
+            assert_keys(&shot["full"], &media);
+            if let Some(thumb) = shot.get("thumb") {
+                assert_keys(thumb, &media);
+            }
+        }
+        for trailer in list(&description, "trailers") {
+            assert_keys(trailer, &["name", "poster", "webm", "mp4", "hls"]);
+            if let Some(poster) = trailer.get("poster") {
+                assert_keys(poster, &media);
+            }
+        }
     }
 }
 
@@ -164,6 +189,31 @@ fn the_engine_rules_hold() {
             }
             achievement.get("icon").map(assert_image);
             achievement.get("iconLocked").map(assert_image);
+        }
+
+        if let Some(logo) = description.get("logo") {
+            assert_web(&logo["remoteUrl"]);
+        }
+        let shots = list(&description, "screenshots");
+        assert!(shots.len() <= 64);
+        for shot in shots {
+            assert_web(&shot["full"]["remoteUrl"]);
+            if let Some(thumb) = shot.get("thumb") {
+                assert_web(&thumb["remoteUrl"]);
+            }
+        }
+        let trailers = list(&description, "trailers");
+        assert!(trailers.len() <= 16);
+        for trailer in trailers {
+            if let Some(poster) = trailer.get("poster") {
+                assert_web(&poster["remoteUrl"]);
+            }
+            let streams: Vec<&Value> = ["webm", "mp4", "hls"]
+                .iter()
+                .filter_map(|member| trailer.get(member))
+                .collect();
+            assert!(!streams.is_empty());
+            streams.into_iter().for_each(assert_web);
         }
     }
 }

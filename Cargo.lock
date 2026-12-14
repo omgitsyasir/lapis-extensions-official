@@ -602,7 +602,7 @@ dependencies = [
 [[package]]
 name = "lapis-domain"
 version = "0.1.0-beta.4"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.4#e299a213f58413c05a32f4bd1426818dea249207"
+source = "git+https://github.com/omgitsyasir/lapis-core?rev=39384f384ad5905968b13539da5c252da57d95d8#39384f384ad5905968b13539da5c252da57d95d8"
 dependencies = [
  "chrono",
  "serde",
@@ -613,7 +613,7 @@ dependencies = [
 [[package]]
 name = "lapis-extensions"
 version = "0.1.0-beta.4"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.4#e299a213f58413c05a32f4bd1426818dea249207"
+source = "git+https://github.com/omgitsyasir/lapis-core?rev=39384f384ad5905968b13539da5c252da57d95d8#39384f384ad5905968b13539da5c252da57d95d8"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -650,7 +650,7 @@ dependencies = [
 [[package]]
 name = "lapis-fs"
 version = "0.1.0-beta.4"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.4#e299a213f58413c05a32f4bd1426818dea249207"
+source = "git+https://github.com/omgitsyasir/lapis-core?rev=39384f384ad5905968b13539da5c252da57d95d8#39384f384ad5905968b13539da5c252da57d95d8"
 dependencies = [
  "blake3",
  "chrono",
@@ -662,7 +662,7 @@ dependencies = [
 
 [[package]]
 name = "lapis-meta-steam"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "lapis-domain 0.1.0-beta.4",
@@ -690,7 +690,7 @@ dependencies = [
 [[package]]
 name = "lapis-store"
 version = "0.1.0-beta.4"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.4#e299a213f58413c05a32f4bd1426818dea249207"
+source = "git+https://github.com/omgitsyasir/lapis-core?rev=39384f384ad5905968b13539da5c252da57d95d8#39384f384ad5905968b13539da5c252da57d95d8"
 dependencies = [
  "chrono",
  "lapis-domain 0.1.0-beta.4",
@@ -704,7 +704,7 @@ dependencies = [
 [[package]]
 name = "lapis-transfers"
 version = "0.1.0-beta.4"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.4#e299a213f58413c05a32f4bd1426818dea249207"
+source = "git+https://github.com/omgitsyasir/lapis-core?rev=39384f384ad5905968b13539da5c252da57d95d8#39384f384ad5905968b13539da5c252da57d95d8"
 dependencies = [
  "chrono",
  "lapis-domain 0.1.0-beta.4",

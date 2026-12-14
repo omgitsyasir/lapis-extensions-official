@@ -74,6 +74,16 @@ fn screenshots_are_never_requested() {
             assert!(asked.iter().all(|a| a != url), "{url}");
         }
     }
+    for shot in list(&description, "screenshots") {
+        for url in [&shot["full"]["remoteUrl"], &shot["thumb"]["remoteUrl"]] {
+            let url = url.as_str().unwrap();
+            assert!(asked.iter().all(|a| a != url), "{url}");
+        }
+    }
+    let streams = ["video.akamai", ".webm", ".mp4", ".m3u8"];
+    for url in transport.urls() {
+        assert!(streams.iter().all(|s| !url.contains(s)), "{url}");
+    }
 }
 
 #[test]

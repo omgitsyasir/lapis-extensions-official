@@ -103,6 +103,9 @@
       "releasedOn": "2016-01-11T00:00:00Z"
     }
   ],
+  "logo": {
+    "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/logo.png"
+  },
   "metadata": {
     "ageRating": {
       "board": "ESRB",
@@ -185,5 +188,39 @@
     "singleplayer": true,
     "storeUrl": "https://store.steampowered.com/app/105600/",
     "website": "http://www.terraria.org/"
-  }
+  },
+  "screenshots": [
+    {
+      "full": {
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_8c03886f214d2108cafca13845533eaa3d87d83f.1920x1080.jpg?t=1792530636"
+      },
+      "thumb": {
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_8c03886f214d2108cafca13845533eaa3d87d83f.600x338.jpg?t=1792530636"
+      }
+    },
+    {
+      "full": {
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_ae168a00ab08104ba266dc30232654d4b3c919e5.1920x1080.jpg?t=1792530636"
+      },
+      "thumb": {
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_ae168a00ab08104ba266dc30232654d4b3c919e5.600x338.jpg?t=1792530636"
+      }
+    }
+  ],
+  "trailers": [
+    {
+      "hls": "https://video.akamai.steamstatic.com/store_trailers/105600/1114648825/03d62ed8c2a353ea17f36caf492d053746655032/1769541214/hls_264_master.m3u8?t=1769844434",
+      "name": "Terraria: Bigger & Boulder Trailer",
+      "poster": {
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/257274214/3400c546ddc61c713c2a2da4df7032f0f264a2a4/movie_600x337.jpg?t=1769844434"
+      }
+    },
+    {
+      "hls": "https://video.akamai.steamstatic.com/store_trailers/105600/284912/418f39cf00388fbdd8efcdc81e05c19c410dfb6d/1750498447/hls_264_master.m3u8?t=1589654781",
+      "name": "Terraria: Journey's End Trailer",
+      "poster": {
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/256785003/movie.293x165.jpg?t=1589654781"
+      }
+    }
+  ]
 }

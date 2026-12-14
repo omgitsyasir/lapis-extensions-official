@@ -65,6 +65,13 @@ fn terraria_from_steam() {
         assert!(artwork.iter().any(|i| i["kind"] == kind), "{kind}");
     }
     assert!(!list(&description, "dlc").is_empty());
+    assert!(description["logo"]["remoteUrl"].is_string());
+    assert!(description["logo"]["file"].is_string());
+    let screenshots = list(&description, "screenshots").len();
+    assert!((1..=64).contains(&screenshots));
+    // The streams are checked by `assert_engine_rules`.
+    let trailers = list(&description, "trailers").len();
+    assert!((1..=16).contains(&trailers));
     let achievements = list(&description, "achievements");
     assert!(achievements.len() > 100);
     let complete = |a: &Value| a["icon"].is_object() && a["globalPercent"].is_number();

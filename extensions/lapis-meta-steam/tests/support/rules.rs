@@ -9,7 +9,8 @@ pub fn list<'a>(value: &'a Value, member: &str) -> &'a [Value] {
     value[member].as_array().map(Vec::as_slice).unwrap_or(&[])
 }
 
-/// Every image of a description that is not a screenshot.
+/// Every image of a description that may have a file: not the screenshots, but the logo
+/// and the trailer posters.
 pub fn copyable(description: &Value) -> Vec<&Value> {
     let artwork = list(description, "artwork").iter();
     let artwork = artwork.filter(|i| i["kind"] != "Screenshot");
@@ -19,7 +20,12 @@ pub fn copyable(description: &Value) -> Vec<&Value> {
     let icons = list(description, "achievements")
         .iter()
         .flat_map(|a| [a.get("icon"), a.get("iconLocked")]);
-    artwork.chain(headers).chain(icons.flatten()).collect()
+    let logo = description.get("logo");
+    let posters = list(description, "trailers")
+        .iter()
+        .filter_map(|t| t.get("poster"));
+    let more = artwork.chain(headers).chain(icons.flatten());
+    more.chain(logo).chain(posters).collect()
 }
 
 /// What the engine checks before it takes any of a description, achievements and files.
@@ -33,6 +39,26 @@ pub fn assert_engine_rules(description: &Value, staging: &Path) {
         if let Some(percent) = achievement.get("globalPercent") {
             assert!((0.0..=100.0).contains(&percent.as_f64().unwrap()));
         }
+    }
+    let web = |url: &Value| {
+        let url = url.as_str().unwrap();
+        (url.starts_with("https://") || url.starts_with("http://"))
+            && !url.chars().any(char::is_control)
+    };
+    let shots = list(description, "screenshots");
+    assert!(shots.len() <= 64);
+    for shot in shots {
+        assert!(web(&shot["full"]["remoteUrl"]) || shot["full"].get("file").is_some());
+    }
+    let trailers = list(description, "trailers");
+    assert!(trailers.len() <= 16);
+    for trailer in trailers {
+        let streams: Vec<&Value> = ["webm", "mp4", "hls"]
+            .iter()
+            .filter_map(|m| trailer.get(m))
+            .collect();
+        assert!(!streams.is_empty());
+        assert!(streams.into_iter().all(web));
     }
     for image in copyable(description) {
         for member in ["file", "thumbFile"] {

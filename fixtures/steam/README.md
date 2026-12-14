@@ -52,3 +52,12 @@ and trimmed: only the members the program reads are kept, and each game keeps at
 One `tagids_must_match` entry with several tag ids matches games with any of them (checked
 live: the count for `[1654, 1625]` was 41835, about the sum of 25261 and 17864 less their
 overlap).
+
+## `movies` in `appdetails`
+
+`105600` has Steam's new shape (`hls_h264` and `dash_*` strings; the first two entries are
+verbatim from `fixtures/mock_dumps/105600_Terraria/07_store_appdetails.json`, the source), and
+`504230` the old shape (`webm` and `mp4` objects of `480` and `max`; the first entry follows
+the dumps' Celeste trailer). Made up for the tests: Terraria's third entry (DASH only, so it is
+dropped), and Celeste's second (no name, no poster, only a `480` WebM, kept) and third (an
+empty `webm`, dropped).

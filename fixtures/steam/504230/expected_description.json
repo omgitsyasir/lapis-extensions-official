@@ -111,5 +111,36 @@
     "singleplayer": true,
     "storeUrl": "https://store.steampowered.com/app/504230/",
     "website": "http://www.celestegame.com"
-  }
+  },
+  "screenshots": [
+    {
+      "full": {
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/ss_1ad297c2044cdcf450ee83e56350cafb590da755.1920x1080.jpg?t=1714089525"
+      },
+      "thumb": {
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/ss_1ad297c2044cdcf450ee83e56350cafb590da755.600x338.jpg?t=1714089525"
+      }
+    },
+    {
+      "full": {
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/ss_03bfe6bd5ddac7f747c8d2aa1a4f82cfd53c6dcb.1920x1080.jpg?t=1714089525"
+      },
+      "thumb": {
+        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/ss_03bfe6bd5ddac7f747c8d2aa1a4f82cfd53c6dcb.600x338.jpg?t=1714089525"
+      }
+    }
+  ],
+  "trailers": [
+    {
+      "mp4": "http://cdn.akamai.steamstatic.com/steam/apps/256706951/movie_max.mp4?t=1516898311",
+      "name": "Launch",
+      "poster": {
+        "remoteUrl": "https://cdn.akamai.steamstatic.com/steam/apps/256706951/movie.293x165.jpg?t=1516898311"
+      },
+      "webm": "http://cdn.akamai.steamstatic.com/steam/apps/256706951/movie_max.webm?t=1516898311"
+    },
+    {
+      "webm": "https://cdn.akamai.steamstatic.com/steam/apps/2/movie480.webm"
+    }
+  ]
 }

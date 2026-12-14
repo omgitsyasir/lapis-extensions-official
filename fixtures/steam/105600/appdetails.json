@@ -66,6 +66,34 @@
           "path_full": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/ss_ae168a00ab08104ba266dc30232654d4b3c919e5.1920x1080.jpg?t=1792530636"
         }
       ],
+      "movies": [
+        {
+          "id": 257274214,
+          "name": "Terraria: Bigger & Boulder Trailer",
+          "thumbnail": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/257274214/3400c546ddc61c713c2a2da4df7032f0f264a2a4/movie_600x337.jpg?t=1769844434",
+          "dash_av1": "https://video.akamai.steamstatic.com/store_trailers/105600/1114648825/03d62ed8c2a353ea17f36caf492d053746655032/1769541214/dash_av1.mpd?t=1769844434",
+          "dash_h264": "https://video.akamai.steamstatic.com/store_trailers/105600/1114648825/03d62ed8c2a353ea17f36caf492d053746655032/1769541214/dash_h264.mpd?t=1769844434",
+          "hls_h264": "https://video.akamai.steamstatic.com/store_trailers/105600/1114648825/03d62ed8c2a353ea17f36caf492d053746655032/1769541214/hls_264_master.m3u8?t=1769844434",
+          "highlight": true
+        },
+        {
+          "id": 256785003,
+          "name": "Terraria: Journey's End Trailer",
+          "thumbnail": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/256785003/movie.293x165.jpg?t=1589654781",
+          "dash_av1": "https://video.akamai.steamstatic.com/store_trailers/105600/284912/418f39cf00388fbdd8efcdc81e05c19c410dfb6d/1750498447/dash_av1.mpd?t=1589654781",
+          "dash_h264": "https://video.akamai.steamstatic.com/store_trailers/105600/284912/418f39cf00388fbdd8efcdc81e05c19c410dfb6d/1750498447/dash_h264.mpd?t=1589654781",
+          "hls_h264": "https://video.akamai.steamstatic.com/store_trailers/105600/284912/418f39cf00388fbdd8efcdc81e05c19c410dfb6d/1750498447/hls_264_master.m3u8?t=1589654781",
+          "highlight": true
+        },
+        {
+          "id": 1,
+          "name": "DASH only",
+          "thumbnail": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/movie.293x165.jpg",
+          "dash_av1": "https://video.akamai.steamstatic.com/store_trailers/1/1/dash_av1.mpd",
+          "dash_h264": "https://video.akamai.steamstatic.com/store_trailers/1/1/dash_h264.mpd",
+          "highlight": false
+        }
+      ],
       "metacritic": {
         "score": 83
       },
