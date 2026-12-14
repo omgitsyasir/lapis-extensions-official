@@ -69,20 +69,24 @@ pub(crate) enum Mode {
 #[derive(Debug)]
 pub(crate) struct Failure {
     rpc_code: i64,
-    error: Error,
+    /// `None` is a plain JSON-RPC error without a `data` object.
+    error: Option<Error>,
 }
 
 impl From<Error> for Failure {
     fn from(error: Error) -> Self {
         Self {
             rpc_code: FAILED,
-            error,
+            error: Some(error),
         }
     }
 }
 
 fn failure(rpc_code: i64, error: Error) -> Failure {
-    Failure { rpc_code, error }
+    Failure {
+        rpc_code,
+        error: Some(error),
+    }
 }
 
 fn bad(reason: &'static str) -> Failure {
@@ -131,8 +135,11 @@ pub(crate) fn parse(line: &[u8]) -> Result<Request, Failure> {
     }
     let method = message["method"].as_str().unwrap_or_default().to_owned();
     if !["describe", "search", "discover"].contains(&method.as_str()) {
-        let error = Error::BadRequest("the methods are describe, search and discover");
-        return Err(failure(UNKNOWN_METHOD, error));
+        // No `data.code`: the host maps a plain -32601 to its own "unsupported" error.
+        return Err(Failure {
+            rpc_code: UNKNOWN_METHOD,
+            error: None,
+        });
     }
     let params = message["params"].take();
     let wrong = || bad("a param is missing or has the wrong type");
@@ -248,7 +255,14 @@ fn success<T: Serialize>(result: &T) -> Result<Vec<u8>, Error> {
 }
 
 fn error_line(failure: &Failure) -> Vec<u8> {
-    let error = &failure.error;
+    let Some(error) = &failure.error else {
+        let message = json!({
+            "jsonrpc": "2.0",
+            "id": REQUEST_ID,
+            "error": {"code": failure.rpc_code, "message": "method not found"},
+        });
+        return message.to_string().into_bytes();
+    };
     let mut data = json!({"code": error.code(), "retryable": error.retryable()});
     if let Some(action) = error.action() {
         data["action"] = action.into();

@@ -207,5 +207,6 @@ fn wrong_requests_are_refused_before_any_request() {
     let unknown = search_request("a", 1, &dir.0).replace("\"search\"", "\"acquire\"");
     let response = exchange(&transport, &unknown);
     assert_eq!(response["error"]["code"], -32601);
+    assert!(response["error"]["data"]["code"].is_null());
     assert!(transport.urls().is_empty());
 }

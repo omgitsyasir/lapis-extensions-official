@@ -37,11 +37,6 @@ fn wrong_requests_are_refused_without_asking_steam() {
             -32700,
             "steam.bad-request",
         ),
-        (
-            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"acquire\"}\n".to_owned(),
-            -32601,
-            "steam.bad-request",
-        ),
         (request(json!({})), -32602, "steam.bad-request"),
         (
             with("protocolVersion", json!(2)),
@@ -195,4 +190,18 @@ fn a_key_is_in_no_output() {
             assert!(transport.urls().iter().any(|url| url.contains(key)));
         }
     }
+}
+
+#[test]
+fn an_unknown_method_is_a_plain_method_not_found() {
+    let none = FixtureTransport::default();
+    for method in ["acquire", "version"] {
+        let line = format!("{{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"{method}\"}}\n");
+        let response = exchange(&none, &line);
+        assert_eq!(response["error"]["code"], -32601, "{response}");
+        assert!(response["error"].get("data").is_none(), "{response}");
+        assert_eq!(response["error"]["message"], "method not found");
+        assert!(response.get("result").is_none());
+    }
+    assert!(none.urls().is_empty());
 }

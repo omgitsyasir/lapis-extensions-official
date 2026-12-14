@@ -54,7 +54,12 @@ fn assert_one_error(input: &str, code: &str) {
 #[test]
 fn an_unknown_method_gets_one_line() {
     let input = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"acquire\"}\n";
-    assert_one_error(input, "steam.bad-request");
+    let (succeeded, output) = run(input);
+    assert!(succeeded);
+    assert_eq!(output.matches('\n').count(), 1, "{output}");
+    let response: Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(response["error"]["code"], -32601);
+    assert!(response["error"].get("data").is_none(), "{output}");
 }
 
 #[test]
