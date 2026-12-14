@@ -24,7 +24,7 @@ thiserror = "2"
 
 [dev-dependencies]
 # The host's own types, used only to cross-check validation and compute tree roots.
-lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", rev = "f2c77a60944049e27eb6e409dbe9b283ae15e392" }
-lapis-fs = { git = "https://github.com/omgitsyasir/lapis-core", rev = "f2c77a60944049e27eb6e409dbe9b283ae15e392" }
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.5" }
+lapis-fs = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.5" }
 regex = "1"
 tempfile = "3"

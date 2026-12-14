@@ -590,19 +590,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-domain"
-version = "0.1.0-beta.2"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=f2c77a60944049e27eb6e409dbe9b283ae15e392#f2c77a60944049e27eb6e409dbe9b283ae15e392"
-dependencies = [
- "chrono",
- "serde",
- "thiserror",
- "uuid",
-]
-
-[[package]]
-name = "lapis-domain"
-version = "0.1.0-beta.4"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=39384f384ad5905968b13539da5c252da57d95d8#39384f384ad5905968b13539da5c252da57d95d8"
+version = "0.1.0-beta.5"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.5#657bbd12c41e6a5d037678bdaa58d9e96fc9262d"
 dependencies = [
  "chrono",
  "serde",
@@ -612,14 +601,14 @@ dependencies = [
 
 [[package]]
 name = "lapis-extensions"
-version = "0.1.0-beta.4"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=39384f384ad5905968b13539da5c252da57d95d8#39384f384ad5905968b13539da5c252da57d95d8"
+version = "0.1.0-beta.5"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.5#657bbd12c41e6a5d037678bdaa58d9e96fc9262d"
 dependencies = [
  "base64 0.22.1",
  "chrono",
  "ed25519-dalek",
- "lapis-domain 0.1.0-beta.4",
- "lapis-fs 0.1.0-beta.4",
+ "lapis-domain",
+ "lapis-fs",
  "lapis-store",
  "lapis-transfers",
  "process-wrap",
@@ -636,27 +625,15 @@ dependencies = [
 
 [[package]]
 name = "lapis-fs"
-version = "0.1.0-beta.2"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=f2c77a60944049e27eb6e409dbe9b283ae15e392#f2c77a60944049e27eb6e409dbe9b283ae15e392"
+version = "0.1.0-beta.5"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.5#657bbd12c41e6a5d037678bdaa58d9e96fc9262d"
 dependencies = [
  "blake3",
  "chrono",
- "lapis-domain 0.1.0-beta.2",
+ "lapis-domain",
  "serde",
  "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "lapis-fs"
-version = "0.1.0-beta.4"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=39384f384ad5905968b13539da5c252da57d95d8#39384f384ad5905968b13539da5c252da57d95d8"
-dependencies = [
- "blake3",
- "chrono",
- "lapis-domain 0.1.0-beta.4",
- "serde",
- "serde_json",
+ "sha2",
  "thiserror",
 ]
 
@@ -665,7 +642,7 @@ name = "lapis-meta-steam"
 version = "0.3.0"
 dependencies = [
  "chrono",
- "lapis-domain 0.1.0-beta.4",
+ "lapis-domain",
  "lapis-extensions",
  "regex",
  "serde",
@@ -678,8 +655,8 @@ dependencies = [
 name = "lapis-p2p"
 version = "0.1.0"
 dependencies = [
- "lapis-domain 0.1.0-beta.2",
- "lapis-fs 0.1.0-beta.2",
+ "lapis-domain",
+ "lapis-fs",
  "regex",
  "serde",
  "serde_json",
@@ -689,11 +666,11 @@ dependencies = [
 
 [[package]]
 name = "lapis-store"
-version = "0.1.0-beta.4"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=39384f384ad5905968b13539da5c252da57d95d8#39384f384ad5905968b13539da5c252da57d95d8"
+version = "0.1.0-beta.5"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.5#657bbd12c41e6a5d037678bdaa58d9e96fc9262d"
 dependencies = [
  "chrono",
- "lapis-domain 0.1.0-beta.4",
+ "lapis-domain",
  "rusqlite",
  "serde",
  "serde_json",
@@ -703,12 +680,12 @@ dependencies = [
 
 [[package]]
 name = "lapis-transfers"
-version = "0.1.0-beta.4"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=39384f384ad5905968b13539da5c252da57d95d8#39384f384ad5905968b13539da5c252da57d95d8"
+version = "0.1.0-beta.5"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.5#657bbd12c41e6a5d037678bdaa58d9e96fc9262d"
 dependencies = [
  "chrono",
- "lapis-domain 0.1.0-beta.4",
- "lapis-fs 0.1.0-beta.4",
+ "lapis-domain",
+ "lapis-fs",
  "lapis-store",
  "serde",
  "serde_json",

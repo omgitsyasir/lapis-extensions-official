@@ -57,7 +57,7 @@ lapis-p2p:
    run the workflow via `workflow_dispatch` from the tag ref.
 4. The workflow passes `tag-prefix` (`lapis-meta-steam-` or `lapis-p2p-`) to the reusable
    workflow, which marks the release a prerelease only when the version after the prefix and an
-   optional `v` contains a `-`. This requires `lapis-core` v0.1.0-beta.3, which must exist
+   optional `v` contains a `-`. This requires `lapis-core` v0.1.0-beta.5, which must exist
    before the first release tag is pushed.
 
 ### Installing from a launcher

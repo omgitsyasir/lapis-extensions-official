@@ -19,7 +19,7 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [dev-dependencies]
 # The host's own types, so tests read a description as it will. Committed code only.
-# The rev is the D1 media schema commit; it is switched to tag v0.1.0-beta.5 after the core release.
-lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", rev = "39384f384ad5905968b13539da5c252da57d95d8" }
-lapis-extensions = { git = "https://github.com/omgitsyasir/lapis-core", rev = "39384f384ad5905968b13539da5c252da57d95d8" }
+# Pinned to the lapis-core release tag v0.1.0-beta.5.
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.5" }
+lapis-extensions = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.5" }
 regex = "1"
