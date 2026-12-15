@@ -4,8 +4,10 @@
 Rust monorepo for official Lapis extensions.
 - `extensions/lapis-meta-steam/` — Steam metadata & achievement schema provider implementing `lapis-core`'s `MetadataProvider` / `describe` contract (`6j`).
 - `extensions/lapis-p2p/` — Peer-to-peer game transfer extension.
-- `shared/` — Shared Rust helper crates (manifest/protocol types, offline test utilities).
-- `fixtures/` — Offline mock dumps (`mock_dumps/`) for deterministic tests.
+- `shared/` — Reserved for shared Rust helper crates; currently empty (no crate yet).
+- `fixtures/` — Committed offline fixtures (`steam/`, `p2p/`) for deterministic tests; `mock_dumps/` is gitignored local raw dumps that no test reads.
+- `docs/reference/` — Reference docs for every public surface (ROADMAP section 3 template); `just docs-check` checks them (non-blocking until P2).
+- `tools/docs-check/` — Workspace tool behind `just docs-check` (`publish = false`).
 - `packaging/` — Scripts to bundle and Ed25519-sign release archives for `lapis-core` (`6k`).
 
 ## Engineering Guardrails

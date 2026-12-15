@@ -23,3 +23,6 @@ out/
 
 # Local raw Steam dumps (large, mostly artwork), not for version control
 fixtures/mock_dumps/
+
+# Local lapis-core [patch] override (see .cargo/config.toml.example)
+.cargo/config.toml

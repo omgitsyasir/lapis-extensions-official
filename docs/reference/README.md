@@ -1,0 +1,153 @@
+# Reference
+
+Reference for every public surface of this repo: the methods, notifications, error codes,
+manifest fields, settings, environment variables and data folders of each extension, and the
+lapis-p2p daemon calls the `lapis-p2p` sidecar depends on. Building, testing and the pinned
+`lapis-core` are in [development.md](development.md).
+
+Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
+`v0.1.0-beta.5`:
+
+- [lapis-extension-sidecar.md][sidecar]: process model, framing, `acquire`, `describe`,
+  `search`, `discover`, `version`, `cancel`, notifications, and the codes the host produces.
+- [lapis-describe.schema.json][describe-schema]: the result of `describe`.
+- [lapis-extension.schema.json][manifest-schema] and [lapis-extension-signing.md][signing]: the
+  manifest, packing and signing.
+- [lapis-extension-releases.md][releases]: release assets and how a launcher finds them.
+- [lapis-tree-v1.md][tree]: the tree hash an `acquire` result names.
+
+## Doc standard
+
+Every surface has one entry in the template of ROADMAP section 3:
+Name · Since · Params · Result · Errors · Events · Example · Notes.
+
+- An entry is a level-3 heading whose whole text is one backticked token, for example
+  `` ### `describe` ``. The heading is the Name. Prose uses any other heading (another level,
+  or a `###` with more text).
+- The entry's block (until the next level 1 to 3 heading) holds the seven labels in bold:
+  `**Since**`, `**Params**`, `**Result**`, `**Errors**`, `**Events**`, `**Example**`,
+  `**Notes**`.
+- `n/a` marks a field that does not apply; `TODO` one that cannot yet be stated truthfully.
+- Since is the extension version that introduced the surface, from the version bump commits
+  (`git log -S`).
+- Per-extension entries live in `docs/reference/<extension folder>/*.md`; every surface token
+  also appears, backticked, in the index below.
+
+## `just docs-check`
+
+`tools/docs-check` (a workspace binary, not shipped) reads the surface from the code and compares
+it with these docs. It is offline and has no dependency besides `serde_json`.
+
+What it extracts per extension (`tools/docs-check/src/extract.rs`); test code (`*tests.rs`
+files and everything after `#[cfg(test)]`) and comment lines are skipped:
+
+| Category | Source |
+| :--- | :--- |
+| `method` | the `METHODS` const in `src/wire.rs` (a missing or empty `METHODS` is an error) |
+| `notification-in` | `cancel`, when `src/main.rs` has the literal `"cancel"` |
+| `notification-out` | every `notify("X"` in `src/wire.rs` |
+| `rpc-code` | `const NAME: i64 = N;` in `src/wire.rs` and `src/error.rs`, for N from -32768 to -32000 |
+| `error-code` | string literals in `src/error.rs` shaped like `ns.name-part` |
+| `daemon-rpc` | string literals shaped like `v1.name` in `src/**/*.rs` |
+| `env` | `var("X")` and `var_os("X")` in `src/**/*.rs` |
+| `config` | the top-level `properties` of `config.schema.json`, if present |
+| `kind`, `capability`, `permission`, `entry-point` | `kind`, `provides`, `permissions` and `entryPoints` (without `.exe`) of every `lapis-extension.*.json` |
+
+What it reports, one line each, then `docs-check: <n> surfaces, <m> problems`:
+
+- `missing`: a surface without an entry.
+- `stale`: an entry whose token is not a surface of that extension.
+- `duplicate`: a token with two entries in one extension.
+- `incomplete`: an entry that lacks some of the seven labels.
+- `unindexed`: a surface token that does not appear, backticked, in this file.
+- `missing docs/reference/README.md`: this file is absent.
+
+Exit status 0 is clean, 1 means problems, 2 means the code or docs could not be read (for
+example, no `METHODS` const). `cargo run -q -p docs-check -- --list` prints every extracted
+surface (extension, category, token, source file) without checking the docs;
+`--root <path>` checks another checkout.
+
+`just docs-check` is non-blocking until P2: it is not part of `just verify`, and CI runs it in
+the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
+
+## Index
+
+### lapis-meta-steam (20 surfaces)
+
+| Category | Surface | Doc |
+| :--- | :--- | :--- |
+| method | `describe` | [methods.md](lapis-meta-steam/methods.md#describe) |
+| method | `search` | [methods.md](lapis-meta-steam/methods.md#search) |
+| method | `discover` | [methods.md](lapis-meta-steam/methods.md#discover) |
+| notification-in | `cancel` | [methods.md](lapis-meta-steam/methods.md#cancel) |
+| rpc-code | `-32700` | [errors.md](lapis-meta-steam/errors.md#-32700) |
+| rpc-code | `-32601` | [errors.md](lapis-meta-steam/errors.md#-32601) |
+| rpc-code | `-32602` | [errors.md](lapis-meta-steam/errors.md#-32602) |
+| rpc-code | `-32000` | [errors.md](lapis-meta-steam/errors.md#-32000) |
+| error-code | `steam.bad-request` | [errors.md](lapis-meta-steam/errors.md#steambad-request) |
+| error-code | `steam.unsupported-game` | [errors.md](lapis-meta-steam/errors.md#steamunsupported-game) |
+| error-code | `steam.not-found` | [errors.md](lapis-meta-steam/errors.md#steamnot-found) |
+| error-code | `steam.rate-limited` | [errors.md](lapis-meta-steam/errors.md#steamrate-limited) |
+| error-code | `steam.unavailable` | [errors.md](lapis-meta-steam/errors.md#steamunavailable) |
+| error-code | `steam.bad-response` | [errors.md](lapis-meta-steam/errors.md#steambad-response) |
+| error-code | `steam.achievements-unavailable` | [errors.md](lapis-meta-steam/errors.md#steamachievements-unavailable) |
+| config | `webApiKey` | [manifest.md](lapis-meta-steam/manifest.md#webapikey) |
+| kind | `MetadataProvider` | [manifest.md](lapis-meta-steam/manifest.md#metadataprovider) |
+| capability | `metadata:steam` | [manifest.md](lapis-meta-steam/manifest.md#metadatasteam) |
+| permission | `network` | [manifest.md](lapis-meta-steam/manifest.md#network) |
+| entry-point | `bin/lapis-meta-steam` | [manifest.md](lapis-meta-steam/manifest.md#binlapis-meta-steam) |
+
+Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-steam/README.md).
+
+### lapis-p2p (30 surfaces)
+
+| Category | Surface | Doc |
+| :--- | :--- | :--- |
+| method | `acquire` | [methods.md](lapis-p2p/methods.md#acquire) |
+| notification-in | `cancel` | [methods.md](lapis-p2p/methods.md#cancel) |
+| notification-out | `progress` | [methods.md](lapis-p2p/methods.md#progress) |
+| notification-out | `log` | [methods.md](lapis-p2p/methods.md#log) |
+| notification-out | `driverState` | [methods.md](lapis-p2p/methods.md#driverstate) |
+| rpc-code | `-32000` | [errors.md](lapis-p2p/errors.md#-32000) |
+| error-code | `p2p.bad-request` | [errors.md](lapis-p2p/errors.md#p2pbad-request) |
+| error-code | `p2p.no-offer` | [errors.md](lapis-p2p/errors.md#p2pno-offer) |
+| error-code | `p2p.bad-offer` | [errors.md](lapis-p2p/errors.md#p2pbad-offer) |
+| error-code | `p2p.daemon-unavailable` | [errors.md](lapis-p2p/errors.md#p2pdaemon-unavailable) |
+| error-code | `p2p.share-unavailable` | [errors.md](lapis-p2p/errors.md#p2pshare-unavailable) |
+| error-code | `p2p.source-changed` | [errors.md](lapis-p2p/errors.md#p2psource-changed) |
+| error-code | `p2p.cancelled-by-peer` | [errors.md](lapis-p2p/errors.md#p2pcancelled-by-peer) |
+| error-code | `p2p.disk` | [errors.md](lapis-p2p/errors.md#p2pdisk) |
+| error-code | `p2p.transfer-failed` | [errors.md](lapis-p2p/errors.md#p2ptransfer-failed) |
+| error-code | `p2p.cancelled` | [errors.md](lapis-p2p/errors.md#p2pcancelled) |
+| error-code | `p2p.peer-offline` | [errors.md](lapis-p2p/errors.md#p2ppeer-offline) |
+| error-code | `p2p.overlay-present` | [errors.md](lapis-p2p/errors.md#p2poverlay-present) |
+| daemon-rpc | `v1.status` | [daemon.md](lapis-p2p/daemon.md#v1status) |
+| daemon-rpc | `v1.events.subscribe` | [daemon.md](lapis-p2p/daemon.md#v1eventssubscribe) |
+| daemon-rpc | `v1.transfer.list` | [daemon.md](lapis-p2p/daemon.md#v1transferlist) |
+| daemon-rpc | `v1.transfer.pull` | [daemon.md](lapis-p2p/daemon.md#v1transferpull) |
+| daemon-rpc | `v1.transfer.cancel` | [daemon.md](lapis-p2p/daemon.md#v1transfercancel) |
+| daemon-rpc | `v1.event` | [daemon.md](lapis-p2p/daemon.md#v1event) |
+| env | `LAPIS_EXTENSION_DATA_DIR` | [README.md](lapis-p2p/README.md#lapis_extension_data_dir) |
+| kind | `Acquisition` | [manifest.md](lapis-p2p/manifest.md#acquisition) |
+| capability | `acquisition:p2p` | [manifest.md](lapis-p2p/manifest.md#acquisitionp2p) |
+| permission | `network` | [manifest.md](lapis-p2p/manifest.md#network) |
+| entry-point | `bin/lapis-p2p-acquire` | [manifest.md](lapis-p2p/manifest.md#binlapis-p2p-acquire) |
+| entry-point | `bin/lapis-p2p` | [manifest.md](lapis-p2p/manifest.md#binlapis-p2p) |
+
+Overview, data folders and environment: [lapis-p2p/README.md](lapis-p2p/README.md).
+
+## Known gaps
+
+- The lapis-p2p daemon's own API (methods the sidecar does not call, event schema, CLI,
+  config) is documented in the read-only
+  [lapis-p2p repo](https://github.com/omgitsyasir/lapis-p2p/tree/v0.1.0), not here.
+- `shared/` holds no crate yet, so it has no surface.
+- `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
+  written in another style (for example a method name built at run time) would not be seen.
+
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-sidecar.md
+[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-describe.schema.json
+[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension.schema.json
+[signing]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-signing.md
+[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-releases.md
+[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-tree-v1.md

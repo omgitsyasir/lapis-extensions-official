@@ -4,11 +4,16 @@ Official extensions for [Lapis](https://github.com/omgitsyasir/lapis-core).
 
 - `extensions/lapis-meta-steam/`: Steam metadata and achievement schema provider.
 - `extensions/lapis-p2p/`: peer-to-peer game transfer (sidecar plus the pinned `lapis-p2p` daemon).
-- `shared/`: shared Rust helper crates (manifest/protocol types, offline test utilities).
-- `fixtures/`: offline mock dumps for deterministic tests.
+- `shared/`: reserved for shared Rust helper crates; currently empty.
+- `fixtures/`: committed offline fixtures for deterministic tests (`steam/`, `p2p/`);
+  `fixtures/mock_dumps/` is gitignored local raw dumps, not read by any test.
+- `tools/docs-check/`: the `just docs-check` tool (not shipped).
+- `docs/reference/`: reference for every public surface ([index](docs/reference/README.md),
+  [development](docs/reference/development.md)).
 - `packaging/`: staging scripts and the vendored daemon licence and hash pin.
 
 Run `just verify` (format, clippy with `-D warnings`, tests; all offline).
+`just docs-check` compares `docs/reference/` with the code (non-blocking until P2).
 
 ## Packaging and releases
 
@@ -42,7 +47,7 @@ lapis-p2p:
   `654897a5`).
 - The `package-check` workflow packs and verifies both extensions on both platforms on every push
   and pull request with an ephemeral key that is never kept. The repo variable `LAPIS_CORE_REF`
-  selects the `lapis-core` ref used to build `lapis-extpack` (default `dev`).
+  selects the `lapis-core` ref used to build `lapis-extpack` (default `v0.1.0-beta.5`, the same tag the crates pin).
 
 ### Release flow
 

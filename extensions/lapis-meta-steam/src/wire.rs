@@ -25,6 +25,9 @@ const UNKNOWN_METHOD: i64 = -32601;
 const BAD_PARAMS: i64 = -32602;
 const FAILED: i64 = -32000;
 
+/// The methods this sidecar serves; `just docs-check` reads this list.
+const METHODS: &[&str] = &["describe", "search", "discover"];
+
 /// What the host asks for.
 #[derive(Debug)]
 pub(crate) enum Request {
@@ -134,7 +137,7 @@ pub(crate) fn parse(line: &[u8]) -> Result<Request, Failure> {
         return Err(unreadable());
     }
     let method = message["method"].as_str().unwrap_or_default().to_owned();
-    if !["describe", "search", "discover"].contains(&method.as_str()) {
+    if !METHODS.contains(&method.as_str()) {
         // No `data.code`: the host maps a plain -32601 to its own "unsupported" error.
         return Err(Failure {
             rpc_code: UNKNOWN_METHOD,

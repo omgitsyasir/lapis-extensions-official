@@ -1,0 +1,185 @@
+use std::fs;
+
+use super::*;
+
+#[test]
+fn methods_on_one_line() {
+    let wire = "const X: u64 = 1;\nconst METHODS: &[&str] = &[\"describe\", \"search\"];\n";
+    assert_eq!(methods(wire).unwrap(), ["describe", "search"]);
+}
+
+#[test]
+fn methods_across_lines_with_visibility() {
+    let wire = "pub(crate) const METHODS: &[&str] = &[\n    \"a\",\n    // \"commented\",\n    \"b\",\n];\nconst OTHER: &str = \"c\";\n";
+    assert_eq!(methods(wire).unwrap(), ["a", "b"]);
+    let public = "pub const METHODS: &[&str] = &[\"acquire\"];";
+    assert_eq!(methods(public).unwrap(), ["acquire"]);
+}
+
+#[test]
+fn missing_or_empty_methods_is_an_error() {
+    assert!(methods("fn parse() { [\"describe\"].contains(&m) }").is_err());
+    assert!(methods("const METHODS: &[&str] = &[];").is_err());
+    assert!(methods("// const METHODS: &[&str] = &[\"x\"];").is_err());
+}
+
+#[test]
+fn comments_and_test_code_are_ignored() {
+    let source = "let a = \"v1.status\";\n// let b = \"v1.hidden\";\n#[cfg(test)]\nmod tests { \"v1.test\" }\n";
+    assert_eq!(string_literals(&code_of(source)), ["v1.status"]);
+}
+
+#[test]
+fn literals_handle_escapes_raw_strings_and_char_quotes() {
+    let code = "f(\"a\\\"b\", r#\"raw \"x\"\"#, '\"', r#type, \"c\\\\\")";
+    assert_eq!(string_literals(code), ["a\"b", "c\\"]);
+}
+
+#[test]
+fn notify_calls_not_the_definition() {
+    let wire = "fn notify(&mut self, method: &str, params: Value) {}\n\
+                self.notify(\"progress\", params)\nself.notify(\"log\", json!({}))\n";
+    assert_eq!(notifications_out(wire), ["progress", "log"]);
+}
+
+#[test]
+fn rpc_codes_are_the_json_rpc_range() {
+    let source = "pub const RPC_CODE: i64 = -32000;\nconst PARSE_ERROR: i64 = -32700;\n\
+                  const MAX_LIMIT: i64 = 50;\npub(crate) const X: i64 = -32601;\nconst Y: u64 = 1;\n";
+    assert_eq!(rpc_codes(source), ["-32000", "-32700", "-32601"]);
+}
+
+#[test]
+fn error_code_pattern() {
+    for good in ["p2p.cancelled-by-peer", "steam.not-found", "p2p.disk"] {
+        assert!(is_error_code(good), "{good}");
+    }
+    for bad in [
+        "the transfer was cancelled",
+        "{code}: {message}",
+        "x",
+        "a.b c",
+        ".x",
+        "A.b",
+        "p2p.-x",
+    ] {
+        assert!(!is_error_code(bad), "{bad}");
+    }
+}
+
+#[test]
+fn daemon_rpc_pattern() {
+    assert!(is_daemon_rpc("v1.status"));
+    assert!(is_daemon_rpc("v1.events.subscribe"));
+    assert!(!is_daemon_rpc("v1."));
+    assert!(!is_daemon_rpc("v2.status"));
+    assert!(!is_daemon_rpc("v1.Status"));
+    assert!(!is_daemon_rpc("v1.transfer list"));
+}
+
+#[test]
+fn env_var_calls() {
+    let source = "let a = std::env::var(\"ONE\").ok();\nlet b = env::var_os(\"TWO\");\n\
+                  let c = my_var(\"NOT\");\n";
+    assert_eq!(env_vars(source), ["ONE", "TWO"]);
+}
+
+#[test]
+fn manifest_strips_exe() {
+    let json = r#"{"kind":"Acquisition","provides":["acquisition:p2p"],
+        "permissions":["network"],"entryPoints":["bin/a.exe","bin/b.exe"]}"#;
+    let found = manifest(json).unwrap();
+    assert_eq!(
+        found,
+        [
+            ("kind", "Acquisition".to_owned()),
+            ("capability", "acquisition:p2p".to_owned()),
+            ("permission", "network".to_owned()),
+            ("entry-point", "bin/a".to_owned()),
+            ("entry-point", "bin/b".to_owned()),
+        ]
+    );
+    assert!(manifest("{").is_err());
+}
+
+#[test]
+fn config_schema_properties() {
+    let schema = r#"{"type":"object","properties":{"webApiKey":{"type":"string"}}}"#;
+    assert_eq!(config_keys(schema).unwrap(), ["webApiKey"]);
+    assert!(config_keys("{}").unwrap().is_empty());
+}
+
+fn write(path: &Path, text: &str) {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, text).unwrap();
+}
+
+#[test]
+fn a_whole_extension_tree() {
+    let root = std::env::temp_dir().join(format!("docs-check-{}-extract", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let ext = root.join("extensions/fake");
+    write(&ext.join("Cargo.toml"), "[package]\nname = \"fake\"\n");
+    write(
+        &ext.join("src/wire.rs"),
+        "const METHODS: &[&str] = &[\"acquire\"];\nconst CODE: i64 = -32000;\n\
+         fn f() { self.notify(\"progress\", p); }\n",
+    );
+    write(
+        &ext.join("src/main.rs"),
+        "fn main() { if m == \"cancel\" {} let d = std::env::var(\"FAKE_DIR\"); }\n",
+    );
+    write(
+        &ext.join("src/error.rs"),
+        "pub const RPC_CODE: i64 = -32000;\nfn e() { make(\"fake.broken\", \"it broke\") }\n",
+    );
+    write(&ext.join("src/rpc.rs"), "fn c() { call(\"v1.status\") }\n");
+    write(
+        &ext.join("src/rpc_tests.rs"),
+        "fn c() { call(\"v1.test\") }\n",
+    );
+    let manifest = r#"{"kind":"Acquisition","provides":["acquisition:fake"],"permissions":["network"],"entryPoints":["bin/fake"]}"#;
+    write(&ext.join("lapis-extension.linux.json"), manifest);
+    write(
+        &ext.join("lapis-extension.windows.json"),
+        &manifest.replace("bin/fake", "bin/fake.exe"),
+    );
+
+    let found = extension(&root, "fake");
+    fs::remove_dir_all(&root).unwrap();
+    let found: Vec<(&str, String, String)> = found
+        .unwrap()
+        .into_iter()
+        .map(|s| (s.category, s.token, s.source))
+        .collect();
+    let wire = "extensions/fake/src/wire.rs";
+    let linux = "extensions/fake/lapis-extension.linux.json";
+    let expected = [
+        ("method", "acquire", wire),
+        ("notification-in", "cancel", "extensions/fake/src/main.rs"),
+        ("notification-out", "progress", wire),
+        ("rpc-code", "-32000", wire),
+        ("error-code", "fake.broken", "extensions/fake/src/error.rs"),
+        ("env", "FAKE_DIR", "extensions/fake/src/main.rs"),
+        ("daemon-rpc", "v1.status", "extensions/fake/src/rpc.rs"),
+        ("kind", "Acquisition", linux),
+        ("capability", "acquisition:fake", linux),
+        ("permission", "network", linux),
+        ("entry-point", "bin/fake", linux),
+    ];
+    let expected: Vec<(&str, String, String)> = expected
+        .into_iter()
+        .map(|(c, t, s)| (c, t.to_owned(), s.to_owned()))
+        .collect();
+    assert_eq!(found, expected);
+}
+
+#[test]
+fn an_extension_without_wire_rs_is_an_error() {
+    let root = std::env::temp_dir().join(format!("docs-check-{}-nowire", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    write(&root.join("extensions/fake/Cargo.toml"), "");
+    let result = extension(&root, "fake");
+    fs::remove_dir_all(&root).unwrap();
+    assert!(result.unwrap_err().contains("wire.rs"));
+}

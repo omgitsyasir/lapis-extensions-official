@@ -8,6 +8,8 @@ use crate::error::{AcquireError, RPC_CODE};
 use crate::state::DriverState;
 
 const MAX_LOG: usize = 8 * 1024;
+/// The methods this sidecar serves; `just docs-check` reads this list.
+const METHODS: &[&str] = &["acquire"];
 
 /// The fields of an `acquire` request the sidecar uses.
 #[derive(Debug, Clone)]
@@ -24,7 +26,10 @@ pub fn parse_request(line: &[u8]) -> Result<AcquireRequest, AcquireError> {
         .map_err(|e| AcquireError::bad_request(format!("not JSON: {e}")))?;
     if value.get("jsonrpc").and_then(Value::as_str) != Some("2.0")
         || value.get("id").and_then(Value::as_u64) != Some(1)
-        || value.get("method").and_then(Value::as_str) != Some("acquire")
+        || !value
+            .get("method")
+            .and_then(Value::as_str)
+            .is_some_and(|m| METHODS.contains(&m))
     {
         return Err(bad("not an acquire request"));
     }

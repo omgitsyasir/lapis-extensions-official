@@ -6,6 +6,10 @@ verify:
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
 
+# Check docs/reference against the code surface (non-blocking until P2; offline)
+docs-check:
+    cargo run -q --locked -p docs-check
+
 # Stage the release tree of an extension (lapis-meta-steam|lapis-p2p) for a platform (windows|linux) under target/staging
 [windows]
 stage ext platform out="":

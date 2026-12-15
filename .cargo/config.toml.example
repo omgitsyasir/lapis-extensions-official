@@ -1,0 +1,19 @@
+# Local lapis-core override. Copy this file to .cargo/config.toml (gitignored) to build this
+# repo against a lapis-core checkout at ../lapis-core, the sibling of this repo. The paths are
+# relative to this repo's root (the folder that holds .cargo/).
+#
+# CI and `just verify` keep using the pinned tag v0.1.0-beta.5. With the patch active
+# Cargo.lock changes and `--locked` fails, so build and test with plain
+# `cargo test --workspace`, and never commit that Cargo.lock. Delete .cargo/config.toml (and
+# `git checkout Cargo.lock`) to go back to the pin. Cargo does not read *.example files.
+#
+# lapis-store and lapis-transfers are only transitive dependencies, but they must be patched
+# too, so that the graph holds one copy of each lapis-core crate (two copies of lapis-domain
+# would break type identity).
+
+[patch."https://github.com/omgitsyasir/lapis-core"]
+lapis-domain = { path = "../lapis-core/crates/lapis-domain" }
+lapis-extensions = { path = "../lapis-core/crates/lapis-extensions" }
+lapis-fs = { path = "../lapis-core/crates/lapis-fs" }
+lapis-store = { path = "../lapis-core/crates/lapis-store" }
+lapis-transfers = { path = "../lapis-core/crates/lapis-transfers" }
