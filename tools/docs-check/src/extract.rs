@@ -165,7 +165,10 @@ fn rust_files(dir: &Path, into: &mut Vec<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
-/// Every surface of `extensions/<dir_name>` under `root`.
+/// Every surface of `extensions/<dir_name>` under `root`. A folder with neither
+/// `src/wire.rs` nor a `lapis-extension.*.json` is a library crate: it has no method,
+/// notification or wire rpc-code surfaces; everything else is still extracted. A folder
+/// with a manifest but no `src/wire.rs` is an error.
 pub fn extension(root: &Path, dir_name: &str) -> Result<Vec<Surface>, String> {
     let base = root.join("extensions").join(dir_name);
     let rel = |path: &Path| {
@@ -188,11 +191,26 @@ pub fn extension(root: &Path, dir_name: &str) -> Result<Vec<Surface>, String> {
         }
     };
 
+    let manifests: Vec<PathBuf> = sorted_entries(&base)?
+        .into_iter()
+        .filter(|path| {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            name.starts_with("lapis-extension.") && name.ends_with(".json")
+        })
+        .collect();
     let wire_path = base.join("src/wire.rs");
-    let wire = read(&wire_path)?;
     let wire_rel = rel(&wire_path);
-    let names = methods(&wire).map_err(|e| format!("{wire_rel}: {e}"))?;
-    names.into_iter().for_each(|m| add("method", m, &wire_rel));
+    // A library crate (no wire.rs and no manifest) has no wire surfaces.
+    let library = !wire_path.is_file() && manifests.is_empty();
+    let wire = if library {
+        String::new()
+    } else {
+        read(&wire_path)?
+    };
+    if !library {
+        let names = methods(&wire).map_err(|e| format!("{wire_rel}: {e}"))?;
+        names.into_iter().for_each(|m| add("method", m, &wire_rel));
+    }
 
     let main_path = base.join("src/main.rs");
     if main_path.is_file()
@@ -246,14 +264,11 @@ pub fn extension(root: &Path, dir_name: &str) -> Result<Vec<Surface>, String> {
             .for_each(|k| add("config", k, &rel(&schema_path)));
     }
 
-    for path in sorted_entries(&base)? {
-        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if name.starts_with("lapis-extension.") && name.ends_with(".json") {
-            let found = manifest(&read(&path)?).map_err(|e| format!("{}: {e}", rel(&path)))?;
-            found
-                .into_iter()
-                .for_each(|(category, token)| add(category, token, &rel(&path)));
-        }
+    for path in &manifests {
+        let found = manifest(&read(path)?).map_err(|e| format!("{}: {e}", rel(path)))?;
+        found
+            .into_iter()
+            .for_each(|(category, token)| add(category, token, &rel(path)));
     }
     Ok(surfaces)
 }

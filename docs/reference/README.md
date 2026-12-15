@@ -2,7 +2,8 @@
 
 Reference for every public surface of this repo: the methods, notifications, error codes,
 manifest fields, settings, environment variables and data folders of each extension, and the
-lapis-p2p daemon calls the `lapis-p2p` sidecar depends on. Building, testing and the pinned
+lapis-p2p daemon calls the `lapis-p2p` sidecar depends on. `lapis-remote-store` is a library
+crate without a wire layer yet, so its only surfaces are its error codes. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
@@ -43,7 +44,7 @@ files and everything after `#[cfg(test)]`) and comment lines are skipped:
 
 | Category | Source |
 | :--- | :--- |
-| `method` | the `METHODS` const in `src/wire.rs` (a missing or empty `METHODS` is an error) |
+| `method` | the `METHODS` const in `src/wire.rs` (a missing or empty `METHODS` is an error, except in a library crate: no `src/wire.rs` and no `lapis-extension.*.json`, which has no method, notification or wire rpc-code surfaces) |
 | `notification-in` | `cancel`, when `src/main.rs` has the literal `"cancel"` |
 | `notification-out` | every `notify("X"` in `src/wire.rs` |
 | `rpc-code` | `const NAME: i64 = N;` in `src/wire.rs` and `src/error.rs`, for N from -32768 to -32000 |
@@ -63,7 +64,7 @@ What it reports, one line each, then `docs-check: <n> surfaces, <m> problems`:
 - `missing docs/reference/README.md`: this file is absent.
 
 Exit status 0 is clean, 1 means problems, 2 means the code or docs could not be read (for
-example, no `METHODS` const). `cargo run -q -p docs-check -- --list` prints every extracted
+example, no `METHODS` const, or a manifest without `src/wire.rs`). `cargo run -q -p docs-check -- --list` prints every extracted
 surface (extension, category, token, source file) without checking the docs;
 `--root <path>` checks another checkout.
 
@@ -137,11 +138,33 @@ Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-
 
 Overview, data folders and environment: [lapis-p2p/README.md](lapis-p2p/README.md).
 
+### lapis-remote-store (13 surfaces)
+
+| Category | Surface | Doc |
+| :--- | :--- | :--- |
+| error-code | `store.auth-required` | [errors.md](lapis-remote-store/errors.md#storeauth-required) |
+| error-code | `store.locked` | [errors.md](lapis-remote-store/errors.md#storelocked) |
+| error-code | `store.wrong-passphrase` | [errors.md](lapis-remote-store/errors.md#storewrong-passphrase) |
+| error-code | `store.offline` | [errors.md](lapis-remote-store/errors.md#storeoffline) |
+| error-code | `store.not-found` | [errors.md](lapis-remote-store/errors.md#storenot-found) |
+| error-code | `store.integrity` | [errors.md](lapis-remote-store/errors.md#storeintegrity) |
+| error-code | `store.too-large` | [errors.md](lapis-remote-store/errors.md#storetoo-large) |
+| error-code | `store.config` | [errors.md](lapis-remote-store/errors.md#storeconfig) |
+| error-code | `store.format-mismatch` | [errors.md](lapis-remote-store/errors.md#storeformat-mismatch) |
+| error-code | `store.bad-request` | [errors.md](lapis-remote-store/errors.md#storebad-request) |
+| error-code | `store.oauth` | [errors.md](lapis-remote-store/errors.md#storeoauth) |
+| error-code | `store.io` | [errors.md](lapis-remote-store/errors.md#storeio) |
+| error-code | `store.backend` | [errors.md](lapis-remote-store/errors.md#storebackend) |
+
+Overview, layout, crypto, secrets, OAuth setup and the config draft: [lapis-remote-store/README.md](lapis-remote-store/README.md).
+
 ## Known gaps
 
 - The lapis-p2p daemon's own API (methods the sidecar does not call, event schema, CLI,
   config) is documented in the read-only
   [lapis-p2p repo](https://github.com/omgitsyasir/lapis-p2p/tree/v0.1.0), not here.
+- `lapis-remote-store` has no wire layer, manifest or package until P5-ext-01b (after core
+  P4-core-06), so its methods, config and manifest fields are not surfaces yet.
 - `shared/` holds no crate yet, so it has no surface.
 - `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
   written in another style (for example a method name built at run time) would not be seen.

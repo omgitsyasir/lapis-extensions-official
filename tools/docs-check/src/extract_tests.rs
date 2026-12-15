@@ -179,7 +179,36 @@ fn an_extension_without_wire_rs_is_an_error() {
     let root = std::env::temp_dir().join(format!("docs-check-{}-nowire", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     write(&root.join("extensions/fake/Cargo.toml"), "");
+    write(
+        &root.join("extensions/fake/lapis-extension.linux.json"),
+        "{}",
+    );
     let result = extension(&root, "fake");
     fs::remove_dir_all(&root).unwrap();
     assert!(result.unwrap_err().contains("wire.rs"));
+}
+
+#[test]
+fn a_library_crate_without_wire_rs_or_manifest() {
+    let root = std::env::temp_dir().join(format!("docs-check-{}-library", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let ext = root.join("extensions/fake");
+    write(&ext.join("Cargo.toml"), "");
+    write(
+        &ext.join("src/error.rs"),
+        "fn c() -> &'static str { \"lib.broken\" }\n",
+    );
+    let found = extension(&root, "fake");
+    fs::remove_dir_all(&root).unwrap();
+    let found: Vec<(&str, String, String)> = found
+        .unwrap()
+        .into_iter()
+        .map(|s| (s.category, s.token, s.source))
+        .collect();
+    let expected = vec![(
+        "error-code",
+        "lib.broken".to_owned(),
+        "extensions/fake/src/error.rs".to_owned(),
+    )];
+    assert_eq!(found, expected);
 }

@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "extensions/lapis-meta-steam",
     "extensions/lapis-p2p",
+    "extensions/lapis-remote-store",
     "tools/docs-check",
 ]
 

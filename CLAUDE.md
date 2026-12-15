@@ -4,6 +4,7 @@
 Rust monorepo for official Lapis extensions.
 - `extensions/lapis-meta-steam/` — Steam metadata & achievement schema provider implementing `lapis-core`'s `MetadataProvider` / `describe` contract (`6j`).
 - `extensions/lapis-p2p/` — Peer-to-peer game transfer extension.
+- `extensions/lapis-remote-store/` — Cloud remote store (OpenDAL 0.57; S3/Drive/OneDrive/Dropbox/WebDAV) with client-side encryption; library foundation, wire layer and manifest wait for core P4-core-06.
 - `shared/` — Reserved for shared Rust helper crates; currently empty (no crate yet).
 - `fixtures/` — Committed offline fixtures (`steam/`, `p2p/`) for deterministic tests; `mock_dumps/` is gitignored local raw dumps that no test reads.
 - `docs/reference/` — Reference docs for every public surface (ROADMAP section 3 template); `just docs-check` checks them (non-blocking until P2).

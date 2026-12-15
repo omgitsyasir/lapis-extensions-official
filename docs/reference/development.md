@@ -25,6 +25,10 @@ Everything that uses `lapis-core` pins the tag `v0.1.0-beta.5`:
 - `extensions/lapis-meta-steam/Cargo.toml`: dev-dependencies `lapis-domain` and
   `lapis-extensions`.
 - `extensions/lapis-p2p/Cargo.toml`: dev-dependencies `lapis-domain` and `lapis-fs`.
+
+`extensions/lapis-remote-store` has no `lapis-core` dependency. It pins two lines for Rust 1.90:
+OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stage` and
+`just package` do not accept `lapis-remote-store` yet: it is a library without a manifest.
 - `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
   the same name overrides it), used to build `lapis-extpack`.
 - `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.5` and
@@ -69,6 +73,7 @@ These are `#[ignore]` and never run in `just verify`:
 | :--- | :--- | :--- |
 | `lapis-meta-steam` smoke tests against Steam | `cargo test -p lapis-meta-steam -- --ignored` | the internet |
 | the keyed achievements smoke test | same | a key in `STEAM_WEB_API_KEY`, else `F:\Projects\.secrets\steam-webapi-key.txt`; skipped without one |
+| `lapis-remote-store` real OS keychain | `cargo test -p lapis-remote-store --test keychain -- --ignored` | an OS keychain (Linux: a running Secret Service) |
 | `lapis-p2p` two-daemon loopback tests | `cargo test -p lapis-p2p --test loopback -- --ignored` | `LAPIS_P2P_BIN`, the path to a lapis-p2p v0.1.0 daemon binary |
 
 Keys are never hardcoded, logged or committed.

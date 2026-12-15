@@ -4,6 +4,7 @@ Official extensions for [Lapis](https://github.com/omgitsyasir/lapis-core).
 
 - `extensions/lapis-meta-steam/`: Steam metadata and achievement schema provider.
 - `extensions/lapis-p2p/`: peer-to-peer game transfer (sidecar plus the pinned `lapis-p2p` daemon).
+- `extensions/lapis-remote-store/`: cloud remote store for sync (S3, Google Drive, OneDrive, Dropbox, WebDAV via OpenDAL; client-side encryption). Library foundation only: not packaged or released until the core Remote contract is stamped.
 - `shared/`: reserved for shared Rust helper crates; currently empty.
 - `fixtures/`: committed offline fixtures for deterministic tests (`steam/`, `p2p/`);
   `fixtures/mock_dumps/` is gitignored local raw dumps, not read by any test.

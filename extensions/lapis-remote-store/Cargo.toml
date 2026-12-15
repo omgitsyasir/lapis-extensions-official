@@ -1,0 +1,41 @@
+[package]
+name = "lapis-remote-store"
+description = "Cloud remote store for Lapis sync (OpenDAL backends, client-side encryption)"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "lapis_remote_store"
+
+[dependencies]
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+base64 = "0.22"
+blake3 = "1.8"
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+getrandom = "0.2"
+hkdf = "0.12"
+hmac = "0.12"
+# Linux uses the Secret Service (GNOME Keyring / KWallet) over zbus: pure Rust and
+# persistent across reboots. The kernel keyring (keyutils) loses keys on reboot, so users
+# would have to authorize again after every boot. Features are platform-gated in keyring.
+keyring = { version = "3.6", default-features = false, features = ["windows-native", "apple-native", "async-secret-service", "crypto-rust", "async-io"] }
+# 0.57 is the last OpenDAL line that builds on Rust 1.90 (0.59 needs 1.91, 0.60 needs 1.95).
+opendal = { version = "0.57", default-features = false, features = ["reqwest-rustls-tls", "services-s3", "services-gdrive", "services-onedrive", "services-dropbox", "services-webdav", "services-memory", "services-fs"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1.47", default-features = false, features = ["rt", "net", "io-util", "time"] }
+url = "2.5"
+zeroize = "1.8"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1.47", default-features = false, features = ["rt", "net", "io-util", "time", "macros"] }
