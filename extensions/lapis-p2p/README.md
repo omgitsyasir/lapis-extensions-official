@@ -15,10 +15,15 @@ The M3b sidecar `lapis-p2p-acquire` is implemented in this crate (`cargo test -p
 the two-daemon loopback tests are `#[ignore]` and need `LAPIS_P2P_BIN`). Packaging is done (M2c; see
 "Packaging and releases" in the [root README](../../README.md)); the launcher side is L5.
 
+The device-group Remote library (`src/group/`, P5-ext-02a, no wire layer yet) is tested
+offline against a fake daemon mesh: `cargo test -p lapis-p2p --test group_sync` (also
+`group_api`, `group_membership`, `group_outbox`, `group_blobs`).
+
 ## Documents
 
 - [DESIGN.md](DESIGN.md): the full design (package layout, daemon lifecycle, offers,
   acquire flow, trust model, launcher needs, proposed lapis-core changes, acceptance).
+- [group.md](../../docs/reference/lapis-p2p/group.md): the device-group Remote library.
 
 The roadmap's planned path `docs/lapis-p2p-extension.md` was replaced by `DESIGN.md`
 in this folder.

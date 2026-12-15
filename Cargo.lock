@@ -1585,6 +1585,7 @@ dependencies = [
 name = "lapis-p2p"
 version = "0.2.0-beta.1"
 dependencies = [
+ "blake3",
  "lapis-domain",
  "lapis-fs",
  "regex",

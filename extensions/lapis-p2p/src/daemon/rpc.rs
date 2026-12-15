@@ -131,8 +131,16 @@ fn request_worker(mut conn: Conn, requests: Receiver<Request>) {
     }
 }
 
-fn events_worker(mut conn: Conn, inputs: Sender<Input>, subscribed: Sender<Result<(), String>>) {
-    let params = json!({"types": ["transfer.*", "events.dropped"]});
+/// Receives each event, then `None` once the connection is lost; `false` stops the worker.
+pub(crate) type EventSink = Box<dyn FnMut(Option<Event>) -> bool + Send>;
+
+fn events_worker(
+    mut conn: Conn,
+    types: Vec<String>,
+    mut sink: EventSink,
+    subscribed: Sender<Result<(), String>>,
+) {
+    let params = json!({ "types": types });
     let request = json!({"jsonrpc":"2.0","id":1,"method":"v1.events.subscribe","params":params});
     let mut text = request.to_string();
     text.push('\n');
@@ -149,7 +157,7 @@ fn events_worker(mut conn: Conn, inputs: Sender<Input>, subscribed: Sender<Resul
         match read_message(&mut *conn.reader) {
             Ok(Some(message)) => {
                 if let Some(event) = Event::from_message(&message) {
-                    if inputs.send(Input::Event(event)).is_err() {
+                    if !sink(Some(event)) {
                         return;
                     }
                 } else if !answered && message.get("id").and_then(Value::as_u64) == Some(1) {
@@ -166,10 +174,32 @@ fn events_worker(mut conn: Conn, inputs: Sender<Input>, subscribed: Sender<Resul
                 if !answered {
                     let _ = subscribed.send(Err("events connection closed".to_owned()));
                 }
-                let _ = inputs.send(Input::DaemonLost);
+                sink(None);
                 return;
             }
         }
+    }
+}
+
+/// Starts the events worker on `conn`; the receiver gets the subscribe outcome.
+pub(crate) fn spawn_events(
+    conn: Conn,
+    types: Vec<String>,
+    sink: EventSink,
+) -> Receiver<Result<(), String>> {
+    let (subscribed, subscribed_rx) = channel();
+    thread::spawn(move || events_worker(conn, types, sink, subscribed));
+    subscribed_rx
+}
+
+/// Starts the request worker on `conn`.
+pub(crate) fn spawn_requests(conn: Conn, timeout: Duration) -> DaemonClient {
+    let (requests, request_rx) = channel();
+    thread::spawn(move || request_worker(conn, request_rx));
+    DaemonClient {
+        requests,
+        next_id: AtomicU64::new(1),
+        timeout,
     }
 }
 
@@ -188,10 +218,15 @@ pub fn connect(
     let request_conn = open()?;
     let events_conn = open()?;
 
-    let (requests, request_rx) = channel();
-    thread::spawn(move || request_worker(request_conn, request_rx));
-    let (subscribed, subscribed_rx) = channel();
-    thread::spawn(move || events_worker(events_conn, inputs, subscribed));
+    let types = vec!["transfer.*".to_owned(), "events.dropped".to_owned()];
+    let sink: EventSink = Box::new(move |event| match event {
+        Some(event) => inputs.send(Input::Event(event)).is_ok(),
+        None => {
+            let _ = inputs.send(Input::DaemonLost);
+            false
+        }
+    });
+    let subscribed_rx = spawn_events(events_conn, types, sink);
 
     match subscribed_rx.recv_timeout(timing.rpc_timeout) {
         Ok(Ok(())) => {}
@@ -202,11 +237,7 @@ pub fn connect(
         }
         Err(_) => return Err(AcquireError::daemon_unavailable("subscribe timed out")),
     }
-    let client = DaemonClient {
-        requests,
-        next_id: AtomicU64::new(1),
-        timeout: timing.rpc_timeout,
-    };
+    let client = spawn_requests(request_conn, timing.rpc_timeout);
     let status = client
         .call("v1.status", json!({}))
         .map_err(|e| AcquireError::daemon_unavailable(e.to_string()))?;

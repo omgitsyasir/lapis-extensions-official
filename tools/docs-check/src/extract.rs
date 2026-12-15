@@ -246,7 +246,12 @@ pub fn extension(root: &Path, dir_name: &str) -> Result<Vec<Surface>, String> {
     for path in &files {
         let code = code_of(&read(path)?);
         let source = rel(path);
+        // A nested `error.rs` (for example `src/group/error.rs`) also holds error codes.
+        let nested_error = path.file_name().is_some_and(|n| n == "error.rs") && *path != error_path;
         for text in string_literals(&code) {
+            if nested_error && is_error_code(&text) {
+                add("error-code", text.clone(), &source);
+            }
             if is_daemon_rpc(&text) {
                 add("daemon-rpc", text, &source);
             }

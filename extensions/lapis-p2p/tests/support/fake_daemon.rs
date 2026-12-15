@@ -11,19 +11,17 @@
 //! - `event`: `{type, data}` pushed to subscribers (`{id}` and `{peer}` are filled in);
 //! - `expectCancel`: block until `v1.transfer.cancel` arrives.
 
-use std::io::{BufRead, BufReader, Write};
-use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use lapis_p2p::daemon::{Conn, Connector};
 use serde_json::{json, Value};
 
+use super::wire::{self, send, Handler, Writer};
 use super::{fixtures, FakeClock};
 
-type Writer = Arc<Mutex<Box<dyn Write + Send>>>;
+pub use super::wire::TestConnector;
 
 /// Real time slept per fake hop.
 const HOP_SLEEP: Duration = Duration::from_millis(20);
@@ -66,12 +64,6 @@ fn status(s: &Shared) -> Value {
     json!({"id": TRANSFER_ID, "direction": "in", "peer": s.peer, "name": "small-game",
         "state": s.list_state, "files": 3, "bytesTotal": s.total, "bytesDone": s.done,
         "directory": s.directory, "share": s.share, "error": s.error})
-}
-
-fn send(writer: &Writer, value: &Value) {
-    let mut w = writer.lock().unwrap_or_else(|e| e.into_inner());
-    let _ = writeln!(w, "{value}");
-    let _ = w.flush();
 }
 
 fn copy_dir(from: &Path, to: &Path) {
@@ -211,70 +203,18 @@ fn handle(state: &State, clock: &Arc<FakeClock>, writer: &Writer, request: &Valu
     }
 }
 
-fn serve_conn(
-    state: State,
-    clock: Arc<FakeClock>,
-    mut reader: Box<dyn BufRead + Send>,
-    writer: Writer,
-) {
-    let mut line = String::new();
-    loop {
-        line.clear();
-        match reader.read_line(&mut line) {
-            Ok(0) | Err(_) => return,
-            Ok(_) => {}
-        }
-        if let Ok(request) = serde_json::from_str::<Value>(&line) {
-            handle(&state, &clock, &writer, &request);
-        }
-    }
-}
-
-/// Connects to the fake daemon whatever address it is given.
-pub struct TestConnector {
-    pub port: u16,
-}
-
-impl Connector for TestConnector {
-    fn connect(&self, _address: &str) -> std::io::Result<Conn> {
-        let stream = TcpStream::connect(("127.0.0.1", self.port))?;
-        let writer = stream.try_clone()?;
-        Ok(Conn {
-            reader: Box::new(BufReader::new(stream)),
-            writer: Box::new(writer),
-        })
-    }
+fn handler(state: &State, clock: &Arc<FakeClock>) -> Handler {
+    let (state, clock) = (state.clone(), clock.clone());
+    Arc::new(move |request: &Value, writer: &Writer| handle(&state, &clock, writer, request))
 }
 
 /// Starts a loopback server; returns its port.
 pub fn serve_tcp(state: &State, clock: &Arc<FakeClock>) -> u16 {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    let (state, clock) = (state.clone(), clock.clone());
-    thread::spawn(move || {
-        for stream in listener.incoming().flatten() {
-            let writer: Writer = Arc::new(Mutex::new(Box::new(stream.try_clone().unwrap())));
-            let (state, clock) = (state.clone(), clock.clone());
-            thread::spawn(move || {
-                serve_conn(state, clock, Box::new(BufReader::new(stream)), writer)
-            });
-        }
-    });
-    port
+    wire::serve_tcp(handler(state, clock))
 }
 
 /// Starts a Unix-socket server at `path`.
 #[cfg(unix)]
 pub fn serve_unix(state: &State, clock: &Arc<FakeClock>, path: &Path) {
-    let listener = std::os::unix::net::UnixListener::bind(path).unwrap();
-    let (state, clock) = (state.clone(), clock.clone());
-    thread::spawn(move || {
-        for stream in listener.incoming().flatten() {
-            let writer: Writer = Arc::new(Mutex::new(Box::new(stream.try_clone().unwrap())));
-            let (state, clock) = (state.clone(), clock.clone());
-            thread::spawn(move || {
-                serve_conn(state, clock, Box::new(BufReader::new(stream)), writer)
-            });
-        }
-    });
+    wire::serve_unix(handler(state, clock), path);
 }

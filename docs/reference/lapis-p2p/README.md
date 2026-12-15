@@ -5,6 +5,9 @@ Peer-to-peer acquisition extension, version 0.2.0-beta.1. Kind `Acquisition`, ca
 crate [README](../../../extensions/lapis-p2p/README.md); this folder lists every public surface
 in the [doc template](../README.md#doc-standard).
 
+The crate also holds the device-group Remote library (`src/group/`, P5-ext-02a): a sync
+library with no wire layer or entry point yet ([group.md](group.md)).
+
 The package ships two programs:
 
 - `bin/lapis-p2p-acquire` (`.exe` on Windows), built from this crate (`src/main.rs`): the
@@ -30,8 +33,9 @@ The package ships two programs:
 | :--- | :--- |
 | [methods.md](methods.md) | `acquire`, the `cancel` notification in, the `progress`, `log` and `driverState` notifications out |
 | [errors.md](errors.md) | `-32000` and every `p2p.*` `data.code` |
-| [daemon.md](daemon.md) | the daemon control RPCs the sidecar calls and the `v1.event` notification it reads |
+| [daemon.md](daemon.md) | the daemon control RPCs the sidecar and the device-group library call, and the `v1.event` notification they read |
 | [manifest.md](manifest.md) | manifest `kind`, capability, permission and both entry points |
+| [group.md](group.md) | the device-group library: design, layout, limits and every `group.*` error code |
 
 ## Data folders
 
@@ -47,6 +51,8 @@ The package ships two programs:
   that folder's children up into `<stagingDir>` (replacing what an interrupted finalize left),
   drops a root-level `.lancommander` or `lapis_tree.json`, and removes `.lapis-p2p`. A root
   `.lapis-vanilla` (any case) fails with [`p2p.overlay-present`](errors.md#p2poverlay-present).
+- `<dataDir>/group/` (`src/group/layout.rs`): the device-group library's share `lapis-sync`,
+  outbox, per-member cursors and inboxes; see [group.md](group.md#data-folder-and-share-layout).
 - `driverState` (kept by the host, not a file of the sidecar; `src/state.rs`): a JSON string of
   at most 64 KiB, `{"v":1,"peer","share","treeHash","content":{"actions","version"},
   "transferId","phase"}`, where `phase` is `pull`, `finalize` or `done`. The host seeds it with

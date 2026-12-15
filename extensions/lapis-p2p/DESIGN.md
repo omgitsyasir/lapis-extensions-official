@@ -4,6 +4,8 @@ Status: the M3b sidecar `lapis-p2p-acquire` is implemented in this crate (packag
 the launcher supervisor and P2P UI are L5. Marker words used below: **defined here** means a
 format or name this document invents; **proposed lapis-core change** means something
 lapis-core does not have today. Everything else exists in the sources listed at the end.
+The device-group Remote library (P5-ext-02a) lives in `src/group/` and is described in
+[docs/reference/lapis-p2p/group.md](../../docs/reference/lapis-p2p/group.md).
 
 ## 1. Overview and decision
 
@@ -293,6 +295,10 @@ On `transfer.offered` from peer P the host applies these rules:
   `^lapis-offer-(t-[0-9a-f]{40}|x-[a-z0-9-]{1,61})\.json$`, or `files != 1`, or
   `bytes > 65536`: call `v1.transfer.reject {id}` automatically. Rejecting is always safe;
   nothing else is ever accepted automatically.
+- Transfers from group members (role `full`) named `lapis-sync-<deviceId>-<seq>.json` are
+  device-group push hints. They are auto-accepted into `transfer.directory` because members
+  are `full`; the host must not reject or delete them (the group library reads and deletes
+  them; see [group.md](../../docs/reference/lapis-p2p/group.md)).
 - Matching offers appear in the UI as "P offers a game/extension" with Accept and Decline.
   Decline calls `v1.transfer.reject`.
 - Accept calls `v1.transfer.approve {id, directory: <home>/lapis/inbox/<id>}`; only the
@@ -513,7 +519,8 @@ within 5 s and pauses p2p jobs.
 
 ## 12. Out of scope for v0.1.0
 
-Save sync over P2P (`sv-` shares in prior art); co-op service tunnels, broadcast bridge,
+Save sync over P2P (now the device-group Remote, P5-ext-02; see
+[group.md](../../docs/reference/lapis-p2p/group.md)); co-op service tunnels, broadcast bridge,
 mesh, proxy, exit node; internet short codes (rendezvous); default relays or discovery
 servers; linux arm64 (the `lapis-p2p_v0.1.0_linux_arm64` asset exists but is not packaged)
 and macOS packages; sending a game to a friend on another OS; update offers between friends;

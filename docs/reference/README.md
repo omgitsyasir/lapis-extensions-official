@@ -2,8 +2,9 @@
 
 Reference for every public surface of this repo: the methods, notifications, error codes,
 manifest fields, settings, environment variables and data folders of each extension, and the
-lapis-p2p daemon calls the `lapis-p2p` sidecar depends on. `lapis-remote-store` is a library
-crate without a wire layer yet, so its only surfaces are its error codes. Building, testing and the pinned
+lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend on.
+`lapis-remote-store` is a library crate without a wire layer yet, so its only surfaces are its
+error codes. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
@@ -49,7 +50,7 @@ files and everything after `#[cfg(test)]`) and comment lines are skipped:
 | `notification-in` | `cancel`, when `src/main.rs` has the literal `"cancel"` |
 | `notification-out` | every `notify("X"` in `src/wire.rs` |
 | `rpc-code` | `const NAME: i64 = N;` in `src/wire.rs` and `src/error.rs`, for N from -32768 to -32000 |
-| `error-code` | string literals in `src/error.rs` shaped like `ns.name-part` |
+| `error-code` | string literals shaped like `ns.name-part` in `src/error.rs` and any nested `src/**/error.rs` |
 | `daemon-rpc` | string literals shaped like `v1.name` in `src/**/*.rs` |
 | `env` | `var("X")` and `var_os("X")` in `src/**/*.rs` |
 | `config` | the top-level `properties` of `config.schema.json`, if present |
@@ -102,7 +103,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 
 Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-steam/README.md).
 
-### lapis-p2p (30 surfaces)
+### lapis-p2p (53 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
@@ -130,6 +131,29 @@ Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-
 | daemon-rpc | `v1.transfer.pull` | [daemon.md](lapis-p2p/daemon.md#v1transferpull) |
 | daemon-rpc | `v1.transfer.cancel` | [daemon.md](lapis-p2p/daemon.md#v1transfercancel) |
 | daemon-rpc | `v1.event` | [daemon.md](lapis-p2p/daemon.md#v1event) |
+| daemon-rpc | `v1.peers.list` | [daemon.md](lapis-p2p/daemon.md#v1peerslist) |
+| daemon-rpc | `v1.peers.remove` | [daemon.md](lapis-p2p/daemon.md#v1peersremove) |
+| daemon-rpc | `v1.peer.role` | [daemon.md](lapis-p2p/daemon.md#v1peerrole) |
+| daemon-rpc | `v1.peer.set` | [daemon.md](lapis-p2p/daemon.md#v1peerset) |
+| daemon-rpc | `v1.config.get` | [daemon.md](lapis-p2p/daemon.md#v1configget) |
+| daemon-rpc | `v1.config.set` | [daemon.md](lapis-p2p/daemon.md#v1configset) |
+| daemon-rpc | `v1.config.unset` | [daemon.md](lapis-p2p/daemon.md#v1configunset) |
+| daemon-rpc | `v1.pair.start` | [daemon.md](lapis-p2p/daemon.md#v1pairstart) |
+| daemon-rpc | `v1.pair.accept` | [daemon.md](lapis-p2p/daemon.md#v1pairaccept) |
+| daemon-rpc | `v1.pair.cancel` | [daemon.md](lapis-p2p/daemon.md#v1paircancel) |
+| daemon-rpc | `v1.transfer.send` | [daemon.md](lapis-p2p/daemon.md#v1transfersend) |
+| error-code | `group.bad-request` | [group.md](lapis-p2p/group.md#groupbad-request) |
+| error-code | `group.daemon-unavailable` | [group.md](lapis-p2p/group.md#groupdaemon-unavailable) |
+| error-code | `group.daemon-error` | [group.md](lapis-p2p/group.md#groupdaemon-error) |
+| error-code | `group.not-member` | [group.md](lapis-p2p/group.md#groupnot-member) |
+| error-code | `group.peer-offline` | [group.md](lapis-p2p/group.md#grouppeer-offline) |
+| error-code | `group.pending` | [group.md](lapis-p2p/group.md#grouppending) |
+| error-code | `group.not-found` | [group.md](lapis-p2p/group.md#groupnot-found) |
+| error-code | `group.integrity` | [group.md](lapis-p2p/group.md#groupintegrity) |
+| error-code | `group.too-large` | [group.md](lapis-p2p/group.md#grouptoo-large) |
+| error-code | `group.config` | [group.md](lapis-p2p/group.md#groupconfig) |
+| error-code | `group.pair-failed` | [group.md](lapis-p2p/group.md#grouppair-failed) |
+| error-code | `group.io` | [group.md](lapis-p2p/group.md#groupio) |
 | env | `LAPIS_EXTENSION_DATA_DIR` | [README.md](lapis-p2p/README.md#lapis_extension_data_dir) |
 | kind | `Acquisition` | [manifest.md](lapis-p2p/manifest.md#acquisition) |
 | capability | `acquisition:p2p` | [manifest.md](lapis-p2p/manifest.md#acquisitionp2p) |
@@ -138,6 +162,7 @@ Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-
 | entry-point | `bin/lapis-p2p` | [manifest.md](lapis-p2p/manifest.md#binlapis-p2p) |
 
 Overview, data folders and environment: [lapis-p2p/README.md](lapis-p2p/README.md).
+Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 
 ### lapis-remote-store (13 surfaces)
 
@@ -166,6 +191,9 @@ Overview, layout, crypto, secrets, OAuth setup and the config draft: [lapis-remo
   [lapis-p2p repo](https://github.com/omgitsyasir/lapis-p2p/tree/v0.1.0), not here.
 - `lapis-remote-store` has no wire layer, manifest or package until P5-ext-01b (after core
   P4-core-06), so its methods, config and manifest fields are not surfaces yet.
+- The `lapis-p2p` device-group Remote (`src/group/`) is a library without a wire layer,
+  entry point or manifest `provides` until P5-ext-02b; only its `group.*` codes and daemon
+  calls are surfaces.
 - `shared/` holds no crate yet, so it has no surface.
 - `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
   written in another style (for example a method name built at run time) would not be seen.

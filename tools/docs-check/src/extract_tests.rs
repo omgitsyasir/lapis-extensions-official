@@ -212,3 +212,32 @@ fn a_library_crate_without_wire_rs_or_manifest() {
     )];
     assert_eq!(found, expected);
 }
+
+#[test]
+fn a_nested_error_rs_contributes_error_codes() {
+    let root = std::env::temp_dir().join(format!("docs-check-{}-nested", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let ext = root.join("extensions/fake");
+    write(&ext.join("Cargo.toml"), "");
+    write(
+        &ext.join("src/group/error.rs"),
+        "fn c() -> &'static str { \"grp.bad\" }\nfn m() -> &'static str { \"not a code\" }\n",
+    );
+    write(
+        &ext.join("src/group/other.rs"),
+        "fn c() { \"grp.ignored\" }\n",
+    );
+    let found = extension(&root, "fake");
+    fs::remove_dir_all(&root).unwrap();
+    let found: Vec<(&str, String, String)> = found
+        .unwrap()
+        .into_iter()
+        .map(|s| (s.category, s.token, s.source))
+        .collect();
+    let expected = vec![(
+        "error-code",
+        "grp.bad".to_owned(),
+        "extensions/fake/src/group/error.rs".to_owned(),
+    )];
+    assert_eq!(found, expected);
+}

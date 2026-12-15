@@ -3,7 +3,10 @@
 #![allow(dead_code)]
 
 pub mod fake_daemon;
+pub mod fake_mesh;
+pub mod group_world;
 pub mod harness;
+pub mod wire;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
