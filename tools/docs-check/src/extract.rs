@@ -1,4 +1,5 @@
-//! The public surface of one extension, read from its code, manifests and config schema.
+//! The public surface of one extension, read from its code and manifests: `config` keys come
+//! from a manifest's `configSchema`, or from `config.schema.json` if an extension has one.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -109,14 +110,19 @@ pub fn env_vars(source: &str) -> Vec<String> {
 /// The keys of the top-level `properties` of a config schema.
 pub fn config_keys(schema: &str) -> Result<Vec<String>, String> {
     let value: Value = serde_json::from_str(schema).map_err(|e| e.to_string())?;
-    Ok(value
+    Ok(property_keys(&value))
+}
+
+fn property_keys(schema: &Value) -> Vec<String> {
+    schema
         .get("properties")
         .and_then(Value::as_object)
         .map(|p| p.keys().cloned().collect())
-        .unwrap_or_default())
+        .unwrap_or_default()
 }
 
-/// `(category, token)` pairs of one `lapis-extension.*.json` template.
+/// `(category, token)` pairs of one `lapis-extension.*.json` template, `config` keys from
+/// the top-level `properties` of its `configSchema` included.
 pub fn manifest(json: &str) -> Result<Vec<(&'static str, String)>, String> {
     let value: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let mut found = Vec::new();
@@ -134,6 +140,9 @@ pub fn manifest(json: &str) -> Result<Vec<(&'static str, String)>, String> {
             let token = item.strip_suffix(".exe").unwrap_or(item);
             found.push((category, token.to_owned()));
         }
+    }
+    if let Some(schema) = value.get("configSchema") {
+        found.extend(property_keys(schema).into_iter().map(|k| ("config", k)));
     }
     Ok(found)
 }

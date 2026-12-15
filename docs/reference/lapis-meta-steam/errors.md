@@ -212,16 +212,17 @@ sidecar's own answer could not be written or is over 8 MiB. All methods.
 **Result** n/a
 
 **Errors** Retryable: no. Sent with [`-32000`](#-32000). `action` depends on the key:
-no key configured: "Add a Steam Web API key as \"webApiKey\" in config.json in this extension's
-data folder."; key refused by Steam: "Check the \"webApiKey\" in config.json in this extension's
-data folder."; a key Steam did not refuse: no `action`.
+no key configured: "Add a Steam Web API key (webApiKey) in this extension's settings."; key
+refused by Steam: "Check the Steam Web API key (webApiKey) in this extension's settings."; a key
+Steam did not refuse: no `action`. (Before 0.5.0-beta.2 both texts pointed at `config.json` in
+the data folder.)
 
 **Events** n/a
 
-**Example** `"error":{"code":-32000,"message":"Steam's achievements for this game could not be read","data":{"code":"steam.achievements-unavailable","retryable":false,"action":"Add a Steam Web API key as \"webApiKey\" in config.json in this extension's data folder."}}`
+**Example** `"error":{"code":-32000,"message":"Steam's achievements for this game could not be read","data":{"code":"steam.achievements-unavailable","retryable":false,"action":"Add a Steam Web API key (webApiKey) in this extension's settings."}}`
 
 **Notes** `describe` only: the store page says the game has achievements, and neither the keyed
 nor the keyless endpoint gave them (`src/achievement_source.rs`). A passing failure of either
 endpoint is reported as `steam.rate-limited` or `steam.unavailable` instead.
 
-[host-codes]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-sidecar.md#codes-the-host-produces
+[host-codes]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md#codes-the-host-produces

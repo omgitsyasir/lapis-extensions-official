@@ -8,7 +8,7 @@ error codes. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
-`v0.1.0-beta.6`:
+`v0.1.0-beta.7`:
 
 - [lapis-extension-sidecar.md][sidecar]: process model, framing, `acquire`, `describe`,
   `search`, `discover`, `version`, `cancel`, notifications, and the codes the host produces.
@@ -53,7 +53,7 @@ files and everything after `#[cfg(test)]`) and comment lines are skipped:
 | `error-code` | string literals shaped like `ns.name-part` in `src/error.rs` and any nested `src/**/error.rs` |
 | `daemon-rpc` | string literals shaped like `v1.name` in `src/**/*.rs` |
 | `env` | `var("X")` and `var_os("X")` in `src/**/*.rs` |
-| `config` | the top-level `properties` of `config.schema.json`, if present |
+| `config` | the top-level `properties` of a manifest template's `configSchema`, or of `config.schema.json` if present |
 | `kind`, `capability`, `permission`, `entry-point` | `kind`, `provides`, `permissions` and `entryPoints` (without `.exe`) of every `lapis-extension.*.json` |
 
 What it reports, one line each, then `docs-check: <n> surfaces, <m> problems`:
@@ -75,7 +75,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 
 ## Index
 
-### lapis-meta-steam (21 surfaces)
+### lapis-meta-steam (23 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
@@ -94,6 +94,8 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 | error-code | `steam.unavailable` | [errors.md](lapis-meta-steam/errors.md#steamunavailable) |
 | error-code | `steam.bad-response` | [errors.md](lapis-meta-steam/errors.md#steambad-response) |
 | error-code | `steam.achievements-unavailable` | [errors.md](lapis-meta-steam/errors.md#steamachievements-unavailable) |
+| env | `LAPIS_EXTENSION_SECRETS` | [README.md](lapis-meta-steam/README.md#lapis_extension_secrets) |
+| env | `LAPIS_EXTENSION_CONFIG` | [README.md](lapis-meta-steam/README.md#lapis_extension_config) |
 | config | `webApiKey` | [manifest.md](lapis-meta-steam/manifest.md#webapikey) |
 | config | `saveHints` | [manifest.md](lapis-meta-steam/manifest.md#savehints) |
 | kind | `MetadataProvider` | [manifest.md](lapis-meta-steam/manifest.md#metadataprovider) |
@@ -198,9 +200,9 @@ Overview, layout, crypto, secrets, OAuth setup and the config draft: [lapis-remo
 - `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
   written in another style (for example a method name built at run time) would not be seen.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-sidecar.md
-[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-describe.schema.json
-[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-package.md
-[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-releases.md
-[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-tree-v1.md
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md
+[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-describe.schema.json
+[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-package.md
+[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-releases.md
+[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-tree-v1.md

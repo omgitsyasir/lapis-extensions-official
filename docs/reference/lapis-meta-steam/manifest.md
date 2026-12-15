@@ -8,19 +8,43 @@ identical except for `platforms` and the `.exe` of the entry point:
 | :--- | :--- |
 | `schemaVersion` | `2` |
 | `id` | `lapis-meta-steam` |
-| `version` | `0.5.0-beta.1`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
+| `version` | `0.5.0-beta.2`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
 | `kind` | [`MetadataProvider`](#metadataprovider) |
 | `displayName` | `Steam metadata` |
 | `provides` | [`metadata:steam`](#metadatasteam) |
 | `permissions` | [`network`](#network) |
 | `platforms` | `windows` or `linux` |
 | `entryPoints` | [`bin/lapis-meta-steam`](#binlapis-meta-steam) |
+| `configSchema` | the two settings, [`webApiKey`](#webapikey) and [`saveHints`](#savehints) (since 0.5.0-beta.2; see [below](#the-configschema-member)) |
 
 `files` is not in the templates: `lapis-extpack` adds it (every file's size and BLAKE3 hash)
 when it packs; schema v2 has no `publisherKey` or `signature` (see
-[lapis-extension.schema.json][schema] and [lapis-extension-package.md][package]). The manifest has no member for settings; the two
-settings, [`webApiKey`](#webapikey) and [`saveHints`](#savehints), are described by
-[config.schema.json](../../../extensions/lapis-meta-steam/config.schema.json).
+[lapis-extension.schema.json][schema] and [lapis-extension-package.md][package]).
+
+### The `configSchema` member
+
+Since 0.5.0-beta.2 both templates carry the same `configSchema` (lapis-core v0.1.0-beta.7
+accepts it and checks it on install; `tests/manifest.rs` checks it with core's own
+`check_config_schema`):
+
+```json
+"configSchema": {
+  "type": "object",
+  "properties": {
+    "webApiKey": { "type": "string", "format": "secret", "pattern": "^([0-9A-Fa-f]{32})?$",
+                   "title": "Steam Web API key", "description": "Optional. ..." },
+    "saveHints": { "type": "boolean", "title": "Save location hints",
+                   "description": "... On by default." }
+  }
+}
+```
+
+Nothing is `required` and no property has a `default`: `saveHints` defaults to `true` in the
+program, applied last, so a legacy `config.json` that turned it off keeps working (the engine
+fills only declared defaults into its file). A host renders the schema as a form and stores the
+value with `set_extension_config`; how each setting then reaches the program is in
+[README, Config](README.md#config). It replaces the separate JSON schema file of earlier
+versions.
 
 ### `MetadataProvider`
 
@@ -97,50 +121,60 @@ Permissions tell the player what to expect; they are not a sandbox.
 
 ### `webApiKey`
 
-**Since** 0.1.0
+**Since** 0.1.0 (host config and `LAPIS_EXTENSION_SECRETS` since 0.5.0-beta.2)
 
-**Params** A string of 32 hex digits (schema pattern `^([0-9A-Fa-f]{32})?$`, `writeOnly`,
-`format: password`). An empty string, whitespace only or `null` means no key.
+**Params** A string of 32 hex digits; in `configSchema` a `format: "secret"` string with pattern
+`^([0-9A-Fa-f]{32})?$`. Leading and trailing whitespace is trimmed. An empty string, whitespace
+only, `null` or absent means no key from that source.
 
 **Result** n/a
 
-**Errors** An unusable value is ignored with a warning on stderr (the value is never printed);
-`describe` then runs keyless. Without a usable key, a game whose achievements cannot be read
-fails with [`steam.achievements-unavailable`](errors.md#steamachievements-unavailable) and the
-action "Add a Steam Web API key ...".
+**Errors** A value that is not 32 hex digits (or not a string) is ignored with a warning on
+stderr that names the source but never the value, and the next source is asked. Without a
+usable key `describe` runs keyless; a game whose achievements cannot be read then fails with
+[`steam.achievements-unavailable`](errors.md#steamachievements-unavailable) and the action
+"Add a Steam Web API key (webApiKey) in this extension's settings.".
 
 **Events** n/a
 
-**Example** `<dataDir>/config.json`: `{ "webApiKey": "<32 hex digits>" }`
+**Example** Host config, which core keeps in the OS keychain:
+`set_extension_config("lapis-meta-steam", {"webApiKey": "<32 hex digits>"})`; the sidecar then
+gets `LAPIS_EXTENSION_SECRETS={"/webApiKey":"<32 hex digits>"}`. Legacy:
+`<dataDir>/config.json` holding `{ "webApiKey": "<32 hex digits>" }`.
 
-**Notes** A property of [config.schema.json](../../../extensions/lapis-meta-steam/config.schema.json),
-beside [`saveHints`](#savehints). Read only by `describe`, from `config.json` in the extension's data folder
-(`<lapis data root>/extension-data/lapis-meta-steam/`); never from the environment. With a key,
+**Notes** Read only by `describe`. Sources, first usable wins:
+[`LAPIS_EXTENSION_SECRETS`](README.md#lapis_extension_secrets) member `"/webApiKey"` (a bare
+`"webApiKey"` member there is not read), then the legacy `<dataDir>/config.json` member
+`webApiKey`, then none. The engine's config file never holds it (core strips secrets) and a
+`webApiKey` found there is ignored. The program never reads the keychain itself. With a key,
 achievements are read from Steam's keyed schema first, then filled in from the keyless endpoint.
-A launcher that offers the key should set `webApiKey` in the existing object and keep the other
-members (crate README, [Optional Web API key](../../../extensions/lapis-meta-steam/README.md#optional-web-api-key)).
+Migrating a legacy key: [README, Migration notes for hosts](README.md#migration-notes-for-hosts).
 
 ### `saveHints`
 
-**Since** 0.4.0
+**Since** 0.4.0 (host config since 0.5.0-beta.2)
 
-**Params** A boolean, default `true`; `null` or absent means `true`.
+**Params** A boolean; no `default` in `configSchema`. `null` or absent means "not set here".
 
 **Result** n/a
 
-**Errors** A value that is not a boolean is taken as `true`, with a warning on stderr (the value
-is never printed). A failure of the source it switches never fails `describe`; only `savePaths`
-is left out.
+**Errors** A value that is not a boolean is ignored with a warning on stderr (the value is never
+printed), and the next source is asked. A failure of the source it switches never fails
+`describe`; only `savePaths` is left out.
 
 **Events** n/a
 
-**Example** `<dataDir>/config.json`: `{ "saveHints": false }`
+**Example** Host config: `set_extension_config("lapis-meta-steam", {"saveHints": false})`; the
+engine file `<dataDir>/.lapis/extension-config.json` then holds `{"saveHints": false}`. Legacy:
+`<dataDir>/config.json` holding `{ "saveHints": false }`.
 
-**Notes** Read only by `describe`, from the same `config.json` as `webApiKey` and judged
-independently of it. When true, `describe` asks api.steamcmd.net for the game's Steam Cloud
-(UFS) rules and sends them as `savePaths` ([methods.md](methods.md#describe); crate README,
+**Notes** Read only by `describe`. Sources, first usable wins: the engine file named by
+[`LAPIS_EXTENSION_CONFIG`](README.md#lapis_extension_config), then the legacy
+`<dataDir>/config.json`, then `true`. Each source is judged independently of `webApiKey`. When
+true, `describe` asks api.steamcmd.net for the game's Steam Cloud (UFS) rules and sends them as
+`savePaths` ([methods.md](methods.md#describe); crate README,
 [Save path hints](../../../extensions/lapis-meta-steam/README.md#save-path-hints)). When false,
 nothing is asked and no `savePaths` is sent.
 
-[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-package.md
+[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-package.md

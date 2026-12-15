@@ -30,7 +30,7 @@ pub(crate) fn fetch(
             Ok(_) => {}
             Err(Failure::Refused) => {
                 eprintln!(
-                    "warning: Steam refused the Web API key in config.json; \
+                    "warning: Steam refused the Web API key; \
                      using the keyless endpoints"
                 );
                 key_part = Key::Refused;

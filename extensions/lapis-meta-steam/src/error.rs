@@ -52,10 +52,12 @@ impl Error {
     /// What the player can do about it.
     pub fn action(&self) -> Option<&'static str> {
         match self {
-            Self::AchievementsUnavailable { key: Key::Absent } => Some(
-                "Add a Steam Web API key as \"webApiKey\" in config.json in this extension's data folder.",
-            ),
-            Self::AchievementsUnavailable { key: Key::Refused } => Some("Check the \"webApiKey\" in config.json in this extension's data folder."),
+            Self::AchievementsUnavailable { key: Key::Absent } => {
+                Some("Add a Steam Web API key (webApiKey) in this extension's settings.")
+            }
+            Self::AchievementsUnavailable { key: Key::Refused } => {
+                Some("Check the Steam Web API key (webApiKey) in this extension's settings.")
+            }
             _ => None,
         }
     }

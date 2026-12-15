@@ -1,24 +1,50 @@
 //! The JSON files shipped beside the program: the per-platform manifest templates, against
 //! what schema v2 asks of their members (`files` is added by `lapis-extpack` when a package
-//! is made), and the schema of `config.json`.
+//! is made), and their `configSchema`.
 
-use lapis_domain::{ExtensionFile, ExtensionKind, ExtensionManifest, SCHEMA_VERSION};
+use lapis_domain::{
+    check_config_schema, ExtensionFile, ExtensionKind, ExtensionManifest, SCHEMA_VERSION,
+};
 use lapis_meta_steam::config::{ApiKey, Settings};
 use regex::Regex;
 use serde_json::{json, Value};
 
 const WINDOWS: &str = include_str!("../lapis-extension.windows.json");
 const LINUX: &str = include_str!("../lapis-extension.linux.json");
-const CONFIG_SCHEMA: &str = include_str!("../config.schema.json");
+
+fn config_schema() -> Value {
+    let windows: Value = serde_json::from_str(WINDOWS).unwrap();
+    let linux: Value = serde_json::from_str(LINUX).unwrap();
+    assert_eq!(windows["configSchema"], linux["configSchema"]);
+    windows["configSchema"].clone()
+}
+
+#[test]
+fn the_host_takes_the_config_schema() {
+    check_config_schema(&config_schema()).unwrap();
+}
+
+/// Whether `default` is a member anywhere in `value`.
+fn has_default(value: &Value) -> bool {
+    match value {
+        Value::Object(members) => {
+            members.contains_key("default") || members.values().any(has_default)
+        }
+        Value::Array(items) => items.iter().any(has_default),
+        _ => false,
+    }
+}
 
 #[test]
 fn the_config_schema_agrees_with_the_program() {
-    let schema: Value = serde_json::from_str(CONFIG_SCHEMA).unwrap();
+    let schema = config_schema();
     assert_eq!(schema["type"], "object");
     assert!(schema.get("required").is_none());
+    // The program applies its defaults itself, so an unset saveHints stays unset.
+    assert!(!has_default(&schema));
     let key = &schema["properties"]["webApiKey"];
     assert_eq!(key["type"], "string");
-    assert_eq!(key["writeOnly"], true);
+    assert_eq!(key["format"], "secret");
     let pattern = Regex::new(key["pattern"].as_str().unwrap()).unwrap();
 
     let lower = "0123456789abcdef".repeat(2);
@@ -39,7 +65,10 @@ fn the_config_schema_agrees_with_the_program() {
 
     let hints = &schema["properties"]["saveHints"];
     assert_eq!(hints["type"], "boolean");
-    assert_eq!(hints["default"], true);
+    assert!(hints["description"]
+        .as_str()
+        .unwrap()
+        .contains("On by default."));
     assert!(Settings::default().save_hints);
 }
 
@@ -54,6 +83,7 @@ fn expected(platform: &str, entry_point: &str) -> Value {
         "permissions": ["network"],
         "platforms": [platform],
         "entryPoints": [entry_point],
+        "configSchema": config_schema(),
     })
 }
 
@@ -76,8 +106,9 @@ fn the_templates_hold_only_template_members() {
     }
 }
 
-/// Read the way a beta.6 host reads the packed manifest, with the `files` that
-/// `lapis-extpack` adds stood in by one entry per entry point.
+/// Read the way a beta.7 host reads the packed manifest, with the `files` that
+/// `lapis-extpack` adds stood in by one entry per entry point. `validate` checks the
+/// `configSchema` too.
 #[test]
 fn the_host_reads_the_templates() {
     for (platform, text) in [("windows", WINDOWS), ("linux", LINUX)] {

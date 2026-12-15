@@ -1,5 +1,5 @@
 //! Steam's UFS (Steam Cloud) rules as portable save path rules, in the tokens lapis-core's
-//! `lapis-saves` (v0.1.0-beta.6) expands. Whatever cannot be said truthfully is left out and
+//! `lapis-saves` (v0.1.0-beta.7) expands. Whatever cannot be said truthfully is left out and
 //! counted; nothing the host would refuse is kept.
 
 use crate::description::SavePath;
@@ -60,7 +60,7 @@ fn root(name: &str) -> Option<(&'static str, Os)> {
         ("LinuxXdgDataHome", "$XDG_DATA_HOME", LINUX),
         ("LinuxXdgConfigHome", "$XDG_CONFIG_HOME", LINUX),
     ];
-    // MacHome, MacAppSupport, MacDocuments: lapis-saves (beta.6) expands no home variable on
+    // MacHome, MacAppSupport, MacDocuments: lapis-saves (beta.7) expands no home variable on
     // macOS. Other roots (SteamCloudDocuments, AndroidExternalData, ...) have no token at all.
     let found = roots
         .iter()

@@ -1,6 +1,6 @@
 # lapis-meta-steam
 
-A Lapis `MetadataProvider` for `metadata:steam`, version 0.5.0-beta.1. The host starts it once per
+A Lapis `MetadataProvider` for `metadata:steam`, version 0.5.0-beta.2. The host starts it once per
 operation, writes one `describe`, `search` or `discover` request to stdin, and reads one
 response line from stdout. Logs go to stderr.
 
@@ -75,7 +75,7 @@ sources only leave out what they would have added.
 
 `describe` reads the game's UFS rules (`ufs.savefiles` and `ufs.rootoverrides`) from
 api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save engine
-(`lapis-saves`, lapis-core v0.1.0-beta.6) expands:
+(`lapis-saves`, lapis-core v0.1.0-beta.7) expands:
 
 | UFS root | Path starts with | `os` |
 | :--- | :--- | :--- |
@@ -106,7 +106,7 @@ api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save en
 - The source is optional: one attempt of at most 10 seconds; when it fails (an error, a limit,
   an unreadable answer), only `savePaths` is left out, with a warning on stderr. An app it
   does not know, or one without UFS rules, gets none, silently.
-- `saveHints: false` in `config.json` turns it off (see Optional settings).
+- `saveHints: false` in the extension's settings turns it off (see Optional settings).
 - TODO (P3-core-03): config-path hints, once the core specifies `ConfigPathRule`.
 
 ## Cache
@@ -130,10 +130,27 @@ not fill). Warm, it makes none.
 
 ## Optional settings
 
-`config.json` in the extension's data folder holds two optional settings: `webApiKey` (below)
-and `saveHints`, a boolean, `true` by default. With `"saveHints": false`, `describe` neither asks
-api.steamcmd.net nor sends `savePaths`. A value that is not a boolean is taken as `true`, with
-a warning.
+Two optional settings, declared in the manifest's `configSchema` so a host can show them as a
+form: `webApiKey` (below) and `saveHints`, a boolean that is on unless turned off. With
+`saveHints` false, `describe` neither asks api.steamcmd.net nor sends `savePaths`.
+
+From lapis-core v0.1.0-beta.7 the host stores them with `set_extension_config`. The key is a
+`format: "secret"` field: core keeps it in the OS keychain and passes it at each start in
+`LAPIS_EXTENSION_SECRETS` (`{"/webApiKey": "..."}`); `saveHints` comes in the engine's
+read-only file named by `LAPIS_EXTENSION_CONFIG` (`<dataDir>/.lapis/extension-config.json`).
+The program never reads the keychain and never writes any of these.
+
+Each setting is looked up on its own, first usable value wins:
+
+- `webApiKey`: `LAPIS_EXTENSION_SECRETS["/webApiKey"]`, then the legacy `config.json`, then none.
+- `saveHints`: the engine file, then the legacy `config.json`, then `true`. The schema has no
+  `default` for it, so a legacy `false` keeps working.
+
+`config.json` in the extension's data folder is still read as that legacy fallback; there is
+no migration step in the program, and it never changes the file. A value that is unusable (a
+wrong type, a key that is not 32 hex digits, a malformed variable or file) is skipped with a
+warning on stderr that never repeats the value. Full rules and host migration notes:
+[docs/reference, Config](../../docs/reference/lapis-meta-steam/README.md#config).
 
 ## Optional Web API key
 
@@ -145,18 +162,17 @@ The keyed schema leaves out the descriptions of hidden achievements, so what it 
 is filled in from the keyless endpoint. If the keyed request fails (a refused key, a limit,
 an error, an unreadable answer) it is not retried, and the keyless endpoint is used instead.
 
-Put the key in `config.json` in the extension's data folder
-(`<lapis data root>/extension-data/lapis-meta-steam/`):
+Set the key in the host's settings for this extension (`webApiKey`). A host that kept it in
+`config.json` before should move it with `set_extension_config("lapis-meta-steam",
+{"webApiKey": "<key>"})` ([migration notes](../../docs/reference/lapis-meta-steam/README.md#migration-notes-for-hosts));
+until then, the legacy file in the extension's data folder
+(`<lapis data root>/extension-data/lapis-meta-steam/`) still works:
 
 ```json
 { "webApiKey": "your 32 hex digit key" }
 ```
 
-[`config.schema.json`](config.schema.json) describes the file; the manifest has no member for
-settings. A launcher that offers the key (a settings page or a first-run wizard) should set
-`webApiKey` in the existing object, keeping the other members, and may need to create the
-folder. An empty string or `null` means no key. The program does not read a key from the
-environment, which the host clears.
+An empty string or `null` means no key.
 
 ## Error codes
 
@@ -185,8 +201,10 @@ The keyed test takes its key from `STEAM_WEB_API_KEY`, else from
 `F:\Projects\.secrets\steam-webapi-key.txt`, and is skipped without one. It puts the key into a
 temporary data folder. Only that test reads either.
 
-To run the program by hand, give it one request line. `dataDir` is where `config.json` is
-looked for. Images are only downloaded if `stagingDir` is an absolute path to an existing,
+To run the program by hand, give it one request line. `dataDir` is where the legacy
+`config.json` is looked for; to try the host config, set `LAPIS_EXTENSION_SECRETS` (for example
+`{"/webApiKey":"<key>"}`) and `LAPIS_EXTENSION_CONFIG` (the path of a JSON file such as
+`{"saveHints":false}`) in the environment first. Images are only downloaded if `stagingDir` is an absolute path to an existing,
 empty folder. On Windows an absolute path has a drive letter, as below; `/tmp/...` is not one
 there, so nothing would be downloaded. On Linux use a path such as `/tmp/steam-staging`.
 

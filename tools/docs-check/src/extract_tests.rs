@@ -109,6 +109,23 @@ fn config_schema_properties() {
     assert!(config_keys("{}").unwrap().is_empty());
 }
 
+#[test]
+fn manifest_config_schema_properties() {
+    let json = r#"{"kind":"MetadataProvider","configSchema":{"type":"object",
+        "properties":{"webApiKey":{"type":"string","format":"secret"},"saveHints":{}}}}"#;
+    let found = manifest(json).unwrap();
+    assert_eq!(found[0], ("kind", "MetadataProvider".to_owned()));
+    let mut keys: Vec<_> = found[1..].to_vec();
+    keys.sort();
+    assert_eq!(
+        keys,
+        [
+            ("config", "saveHints".to_owned()),
+            ("config", "webApiKey".to_owned()),
+        ]
+    );
+}
+
 fn write(path: &Path, text: &str) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, text).unwrap();
