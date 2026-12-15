@@ -1,6 +1,9 @@
 # lapis-extensions-official
 
-Official extensions for [Lapis](https://github.com/omgitsyasir/lapis-core).
+Official extensions for [Lapis](https://github.com/omgitsyasir/lapis-core): the extensions the
+Lapis launcher bundles. A bundled extension is installed and updated from the launcher's bundle
+and can be disabled, not uninstalled; anything else a player adds (GitHub release, file or folder)
+is an added extension.
 
 - `extensions/lapis-meta-steam/`: Steam metadata and achievement schema provider.
 - `extensions/lapis-p2p/`: peer-to-peer game transfer (sidecar plus the pinned `lapis-p2p` daemon).
@@ -38,33 +41,35 @@ lapis-p2p:
 - `just stage <ext> <platform>` builds and stages that tree (host platform only).
 - `just package <ext> <platform>` stages, then packs and verifies
   `dist/<ext>/lapis-extension-<platform>.zip` from `extensions/<ext>/lapis-extension.<platform>.json`.
-  It needs `LAPIS_SIGNING_KEY` and either `LAPIS_EXTPACK` (path to a `lapis-extpack` binary) or
-  `lapis-extpack` on `PATH`. Build the tool with `cargo build --release -p lapis-extpack` in
-  `lapis-core`, and generate a key with `lapis-extpack keygen --out <private dir>/publisher.key`.
-  Keep that key outside this repo. Set `LAPIS_PUBLISHER_KEY` to also pin the publisher on verify.
+  It needs only `LAPIS_EXTPACK` (path to a `lapis-extpack` binary) or `lapis-extpack` on `PATH`.
+  Build the tool with `cargo build --release -p lapis-extpack` in `lapis-core` at v0.1.0-beta.6.
+- Packages are not signed: the packed manifest lists every file's size and BLAKE3 hash, which a
+  host checks for integrity (see `lapis-core`
+  [`protocol/v1/lapis-extension-package.md`](https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-package.md)).
 - The `lapis-p2p` daemon is downloaded from the `lapis-p2p` release `v0.1.0` and checked against
   `packaging/lapis-p2p/daemon.sha256` and the release's `SHA256SUMS`; staging fails on any mismatch.
   Its licence files in `packaging/lapis-p2p/` are vendored from `lapis-p2p` v0.1.0 (commit
   `654897a5`).
 - The `package-check` workflow packs and verifies both extensions on both platforms on every push
-  and pull request with an ephemeral key that is never kept. The repo variable `LAPIS_CORE_REF`
-  selects the `lapis-core` ref used to build `lapis-extpack` (default `v0.1.0-beta.5`, the same tag the crates pin).
+  and pull request. The repo variable `LAPIS_CORE_REF` selects the `lapis-core` ref used to build
+  `lapis-extpack` (default `v0.1.0-beta.6`, the same tag the crates pin).
 
 ### Release flow
 
-1. A maintainer creates the `release` environment with the secret `LAPIS_SIGNING_KEY`, and
-   optionally the repo variable `LAPIS_PUBLISHER_KEY`.
-2. Bump the version in the extension's `Cargo.toml` and both of its
+1. Bump the version in the extension's `Cargo.toml` and both of its
    `lapis-extension.*.json` templates (tests enforce they match).
-3. Push the tag `lapis-meta-steam-vX.Y.Z` or `lapis-p2p-vX.Y.Z`; the version must equal the
-   Cargo and template versions. The `release` workflow stages both platforms and calls the
-   reusable workflow in `lapis-core`, which publishes a GitHub Release under the full tag with
+2. Push the tag `lapis-meta-steam-vX.Y.Z[-pre]` or `lapis-p2p-vX.Y.Z[-pre]`; the version must
+   equal the Cargo and template versions. The `release` workflow stages both platforms and calls
+   the reusable workflow in `lapis-core`, which takes no secrets, runs in the `release`
+   environment, and publishes a GitHub Release under the full tag with
    `lapis-extension-windows.zip`, `lapis-extension-linux.zip` and `SHA256SUMS`. To re-publish,
    run the workflow via `workflow_dispatch` from the tag ref.
-4. The workflow passes `tag-prefix` (`lapis-meta-steam-` or `lapis-p2p-`) to the reusable
+3. The workflow passes `tag-prefix` (`lapis-meta-steam-` or `lapis-p2p-`) to the reusable
    workflow, which marks the release a prerelease only when the version after the prefix and an
-   optional `v` contains a `-`. This requires `lapis-core` v0.1.0-beta.5, which must exist
-   before the first release tag is pushed.
+   optional `v` contains a `-` (for example `0.5.0-beta.1`). This requires `lapis-core`
+   v0.1.0-beta.6.
+
+The Lapis launcher bundles pinned release zips of these extensions.
 
 ### Installing from a launcher
 

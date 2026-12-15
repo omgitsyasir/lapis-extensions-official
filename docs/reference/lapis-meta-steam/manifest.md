@@ -6,9 +6,9 @@ identical except for `platforms` and the `.exe` of the entry point:
 
 | Field | Value |
 | :--- | :--- |
-| `schemaVersion` | `1` |
+| `schemaVersion` | `2` |
 | `id` | `lapis-meta-steam` |
-| `version` | `0.4.0`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
+| `version` | `0.5.0-beta.1`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
 | `kind` | [`MetadataProvider`](#metadataprovider) |
 | `displayName` | `Steam metadata` |
 | `provides` | [`metadata:steam`](#metadatasteam) |
@@ -16,9 +16,9 @@ identical except for `platforms` and the `.exe` of the entry point:
 | `platforms` | `windows` or `linux` |
 | `entryPoints` | [`bin/lapis-meta-steam`](#binlapis-meta-steam) |
 
-`files`, `publisherKey` and `signature` are not in the templates: `lapis-extpack` adds them when
-it packs and signs (see [lapis-extension.schema.json][schema] and
-[lapis-extension-signing.md][signing]). The manifest has no member for settings; the two
+`files` is not in the templates: `lapis-extpack` adds it (every file's size and BLAKE3 hash)
+when it packs; schema v2 has no `publisherKey` or `signature` (see
+[lapis-extension.schema.json][schema] and [lapis-extension-package.md][package]). The manifest has no member for settings; the two
 settings, [`webApiKey`](#webapikey) and [`saveHints`](#savehints), are described by
 [config.schema.json](../../../extensions/lapis-meta-steam/config.schema.json).
 
@@ -142,5 +142,5 @@ independently of it. When true, `describe` asks api.steamcmd.net for the game's 
 [Save path hints](../../../extensions/lapis-meta-steam/README.md#save-path-hints)). When false,
 nothing is asked and no `savePaths` is sent.
 
-[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension.schema.json
-[signing]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-signing.md
+[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-package.md

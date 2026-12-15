@@ -22,7 +22,7 @@ stage ext platform out="":
 stage ext platform out="":
     bash packaging/stage.sh {{ext}} {{platform}} {{out}}
 
-# Stage, pack, and verify dist/<ext>/lapis-extension-<platform>.zip (needs LAPIS_SIGNING_KEY; LAPIS_EXTPACK or lapis-extpack on PATH)
+# Stage, pack, and verify dist/<ext>/lapis-extension-<platform>.zip (LAPIS_EXTPACK or lapis-extpack on PATH; no key needed)
 [windows]
 package ext platform:
     @if (@('lapis-meta-steam','lapis-p2p') -notcontains '{{ext}}') { Write-Error "unknown extension '{{ext}}'"; exit 1 }; \
@@ -30,15 +30,12 @@ package ext platform:
     $tool = $env:LAPIS_EXTPACK; \
     if (-not $tool) { $c = Get-Command lapis-extpack -ErrorAction SilentlyContinue; if ($c) { $tool = $c.Source } }; \
     if (-not $tool) { Write-Error "lapis-extpack not found: set LAPIS_EXTPACK or put it on PATH"; exit 1 }; \
-    if (-not $env:LAPIS_SIGNING_KEY) { Write-Error "LAPIS_SIGNING_KEY is not set"; exit 1 }; \
     just stage {{ext}} {{platform}}; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; \
     Remove-Item -Force -ErrorAction SilentlyContinue "dist/{{ext}}/lapis-extension-{{platform}}.zip"; \
     & $tool pack --manifest "extensions/{{ext}}/lapis-extension.{{platform}}.json" --platform {{platform}} --root "target/staging/{{ext}}/{{platform}}" --out "dist/{{ext}}"; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; \
-    $v = @('verify','--zip',"dist/{{ext}}/lapis-extension-{{platform}}.zip",'--platform','{{platform}}'); \
-    if ($env:LAPIS_PUBLISHER_KEY) { $v += @('--publisher-key',$env:LAPIS_PUBLISHER_KEY) }; \
-    & $tool @v; exit $LASTEXITCODE
+    & $tool verify --zip "dist/{{ext}}/lapis-extension-{{platform}}.zip" --platform {{platform}}; exit $LASTEXITCODE
 
-# Stage, pack, and verify dist/<ext>/lapis-extension-<platform>.zip (needs LAPIS_SIGNING_KEY; LAPIS_EXTPACK or lapis-extpack on PATH)
+# Stage, pack, and verify dist/<ext>/lapis-extension-<platform>.zip (LAPIS_EXTPACK or lapis-extpack on PATH; no key needed)
 [unix]
 package ext platform:
     #!/usr/bin/env bash
@@ -47,13 +44,10 @@ package ext platform:
     case "{{platform}}" in windows | linux) ;; *) echo "unknown platform '{{platform}}'" >&2; exit 1 ;; esac
     tool="${LAPIS_EXTPACK:-$(command -v lapis-extpack || true)}"
     [ -n "$tool" ] || { echo "lapis-extpack not found: set LAPIS_EXTPACK or put it on PATH" >&2; exit 1; }
-    [ -n "${LAPIS_SIGNING_KEY:-}" ] || { echo "LAPIS_SIGNING_KEY is not set" >&2; exit 1; }
     just stage {{ext}} {{platform}}
     rm -f "dist/{{ext}}/lapis-extension-{{platform}}.zip"
     "$tool" pack --manifest "extensions/{{ext}}/lapis-extension.{{platform}}.json" --platform {{platform}} --root "target/staging/{{ext}}/{{platform}}" --out "dist/{{ext}}"
-    verify=(verify --zip "dist/{{ext}}/lapis-extension-{{platform}}.zip" --platform {{platform}})
-    [ -z "${LAPIS_PUBLISHER_KEY:-}" ] || verify+=(--publisher-key "$LAPIS_PUBLISHER_KEY")
-    "$tool" "${verify[@]}"
+    "$tool" verify --zip "dist/{{ext}}/lapis-extension-{{platform}}.zip" --platform {{platform}}
 
 # Print a ready-to-paste Worker handoff prompt from .lapis/plan.json
 prompt-worker:

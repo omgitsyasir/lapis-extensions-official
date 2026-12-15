@@ -1,6 +1,6 @@
 # `lapis-meta-steam` reference
 
-Steam metadata and achievement schema provider, version 0.4.0. Kind `MetadataProvider`,
+Steam metadata and achievement schema provider, version 0.5.0-beta.1. Kind `MetadataProvider`,
 capability `metadata:steam`. Behaviour, endpoints and what each member of a description holds are
 in the crate [README](../../../extensions/lapis-meta-steam/README.md); this folder lists every
 public surface in the [doc template](../README.md#doc-standard).
@@ -70,7 +70,7 @@ third-party public mirror of Steam's PICS app info, not Valve) to `savePaths`:
 | `LinuxXdgConfigHome` | `$XDG_CONFIG_HOME` | linux |
 
 `{64BitSteamID}` becomes `{StoreUserId}` and `{Steam3AccountID}` `{StoreAccountId}`, with
-`store: "steam"`. The tokens are those `lapis-saves` expands in lapis-core v0.1.0-beta.5:
+`store: "steam"`. The tokens are those `lapis-saves` expands in lapis-core v0.1.0-beta.6:
 `{InstallDir}` everywhere; `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, `%LOCALLOW%`,
 `%DOCUMENTS%`, `%SAVEDGAMES%`, `%PROGRAMDATA%`, `%PUBLIC%` for Windows games (also under Wine or
 Proton); `~`, `$HOME`, `$XDG_DATA_HOME`, `$XDG_CONFIG_HOME`, `$XDG_STATE_HOME` for native Linux
@@ -87,5 +87,5 @@ No runtime environment variable is read. The host clears the environment (see
 [Process model][process]), so the Web API key comes only from `config.json`. The `User-Agent`
 is fixed at compile time.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-sidecar.md
-[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-sidecar.md#process-model
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-sidecar.md
+[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-sidecar.md#process-model

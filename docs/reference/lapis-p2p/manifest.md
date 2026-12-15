@@ -6,9 +6,9 @@ identical except for `platforms` and the `.exe` of the entry points:
 
 | Field | Value |
 | :--- | :--- |
-| `schemaVersion` | `1` |
+| `schemaVersion` | `2` |
 | `id` | `lapis-p2p` |
-| `version` | `0.1.0`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
+| `version` | `0.2.0-beta.1`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
 | `kind` | [`Acquisition`](#acquisition) |
 | `displayName` | `Peer-to-peer (lapis-p2p)` |
 | `provides` | [`acquisition:p2p`](#acquisitionp2p) |
@@ -16,9 +16,9 @@ identical except for `platforms` and the `.exe` of the entry points:
 | `platforms` | `windows` or `linux` |
 | `entryPoints` | [`bin/lapis-p2p-acquire`](#binlapis-p2p-acquire), [`bin/lapis-p2p`](#binlapis-p2p) |
 
-`files`, `publisherKey` and `signature` are not in the templates: `lapis-extpack` adds them when
-it packs and signs (see [lapis-extension.schema.json][schema] and
-[lapis-extension-signing.md][signing]). There is no config schema and no setting for
+`files` is not in the templates: `lapis-extpack` adds it (every file's size and BLAKE3 hash)
+when it packs; schema v2 has no `publisherKey` or `signature` (see
+[lapis-extension.schema.json][schema] and [lapis-extension-package.md][package]). There is no config schema and no setting for
 `lapis-p2p`: the sidecar reads only the request, `daemon.json` and `LAPIS_EXTENSION_DATA_DIR`.
 
 ### `Acquisition`
@@ -114,5 +114,5 @@ host finds it from the manifest. Staging downloads it and checks it against
 [DESIGN.md section 2](../../../extensions/lapis-p2p/DESIGN.md#2-package-layout-and-manifest)
 and [daemon.md](daemon.md).
 
-[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension.schema.json
-[signing]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-signing.md
+[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-package.md

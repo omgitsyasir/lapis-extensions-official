@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LAPIS_CORE_REF: ${{ vars.LAPIS_CORE_REF || 'v0.1.0-beta.5' }}
+  LAPIS_CORE_REF: ${{ vars.LAPIS_CORE_REF || 'v0.1.0-beta.6' }}
 
 jobs:
   package:
@@ -53,21 +53,13 @@ jobs:
         run: cargo build --release --locked -p lapis-extpack --manifest-path _lapis-core/Cargo.toml
       # lapis-p2p jobs download the pinned daemon from the public lapis-p2p release on every
       # run; that is intended, it exercises the hash check.
-      - name: Pack and verify with an ephemeral key
+      - name: Pack and verify
         env:
           EXTENSION: ${{ matrix.extension }}
           PLATFORM: ${{ matrix.platform }}
         run: |
-          # The key is ephemeral: generated here, never uploaded, never published.
-          keydir="$RUNNER_TEMP/ephemeral-key"
-          trap 'rm -rf "$keydir"' EXIT
-          mkdir -p "$keydir"
           exe=""
           if [ "$PLATFORM" = windows ]; then exe=".exe"; fi
           extpack="$GITHUB_WORKSPACE/_lapis-core/target/release/lapis-extpack$exe"
-          "$extpack" keygen --out "$keydir/publisher.key"
-          LAPIS_SIGNING_KEY="$(tr -d '\r\n' < "$keydir/publisher.key")"
-          echo "::add-mask::$LAPIS_SIGNING_KEY"
-          export LAPIS_SIGNING_KEY
           export LAPIS_EXTPACK="$extpack"
           just package "$EXTENSION" "$PLATFORM"

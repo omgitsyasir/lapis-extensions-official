@@ -1,6 +1,6 @@
 # `lapis-p2p` reference
 
-Peer-to-peer acquisition extension, version 0.1.0. Kind `Acquisition`, capability
+Peer-to-peer acquisition extension, version 0.2.0-beta.1. Kind `Acquisition`, capability
 `acquisition:p2p`. The design is in [DESIGN.md](../../../extensions/lapis-p2p/DESIGN.md) and the
 crate [README](../../../extensions/lapis-p2p/README.md); this folder lists every public surface
 in the [doc template](../README.md#doc-standard).
@@ -81,5 +81,5 @@ not a data folder.
 the daemon path (`phase` `pull`); it locates `daemon.json`. No other variable is read at run
 time. The test-only `LAPIS_P2P_BIN` is read by the ignored loopback tests, not by the program.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-sidecar.md
-[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-sidecar.md#process-model
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-sidecar.md
+[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-sidecar.md#process-model

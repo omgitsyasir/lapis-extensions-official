@@ -9,12 +9,12 @@ Rust monorepo for official Lapis extensions.
 - `fixtures/` — Committed offline fixtures (`steam/`, `p2p/`) for deterministic tests; `mock_dumps/` is gitignored local raw dumps that no test reads.
 - `docs/reference/` — Reference docs for every public surface (ROADMAP section 3 template); `just docs-check` checks them (non-blocking until P2).
 - `tools/docs-check/` — Workspace tool behind `just docs-check` (`publish = false`).
-- `packaging/` — Scripts to bundle and Ed25519-sign release archives for `lapis-core` (`6k`).
+- `packaging/` — Scripts to stage, pack and verify release archives for `lapis-core` (`6k`); packages are unsigned and carry per-file BLAKE3 hashes for integrity.
 
 ## Engineering Guardrails
 - **MSRV & Lints:** Maintain Rust 1.90 compatibility (`rust-version = "1.90"`) and workspace `unsafe_code = "forbid"` + `clippy::all = "deny"`.
 - **Offline-first tests:** Unit and integration tests in `just verify` must never hit the live internet or require API keys; use `fixtures/`. Any live smoke tests must be `#[ignore]` and read keys from environment variables, or from a local secrets file outside the repo (`F:\Projects\.secrets\`) as a fallback; keys are never hardcoded, logged or committed.
-- **Protocol conformance:** All `describe` payloads, JSON-RPC messages, and `lapis-extension.json` signing fields must match `lapis-core/protocol/` (`6j` / `6k`).
+- **Protocol conformance:** All `describe` payloads, JSON-RPC messages, and `lapis-extension.json` integrity fields (per-file BLAKE3 `files`) must match `lapis-core/protocol/` (`6j` / `6k`).
 - **Keep files focused:** Target ~300 lines per source/test file.
 
 ## Workflow (Planner → Worker → Auditor)

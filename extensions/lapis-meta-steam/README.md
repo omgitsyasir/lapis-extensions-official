@@ -1,6 +1,6 @@
 # lapis-meta-steam
 
-A Lapis `MetadataProvider` for `metadata:steam`, version 0.4.0. The host starts it once per
+A Lapis `MetadataProvider` for `metadata:steam`, version 0.5.0-beta.1. The host starts it once per
 operation, writes one `describe`, `search` or `discover` request to stdin, and reads one
 response line from stdout. Logs go to stderr.
 
@@ -75,7 +75,7 @@ sources only leave out what they would have added.
 
 `describe` reads the game's UFS rules (`ufs.savefiles` and `ufs.rootoverrides`) from
 api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save engine
-(`lapis-saves`, lapis-core v0.1.0-beta.5) expands:
+(`lapis-saves`, lapis-core v0.1.0-beta.6) expands:
 
 | UFS root | Path starts with | `os` |
 | :--- | :--- | :--- |
@@ -198,5 +198,5 @@ echo '{"jsonrpc":"2.0","id":1,"method":"describe","params":{"protocolVersion":1,
 ## Packaging
 
 `lapis-extension.windows.json` and `lapis-extension.linux.json` are the per-platform manifest
-templates (no `files`, `publisherKey` or `signature`; `lapis-extpack` adds those). Stage, pack
-and release as described in "Packaging and releases" in the [root README](../../README.md).
+templates (schema v2; no `files`, which `lapis-extpack` adds with each file's hash). Packages
+are not signed. Stage, pack and release as described in "Packaging and releases" in the [root README](../../README.md).

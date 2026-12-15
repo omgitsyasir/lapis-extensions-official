@@ -7,13 +7,14 @@ crate without a wire layer yet, so its only surfaces are its error codes. Buildi
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
-`v0.1.0-beta.5`:
+`v0.1.0-beta.6`:
 
 - [lapis-extension-sidecar.md][sidecar]: process model, framing, `acquire`, `describe`,
   `search`, `discover`, `version`, `cancel`, notifications, and the codes the host produces.
 - [lapis-describe.schema.json][describe-schema]: the result of `describe`.
-- [lapis-extension.schema.json][manifest-schema] and [lapis-extension-signing.md][signing]: the
-  manifest, packing and signing.
+- [lapis-extension.schema.json][manifest-schema] (schema v2) and
+  [lapis-extension-package.md][package]: the manifest, package layout and integrity (per-file
+  BLAKE3; no signatures).
 - [lapis-extension-releases.md][releases]: release assets and how a launcher finds them.
 - [lapis-tree-v1.md][tree]: the tree hash an `acquire` result names.
 
@@ -169,9 +170,9 @@ Overview, layout, crypto, secrets, OAuth setup and the config draft: [lapis-remo
 - `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
   written in another style (for example a method name built at run time) would not be seen.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-sidecar.md
-[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-describe.schema.json
-[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension.schema.json
-[signing]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-signing.md
-[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-releases.md
-[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-tree-v1.md
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-sidecar.md
+[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-describe.schema.json
+[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-package.md
+[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-releases.md
+[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-tree-v1.md

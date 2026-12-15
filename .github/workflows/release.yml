@@ -1,5 +1,5 @@
-# The lapis-core tag v0.1.0-beta.5 must exist before the first release tag is pushed
-# (it provides the `tag-prefix` input of extension-release.yml).
+# The lapis-core tag v0.1.0-beta.6 must exist before a release tag is pushed
+# (it provides the unsigned extension-release.yml).
 name: release
 
 on:
@@ -41,7 +41,7 @@ jobs:
         id: resolve
         run: |
           # The reusable workflow checks out the caller's github.ref for the manifest; the
-          # run must be on the tag so binaries and signed manifest come from one commit.
+          # run must be on the tag so binaries and the packed manifest come from one commit.
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF" != "refs/tags/$RELEASE_TAG" ]; then
             echo "::error::run the workflow from the tag itself ($RELEASE_TAG)"; exit 1
           fi
@@ -110,20 +110,14 @@ jobs:
     needs: [resolve, build]
     permissions:
       contents: write
-    uses: omgitsyasir/lapis-core/.github/workflows/extension-release.yml@v0.1.0-beta.5
+    uses: omgitsyasir/lapis-core/.github/workflows/extension-release.yml@v0.1.0-beta.6
     with:
-      # The full tag, e.g. lapis-p2p-v0.1.0; the release is created under it.
+      # The full tag, e.g. lapis-p2p-v0.2.0-beta.1; the release is created under it.
       tag: ${{ inputs.tag || github.ref_name }}
       # The reusable workflow strips this prefix and an optional `v` and marks the release
-      # a prerelease only when the version that remains has a `-` (lapis-core v0.1.0-beta.5).
+      # a prerelease only when the version that remains has a `-` (lapis-core v0.1.0-beta.6).
       tag-prefix: ${{ needs.resolve.outputs.tag-prefix }}
       platforms: 'windows linux'
       manifest: ${{ needs.resolve.outputs.manifest }}
       artifact: 'staging-{platform}'
-      core-ref: 'v0.1.0-beta.5'
-      # Repo variable; empty means no pin. Set it once the publisher key exists.
-      publisher-key: ${{ vars.LAPIS_PUBLISHER_KEY }}
-    secrets:
-      # The real key lives in this repo's `release` environment secret, which takes
-      # precedence (lapis-core docs/extensions.md, "Release workflow").
-      LAPIS_SIGNING_KEY: ${{ secrets.LAPIS_SIGNING_KEY }}
+      core-ref: 'v0.1.0-beta.6'

@@ -10,7 +10,7 @@ How to build, test and check this repo. The surfaces themselves are in the
 | `just verify` | Run formatting, lints and tests across the workspace: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`. All offline. |
 | `just docs-check` | Check `docs/reference` against the code surface (non-blocking until P2; offline). See [`just docs-check`](README.md#just-docs-check). |
 | `just stage <ext> <platform> [out]` | Stage the release tree of an extension (`lapis-meta-steam` or `lapis-p2p`) for a platform (`windows` or `linux`) under `target/staging`. |
-| `just package <ext> <platform>` | Stage, pack and verify `dist/<ext>/lapis-extension-<platform>.zip` (needs `LAPIS_SIGNING_KEY`, and `LAPIS_EXTPACK` or `lapis-extpack` on `PATH`). |
+| `just package <ext> <platform>` | Stage, pack and verify `dist/<ext>/lapis-extension-<platform>.zip` (needs `LAPIS_EXTPACK` or `lapis-extpack` on `PATH`; no key). |
 | `just prompt-worker` | Print a ready-to-paste Worker handoff prompt from `.lapis/plan.json`. |
 | `just prompt-auditor` | Print a ready-to-paste Auditor handoff prompt. |
 | `just ship-push "<message>"` | Verify the audit passed, re-run checks, clean transient `.lapis` files, commit and push to `dev`. |
@@ -20,19 +20,19 @@ Every non-trivial change follows the Planner → Worker → Auditor flow in
 
 ## Pinned lapis-core
 
-Everything that uses `lapis-core` pins the tag `v0.1.0-beta.5`:
+Everything that uses `lapis-core` pins the tag `v0.1.0-beta.6`:
 
 - `extensions/lapis-meta-steam/Cargo.toml`: dev-dependencies `lapis-domain` and
   `lapis-extensions`.
 - `extensions/lapis-p2p/Cargo.toml`: dev-dependencies `lapis-domain` and `lapis-fs`.
+- `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
+  the same name overrides it), used to build `lapis-extpack`.
+- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.6` and
+  `core-ref: 'v0.1.0-beta.6'`.
 
 `extensions/lapis-remote-store` has no `lapis-core` dependency. It pins two lines for Rust 1.90:
 OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stage` and
 `just package` do not accept `lapis-remote-store` yet: it is a library without a manifest.
-- `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
-  the same name overrides it), used to build `lapis-extpack`.
-- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.5` and
-  `core-ref: 'v0.1.0-beta.5'`.
 
 `Cargo.lock` holds five crates from the `lapis-core` git source: `lapis-domain`,
 `lapis-extensions`, `lapis-fs`, and the transitive `lapis-store` and `lapis-transfers`. A bump
@@ -80,5 +80,5 @@ Keys are never hardcoded, logged or committed.
 
 ## Packaging
 
-Packaging uses `LAPIS_SIGNING_KEY`, `LAPIS_EXTPACK` and optionally `LAPIS_PUBLISHER_KEY`; see
+Packaging uses `LAPIS_EXTPACK` (or `lapis-extpack` on `PATH`) and needs no key; see
 "Packaging and releases" in the [root README](../../README.md#packaging-and-releases).

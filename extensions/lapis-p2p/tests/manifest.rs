@@ -1,5 +1,6 @@
 //! The per-platform manifest templates and the pinned daemon hashes.
 
+use lapis_domain::{ExtensionFile, ExtensionKind, ExtensionManifest, SCHEMA_VERSION};
 use regex::Regex;
 use serde_json::{json, Value};
 
@@ -11,7 +12,7 @@ const NOTICE: &str = include_str!("../../../packaging/lapis-p2p/NOTICE");
 
 fn expected(platform: &str, entry_points: [&str; 2]) -> Value {
     json!({
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "id": "lapis-p2p",
         "version": env!("CARGO_PKG_VERSION"),
         "kind": "Acquisition",
@@ -91,13 +92,36 @@ fn daemon_hashes_are_pinned() {
     assert!(!SHA256.contains("-core") && !SHA256.contains("-full"));
 }
 
+/// Schema v2 has no `publisherKey` or `signature`; `files` is added at pack time.
 #[test]
-fn the_templates_are_unsigned() {
+fn the_templates_hold_only_template_members() {
     for text in [WINDOWS, LINUX] {
         let manifest: Value = serde_json::from_str(text).unwrap();
         for member in ["files", "publisherKey", "signature"] {
             assert!(manifest.get(member).is_none(), "{member}");
         }
+    }
+}
+
+/// Read the way a beta.6 host reads the packed manifest, with the `files` that
+/// `lapis-extpack` adds stood in by one entry per entry point.
+#[test]
+fn the_host_reads_the_templates() {
+    for (platform, text) in [("windows", WINDOWS), ("linux", LINUX)] {
+        let mut m = ExtensionManifest::from_json(text.as_bytes()).unwrap();
+        assert_eq!(m.schema_version, SCHEMA_VERSION);
+        assert_eq!(m.kind, ExtensionKind::Acquisition);
+        assert_eq!(m.platforms, [platform]);
+        m.files = m
+            .entry_points
+            .iter()
+            .map(|p| ExtensionFile {
+                path: p.clone(),
+                size: 0,
+                blake3: "0".repeat(64),
+            })
+            .collect();
+        m.validate().unwrap();
     }
 }
 

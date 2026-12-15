@@ -224,4 +224,4 @@ data folder."; a key Steam did not refuse: no `action`.
 nor the keyless endpoint gave them (`src/achievement_source.rs`). A passing failure of either
 endpoint is reported as `steam.rate-limited` or `steam.unavailable` instead.
 
-[host-codes]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.5/protocol/v1/lapis-extension-sidecar.md#codes-the-host-produces
+[host-codes]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.6/protocol/v1/lapis-extension-sidecar.md#codes-the-host-produces

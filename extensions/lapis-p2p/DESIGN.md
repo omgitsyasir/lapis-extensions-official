@@ -55,13 +55,13 @@ LICENSES/lapis-p2p-NOTICE        NOTICE file from the lapis-p2p repo
 `entryPoints[0]` MUST be the sidecar: core starts only `entryPoints[0]`. The daemon is
 `entryPoints[1]` on purpose: release unpacking makes entry points executable on Unix
 (`lapis-extension-releases.md`, "The asset"), and the host finds the daemon from the
-manifest instead of guessing. Signing fields below are placeholders.
+manifest instead of guessing.
 
 Windows:
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "lapis-p2p",
   "version": "0.1.0",
   "kind": "Acquisition",
@@ -75,9 +75,7 @@ Windows:
     { "path": "bin/lapis-p2p.exe", "size": 0, "blake3": "<64 hex>" },
     { "path": "LICENSES/lapis-p2p-MPL-2.0.txt", "size": 0, "blake3": "<64 hex>" },
     { "path": "LICENSES/lapis-p2p-NOTICE", "size": 0, "blake3": "<64 hex>" }
-  ],
-  "publisherKey": "<base64 ed25519 public key>",
-  "signature": "<base64 ed25519 signature>"
+  ]
 }
 ```
 
@@ -92,8 +90,8 @@ Package-time supply chain (M3b release workflow):
 2. Verify the SHA-256 against `SHA256SUMS` and against a SHA-256 pinned in this repo,
    `packaging/lapis-p2p/daemon.sha256` (defined here), so a re-tagged upstream release
    cannot change the binary.
-3. Rename to `bin/lapis-p2p[.exe]`. The BLAKE3 in `files[]` and the Ed25519 signature then
-   cover it like any other file.
+3. Rename to `bin/lapis-p2p[.exe]`. The BLAKE3 in `files[]` then covers the renamed file like
+   any other file.
 
 ## 3. Daemon lifecycle (owned by the host)
 
@@ -112,10 +110,10 @@ Linux socket paths must be shorter than 104 bytes (`maxSocketPath` in `paths_uni
 `XDG_RUNTIME_DIR` the status is Failed with "data folder path too long".
 
 **(b) When it runs.** Exactly while the installed `lapis-p2p` record in `engine.extensions()`
-has `enabled == true`, `approval == approved`, `problem == None`, provides `acquisition:p2p`
+has `enabled == true`, `problem == None`, provides `acquisition:p2p`
 and won the key in `registry()` (no conflict). Re-evaluate after the engine opens, on every
-`ExtensionsChanged` event, and after `set_enabled`, `approve`, `revoke_approval` and
-`update_extension`. A version change means: stop the old daemon, start from the new folder.
+`ExtensionsChanged` event, and after `set_enabled`, install, update (`update_extension`) and
+uninstall. A version change means: stop the old daemon, start from the new folder.
 
 **(c) Pre-start checks.**
 
@@ -165,7 +163,7 @@ checked every 30 s. Two failures in a row: kill and restart.
 The counter resets after 10 minutes in Running. After the third failure the status is Failed
 with the last stderr line; the UI offers a manual Retry.
 
-**(i) Stop** (extension disabled, approval revoked or changed, extension removed or updated,
+**(i) Stop** (extension disabled, removed or updated,
 launcher exit). In order:
 
 1. `engine.pause()` every active job with `driver_key == "p2p"`, so they resume later
@@ -255,7 +253,7 @@ Extension card:
 
 ```json
 {"lapisOffer":1,"kind":"extension","share":"x-...","id":"...","version":"...",
- "displayName":"...","platform":"windows","publisherKey":"...","sizeBytes":0,
+ "displayName":"...","platform":"windows","sizeBytes":0,
  "blake3":"<zip BLAKE3>","offeredAt":"RFC 3339"}
 ```
 
@@ -271,11 +269,11 @@ Extension card:
   overlaid tree still hashes to the base hash); the hash check is the guard against saves and
   edits in the folder. Root `.lancommander` and `lapis_tree.json` are therefore sent unhashed;
   the receiver strips them (section 7, step 9).
-- Extension: record approval `approved` or `notRequired`, `problem == None`. The host
+- Extension: record `problem == None`. The host
   rebuilds `lapis-extension-<platform>.zip` from the installed `{id}/{version}` folder:
   `lapis-extension.json` plus exactly the `files[]` entries at the zip root
-  (`lapis-extension-releases.md`, "The asset"). The signature stays valid because it covers
-  the canonical manifest, not the zip bytes.
+  (`lapis-extension-releases.md`, "The asset"). The per-file BLAKE3 hashes still match because
+  they cover the files, not the zip bytes.
 
 **(e) Share upkeep.** Upsert through `v1.config.get {path:"shares"}` and `v1.config.set
 {path:"shares", value:[...]}` (the host is the single writer). A friend leaves `allow` when:
@@ -332,9 +330,9 @@ providing `acquisition:p2p` (`docs/extensions.md`, "Provider lookup").
 `engine.install_extension_file(zip)` (proposed lapis-core change 2). Before hashing, the host
 requires `<home>/lapis/inbox/<id>` to contain exactly one entry, a regular file (not a link or
 folder) named `lapis-extension-<platform>.zip`; anything else is rejected as `p2p.bad-offer`
-and the inbox folder is deleted. That leaves it disabled
-and unapproved; the UI then runs the normal trust, approve and enable flow
-(`docs/extensions.md`, "Trust and approval"). An id already installed from a GitHub release
+and the inbox folder is deleted. `install_extension_file` installs it with source `file`,
+disabled; the UI asks the user for consent once and then calls `set_enabled(id, true)`
+(lapis-core `docs/extensions.md`, "Where an extension came from"). An id already installed from a GitHub release
 is refused (`sourceConflict`) and the UI says so.
 
 ## 7. The acquire flow (`lapis-p2p-acquire`)
@@ -428,8 +426,8 @@ Steps:
   pull; anything else is rejected.
 - The receiver verifies every chunk (BLAKE3), the manifest against the offer, the whole tree
   against lapis-tree-v1 (engine), and an extension zip against the card BLAKE3 and then
-  against its Ed25519 signature, publisher trust and per-build approval, exactly like a
-  GitHub install. The sender cannot make anything run.
+  with the same integrity checks (per-file hashes, layout, platform) and the same install-time
+  consent, exactly like a GitHub install. The sender cannot make anything run.
 - Overlays and emulator files are never sent: the `.lapis-vanilla`-absent check is the
   overlay guard (the tree hash ignores overlays), re-run before a share is restored; no
   offers of running games; `.lapis-vanilla` refused on receive and by the engine tree check.
@@ -446,8 +444,8 @@ Steps:
   run with the player's rights on Play. The tree hash in the card is supplied by the same
   friend, so the checks prove integrity and safe paths, not that the content is benign.
   Trusting a friend's offer means trusting that friend (and their machine) like any download.
-- Permissions are not a sandbox (`docs/extensions.md`), so the approval dialog must say the
-  package runs a background network service.
+- Permissions are not a sandbox (`docs/extensions.md`), so the install confirmation must say
+  the package runs a background network service.
 
 ## 9. What the launcher (L5) needs from the daemon
 
@@ -482,8 +480,8 @@ Also: engine `set_p2p_available` drives `GameCapabilities.can_share_p2p` (serial
    `crates/lapis-extensions/src/unpack.rs`). It installs a local
    `lapis-extension-<platform>.zip` through the same unpack and commit path as
    `install_extension`, with the same archive rules (`lapis-extension-releases.md`, "The
-   asset": `badArchive`, `invalidManifest`, `notUsable`, platform). Result: disabled and
-   unapproved, `source_key` `folder` (not updatable: `update_extension` answers
+   asset": `badArchive`, `invalidManifest`, `notUsable`, platform). Result: disabled, source
+   `file` (not updatable: `update_extension` answers
    `notFromRelease`), `sourceConflict` when the id came from a GitHub repository; publishes
    `ExtensionsChanged`. Needed so a friend-sent extension can be installed; without it the
    launcher would have to re-implement zip validation.
