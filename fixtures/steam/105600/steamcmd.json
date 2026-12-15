@@ -1,0 +1,17 @@
+{
+  "data": {
+    "105600": {
+      "appid": "105600",
+      "_change_number": 41704383,
+      "common": {
+        "name": "Terraria",
+        "type": "game"
+      },
+      "ufs": {
+        "maxnumfiles": "10000",
+        "quota": "1000000000"
+      }
+    }
+  },
+  "status": "success"
+}

@@ -70,8 +70,12 @@ fn only_members_the_host_knows_are_sent() {
                 "logo",
                 "screenshots",
                 "trailers",
+                "savePaths",
             ],
         );
+        for rule in list(&description, "savePaths") {
+            assert_keys(rule, &["path", "os", "include", "recursive", "store"]);
+        }
         let metadata = &description["metadata"];
         assert_keys(
             metadata,

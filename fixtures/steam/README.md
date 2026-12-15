@@ -18,6 +18,7 @@ can tell which one was used.
 | `<app>/achievements.json` | `IPlayerService/GetGameAchievements/v1` |
 | `<app>/schema.json` | `ISteamUserStats/GetSchemaForGame/v2` |
 | `<app>/percentages.json` | `ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2` |
+| `<app>/steamcmd.json` | `api.steamcmd.net/v1/info/<app>`, a public mirror of Steam's PICS app info (not Valve), trimmed from the local dumps (`01_pics_full.json`) to `appid`, the change number, `common` name and type, a `depots` stub (Celeste, so a test can see the cache drop it) and `ufs`; Terraria has no save files there |
 | `<app>/expected_description.json` | the `result` that `describe` must give |
 | `errors/appdetails_missing.json` | `appdetails` for an app without a store page |
 | `errors/achievements_none.json` | `GetGameAchievements` for a game without any |
@@ -25,6 +26,13 @@ can tell which one was used.
 | `errors/percentages.json` | `ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2` |
 
 `105600` is Terraria, asked in English; `504230` is Celeste, asked in German.
+
+## `steamcmd/`
+
+| File | Stands for |
+| :--- | :--- |
+| `steamcmd/synthetic_ufs.json` | `api.steamcmd.net/v1/info/105600`, made up: `ufs` rules covering every root kind, overrides (`addpath`, `pathtransforms`, macOS, one that is too complex), both Steam id tokens, merging, duplicates and each reason a location is left out |
+| `steamcmd/expected_save_paths.json` | the exact `savePaths` it must give |
 
 ## `search/`
 

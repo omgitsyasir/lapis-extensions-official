@@ -19,15 +19,19 @@ implemented, so it is answered with that plain `-32601` too (the host reports
 
 ### `describe`
 
-**Since** 0.1.0 (`logo`, `screenshots` and `trailers` since 0.3.0)
+**Since** 0.1.0 (`logo`, `screenshots` and `trailers` since 0.3.0, `savePaths` since 0.4.0)
 
 **Params** The common params, plus `canonicalId` (string, `steam:<digits>` that fit a `u32`) and
 `stagingDir` (string, optional; images are downloaded only when it is an absolute path to an
 existing folder). Other protocol params such as `title` are ignored.
 
 **Result** One description object per [lapis-describe.schema.json][describe-schema], with the
-members `metadata`, `artwork`, `logo`, `screenshots`, `trailers`, `dlc` and `achievements`; a
-member Steam has nothing for is left out. Contents per member: crate README,
+members `metadata`, `artwork`, `logo`, `screenshots`, `trailers`, `dlc`, `achievements` and
+`savePaths`; a member Steam has nothing for is left out. `savePaths` holds save path rules as
+the [sidecar protocol][sidecar]'s `savePaths` (`lapis_domain::SavePathRule`), at most 256,
+already filtered by the host's Rules (crate README,
+[Save path hints](../../../extensions/lapis-meta-steam/README.md#save-path-hints)). Contents per
+member: crate README,
 [What it returns](../../../extensions/lapis-meta-steam/README.md#what-it-returns).
 
 **Errors** [`-32700`](errors.md#-32700); [`-32602`](errors.md#-32602) with
@@ -54,7 +58,9 @@ The full expected description for this game is in
 
 **Notes** Reads the optional [`webApiKey`](manifest.md#webapikey) from `<dataDir>/config.json`
 for the keyed achievements schema; without it, or when Steam refuses it, the keyless endpoints
-are used. Does not use the cache. Image files go to `<stagingDir>/img/`; a failed image never
+are used. Reads [`saveHints`](manifest.md#savehints) from the same file. Uses `<dataDir>/cache/`
+only for the api.steamcmd.net app info behind `savePaths`; a failure of that source only leaves
+`savePaths` out. Config-path hints are TODO (P3-core-03). Image files go to `<stagingDir>/img/`; a failed image never
 fails the request. If the store page or the achievements cannot be fetched for a passing reason
 the whole request fails rather than answer partially.
 

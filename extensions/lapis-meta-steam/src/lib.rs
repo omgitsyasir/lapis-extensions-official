@@ -17,6 +17,7 @@ pub mod language;
 mod map;
 mod media;
 mod resolve;
+mod save_hints;
 mod search;
 mod steam;
 mod text;
@@ -67,9 +68,15 @@ fn describe(
     clock: &(dyn Clock + Sync),
     transport: &(dyn Transport + Sync),
 ) -> Result<description::Description, error::Error> {
-    let key = config::load_key(&request.data_dir);
+    let settings = config::load(&request.data_dir);
     let client = Client::new(transport, clock);
-    let mut description = resolve::describe(&client, request, key.as_ref())?;
+    let mut description = resolve::describe(&client, request, settings.key.as_ref())?;
+    if settings.save_hints {
+        // Only a folder the host made: a cache never creates the data folder itself.
+        let dir = &request.data_dir;
+        let cache = (dir.is_absolute() && dir.is_dir()).then(|| Cache::new(dir, clock));
+        description.save_paths = save_hints::hints(&client, cache.as_ref(), request.app_id);
+    }
     if let Some(staging_dir) = &request.staging_dir {
         media::stage(&mut description, staging_dir, transport, clock);
     }

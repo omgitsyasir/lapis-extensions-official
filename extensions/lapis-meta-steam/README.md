@@ -1,6 +1,6 @@
 # lapis-meta-steam
 
-A Lapis `MetadataProvider` for `metadata:steam`, version 0.3.0. The host starts it once per
+A Lapis `MetadataProvider` for `metadata:steam`, version 0.4.0. The host starts it once per
 operation, writes one `describe`, `search` or `discover` request to stdin, and reads one
 response line from stdout. Logs go to stderr.
 
@@ -27,6 +27,9 @@ response line from stdout. Logs go to stderr.
   sent. At most 16, and only trailers with a stream.
 - `dlc`: id, name, short description, release date and header.
 - `achievements`: name, description, hidden, rarity and both icons.
+- `savePaths`: where the game keeps its Steam Cloud saves, from Steam's UFS rules, as portable
+  save path rules (see Save path hints). Only sent when known; the host writes them only for
+  an installed game that has none, or on a refresh with `replace`.
 
 ## Image files
 
@@ -62,10 +65,49 @@ alone therefore gets no local files until it is refreshed with `replace: true`.
 | `IPlayerService/GetGameAchievements/v1` | achievements with rarity | no |
 | `shared.akamai.steamstatic.com` (`HEAD`) | whether there is a logo | no |
 | Steam's image hosts | the image files | no |
+| `api.steamcmd.net/v1/info/<appid>` | Steam Cloud save rules (`ufs`) for `describe`; a third-party public mirror of Steam's PICS app info, not Valve; off with `saveHints: false` | no |
 
 If the store page or the achievements cannot be fetched for a passing reason, the whole
 request fails, since the host cannot tell a partial answer from a whole one. The other
 sources only leave out what they would have added.
+
+## Save path hints
+
+`describe` reads the game's UFS rules (`ufs.savefiles` and `ufs.rootoverrides`) from
+api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save engine
+(`lapis-saves`, lapis-core v0.1.0-beta.5) expands:
+
+| UFS root | Path starts with | `os` |
+| :--- | :--- | :--- |
+| `gameinstall` | `{InstallDir}` | all |
+| `WinMyDocuments` | `%DOCUMENTS%` | windows |
+| `WinAppDataRoaming` | `%APPDATA%` | windows |
+| `WinAppDataLocal` | `%LOCALAPPDATA%` | windows |
+| `WinAppDataLocalLow` | `%LOCALLOW%` | windows |
+| `WinSavedGames` | `%SAVEDGAMES%` | windows |
+| `LinuxHome` | `~` | linux |
+| `LinuxXdgDataHome` | `$XDG_DATA_HOME` | linux |
+| `LinuxXdgConfigHome` | `$XDG_CONFIG_HOME` | linux |
+
+- `{64BitSteamID}` becomes `{StoreUserId}` and `{Steam3AccountID}` `{StoreAccountId}`, with
+  `store: "steam"`, so the host fills in the player's Steam account.
+- `platforms` narrows `os` (none means all); `pattern` becomes `include` as it is; `recursive`
+  is kept. Save files of one folder (same `os`, depth and store) share one rule, up to 64
+  patterns.
+- A root override for an OS takes that OS from the save file's own rule and gives a rule of its
+  own, below `useinstead` with `addpath` or the first matching `pathtransforms` applied. `!=`
+  means every other OS.
+- Left out, with one warning line that counts them: the macOS roots (`MacHome`,
+  `MacAppSupport`, `MacDocuments`; the engine expands no home folder on macOS yet), any other
+  root, patterns with a folder or a token, paths with `..`, a drive, a wildcard or an unknown
+  token, overrides with both `addpath` and `pathtransforms` or with an unknown `oscompare`, and
+  every rule the host's Rules would refuse or find too wide (for example `%APPDATA%` alone).
+  At most 256 rules are sent. `kind`, `workingDir` and `isRegex` are never sent.
+- The source is optional: one attempt of at most 10 seconds; when it fails (an error, a limit,
+  an unreadable answer), only `savePaths` is left out, with a warning on stderr. An app it
+  does not know, or one without UFS rules, gets none, silently.
+- `saveHints: false` in `config.json` turns it off (see Optional settings).
+- TODO (P3-core-03): config-path hints, once the core specifies `ConfigPathRule`.
 
 ## Cache
 
@@ -76,11 +118,22 @@ tag, 30 minutes for a search and its `GetItems` enrichment. A file that is corru
 another address, from the future or unreadable is ignored and replaced; a folder that cannot be
 written costs only the cache. Files are written to a temporary name and renamed, and the
 folder is pruned to at most 500 files (the oldest go first, down to 400). It is safe to delete.
-Failed answers are never kept, and `describe` does not use the cache.
+Failed answers are never kept.
+
+`describe` uses the cache only for the api.steamcmd.net app info behind the save path hints:
+one file per app, kept 7 days and trimmed to `ufs`, and only when `dataDir` is an existing
+absolute folder.
 
 A cold `discover` of tags makes at most 15 requests (the tag names, one query for each of the
 two groups, and a query for each of at most 6 tags per group whose art the group's query did
 not fill). Warm, it makes none.
+
+## Optional settings
+
+`config.json` in the extension's data folder holds two optional settings: `webApiKey` (below)
+and `saveHints`, a boolean, `true` by default. With `"saveHints": false`, `describe` neither asks
+api.steamcmd.net nor sends `savePaths`. A value that is not a boolean is taken as `true`, with
+a warning.
 
 ## Optional Web API key
 

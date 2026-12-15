@@ -186,7 +186,8 @@ struct Slow {
 
 impl Transport for Slow {
     fn get(&self, url: &str, options: Options) -> Result<Response, TransportError> {
-        if !url.contains(".steampowered.com/") {
+        // Only images take time.
+        if !url.contains(".steampowered.com/") && !url.starts_with(support::STEAMCMD) {
             self.seconds.fetch_add(100, Ordering::SeqCst);
         }
         self.inner.get(url, options)

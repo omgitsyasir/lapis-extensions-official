@@ -16,6 +16,8 @@ const BACKOFF: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
 /// The longest the one attempt of a keyed request may take, so that a failing key leaves
 /// time for the keyless requests.
 const KEYED_TIMEOUT: Duration = Duration::from_secs(10);
+/// The longest the one attempt of an optional source may take.
+const ONCE_TIMEOUT: Duration = Duration::from_secs(10);
 /// The largest body of an API answer.
 pub const MAX_API_BODY: u64 = 4 * 1024 * 1024;
 /// A `Retry-After` longer than this is not waited for.
@@ -98,8 +100,17 @@ impl<'a> Client<'a> {
 
     /// GET for a URL that holds a key: one attempt, and redirects are not followed.
     pub fn get_keyed(&self, url: &str) -> Result<Response, Error> {
-        let mut options = self.options(false)?;
-        options.timeout = options.timeout.min(KEYED_TIMEOUT);
+        self.once(url, false, KEYED_TIMEOUT)
+    }
+
+    /// GET for an optional source: one attempt, briefly, and redirects are followed.
+    pub fn get_once(&self, url: &str) -> Result<Response, Error> {
+        self.once(url, true, ONCE_TIMEOUT)
+    }
+
+    fn once(&self, url: &str, follow_redirects: bool, cap: Duration) -> Result<Response, Error> {
+        let mut options = self.options(follow_redirects)?;
+        options.timeout = options.timeout.min(cap);
         match self.transport.get(url, options) {
             Ok(response) if response.status == 429 => Err(Error::RateLimited),
             Ok(response) if response.status >= 500 => Err(Error::Unavailable),

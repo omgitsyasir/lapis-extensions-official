@@ -72,7 +72,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 
 ## Index
 
-### lapis-meta-steam (20 surfaces)
+### lapis-meta-steam (21 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
@@ -92,6 +92,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 | error-code | `steam.bad-response` | [errors.md](lapis-meta-steam/errors.md#steambad-response) |
 | error-code | `steam.achievements-unavailable` | [errors.md](lapis-meta-steam/errors.md#steamachievements-unavailable) |
 | config | `webApiKey` | [manifest.md](lapis-meta-steam/manifest.md#webapikey) |
+| config | `saveHints` | [manifest.md](lapis-meta-steam/manifest.md#savehints) |
 | kind | `MetadataProvider` | [manifest.md](lapis-meta-steam/manifest.md#metadataprovider) |
 | capability | `metadata:steam` | [manifest.md](lapis-meta-steam/manifest.md#metadatasteam) |
 | permission | `network` | [manifest.md](lapis-meta-steam/manifest.md#network) |

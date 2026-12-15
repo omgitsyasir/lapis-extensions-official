@@ -47,6 +47,7 @@ pub(crate) fn describe(
         logo: map::gallery::logo(app_id, logo),
         screenshots: map::gallery::screenshots(data.as_ref()),
         trailers: map::gallery::trailers(data.as_ref()),
+        save_paths: Vec::new(),
     })
 }
 

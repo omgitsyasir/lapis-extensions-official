@@ -12,6 +12,12 @@
       "pattern": "^([0-9A-Fa-f]{32})?$",
       "writeOnly": true,
       "format": "password"
+    },
+    "saveHints": {
+      "title": "Save location hints",
+      "description": "Whether describe also asks api.steamcmd.net, a public mirror of Steam's app info, for where the game keeps its Steam Cloud saves, and passes them on as save path hints. On by default.",
+      "type": "boolean",
+      "default": true
     }
   }
 }

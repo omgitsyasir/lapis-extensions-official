@@ -112,6 +112,26 @@
     "storeUrl": "https://store.steampowered.com/app/504230/",
     "website": "http://www.celestegame.com"
   },
+  "savePaths": [
+    {
+      "path": "{InstallDir}/Saves",
+      "os": [
+        "windows"
+      ],
+      "include": [
+        "*.celeste"
+      ]
+    },
+    {
+      "path": "$XDG_DATA_HOME/Celeste/Saves",
+      "os": [
+        "linux"
+      ],
+      "include": [
+        "*.celeste"
+      ]
+    }
+  ],
   "screenshots": [
     {
       "full": {

@@ -8,6 +8,7 @@ struct Script {
     answers: RefCell<VecDeque<Result<Response, TransportError>>>,
     waits: RefCell<Vec<u64>>,
     timeouts: RefCell<Vec<u64>>,
+    redirects: RefCell<Vec<bool>>,
     start: Instant,
     elapsed: Cell<Duration>,
     request_takes: Duration,
@@ -19,6 +20,7 @@ impl Script {
             answers: RefCell::new(answers.into()),
             waits: RefCell::default(),
             timeouts: RefCell::default(),
+            redirects: RefCell::default(),
             start: Instant::now(),
             elapsed: Cell::default(),
             request_takes: Duration::ZERO,
@@ -29,6 +31,7 @@ impl Script {
 impl Transport for Script {
     fn get(&self, _: &str, options: Options) -> Result<Response, TransportError> {
         self.timeouts.borrow_mut().push(options.timeout.as_secs());
+        self.redirects.borrow_mut().push(options.follow_redirects);
         self.elapsed.set(self.elapsed.get() + self.request_takes);
         let next = self.answers.borrow_mut().pop_front();
         next.expect("one more request")
@@ -144,4 +147,27 @@ fn the_deadline_bounds_every_request() {
     }
     assert_eq!(client.get("u").map(|r| r.status), Err(Error::Unavailable));
     assert_eq!(*script.timeouts.borrow(), [20, 20, 20, 20, 10]);
+}
+
+#[test]
+fn an_optional_request_is_tried_once_briefly_and_follows_redirects() {
+    let cases = [
+        (status(500, None), Err(Error::Unavailable)),
+        (status(429, None), Err(Error::RateLimited)),
+        (status(404, None), Ok(404)),
+        (status(200, None), Ok(200)),
+    ];
+    for (answer, expected) in cases {
+        // A second answer would be taken by a retry.
+        let script = Script::new(vec![answer, status(200, None)]);
+        let got = Client::new(&script, &script).get_once("u");
+        assert_eq!(got.map(|r| r.status), expected);
+        assert_eq!(script.answers.borrow().len(), 1);
+        assert!(script.waits.borrow().is_empty());
+        assert_eq!(*script.timeouts.borrow(), [10]);
+        assert_eq!(*script.redirects.borrow(), [true]);
+    }
+    let script = Script::new(vec![status(403, None)]);
+    Client::new(&script, &script).get_keyed("u").unwrap();
+    assert_eq!(*script.redirects.borrow(), [false]);
 }

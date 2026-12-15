@@ -1,0 +1,97 @@
+[
+  {
+    "path": "{InstallDir}/Saves",
+    "os": [
+      "windows"
+    ],
+    "include": [
+      "*.sav"
+    ]
+  },
+  {
+    "path": "$XDG_DATA_HOME/Synth/Saves",
+    "os": [
+      "linux"
+    ],
+    "include": [
+      "*.sav"
+    ]
+  },
+  {
+    "path": "%DOCUMENTS%/My Games/Synth/{StoreUserId}",
+    "os": [
+      "windows"
+    ],
+    "include": [
+      "*.sav"
+    ],
+    "recursive": true,
+    "store": "steam"
+  },
+  {
+    "path": "%APPDATA%/Synth/Profiles",
+    "os": [
+      "windows"
+    ],
+    "include": [
+      "profile?.dat",
+      "backup.dat"
+    ]
+  },
+  {
+    "path": "~/.config/synth/profiles",
+    "os": [
+      "linux"
+    ],
+    "include": [
+      "profile?.dat",
+      "backup.dat"
+    ]
+  },
+  {
+    "path": "%LOCALAPPDATA%/Synth",
+    "os": [
+      "windows"
+    ],
+    "include": [
+      "settings.ini"
+    ]
+  },
+  {
+    "path": "%LOCALLOW%/Synth Studio/Synth",
+    "os": [
+      "windows"
+    ],
+    "include": [
+      "*.json"
+    ]
+  },
+  {
+    "path": "%SAVEDGAMES%/Synth/{StoreAccountId}",
+    "os": [
+      "windows"
+    ],
+    "include": [
+      "*"
+    ],
+    "store": "steam"
+  },
+  {
+    "path": "~/.synth",
+    "os": [
+      "linux"
+    ],
+    "include": [
+      "*.cfg"
+    ]
+  },
+  {
+    "path": "$XDG_CONFIG_HOME/synth",
+    "os": [
+      "linux"
+    ],
+    "include": [
+      "*.toml"
+    ]
+  }
+]

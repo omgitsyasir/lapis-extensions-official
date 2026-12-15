@@ -2,7 +2,7 @@
 //! what the schema asks of their members (the files and signature are added by `lapis-extpack`
 //! when a package is made), and the schema of `config.json`.
 
-use lapis_meta_steam::config::ApiKey;
+use lapis_meta_steam::config::{ApiKey, Settings};
 use regex::Regex;
 use serde_json::{json, Value};
 
@@ -35,6 +35,11 @@ fn the_config_schema_agrees_with_the_program() {
     }
     // No key at all is fine for both.
     assert!(pattern.is_match(""));
+
+    let hints = &schema["properties"]["saveHints"];
+    assert_eq!(hints["type"], "boolean");
+    assert_eq!(hints["default"], true);
+    assert!(Settings::default().save_hints);
 }
 
 fn expected(platform: &str, entry_point: &str) -> Value {

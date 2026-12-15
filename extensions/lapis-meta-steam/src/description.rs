@@ -1,6 +1,7 @@
 //! The result of `describe`, as written. The host ignores members it does not know, so a
 //! misspelled name is silently lost; keep these in step with its types (lapis-core's
-//! `DescribedMedia`, `DescribedScreenshot` and `DescribedTrailer` for the media members).
+//! `DescribedMedia`, `DescribedScreenshot` and `DescribedTrailer` for the media members,
+//! `lapis_domain::SavePathRule` for `savePaths`).
 
 use serde::Serialize;
 
@@ -20,6 +21,26 @@ pub struct Description {
     pub screenshots: Vec<Screenshot>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub trailers: Vec<Trailer>,
+    #[serde(rename = "savePaths", skip_serializing_if = "Vec::is_empty")]
+    pub save_paths: Vec<SavePath>,
+}
+
+/// Where the game keeps saves, in portable form: lapis-core's `lapis_domain::SavePathRule`,
+/// with `kind`, `workingDir` and `isRegex` always left at their defaults.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavePath {
+    pub path: String,
+    /// `windows`, `linux`, `macos`; empty for all.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub os: Vec<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub include: Vec<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub recursive: bool,
+    /// The platform whose account fills `{StoreUserId}` and `{StoreAccountId}`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub store: Option<&'static str>,
 }
 
 /// An image whose kind is given by where it sits (logo, screenshot, trailer poster).

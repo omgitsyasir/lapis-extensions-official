@@ -3,7 +3,7 @@
 
 mod support;
 
-use lapis_domain::{ArtworkKind, ControllerSupport};
+use lapis_domain::{ArtworkKind, ControllerSupport, Os};
 use lapis_extensions::{DescribedImage, Description};
 use serde_json::Value;
 use support::{
@@ -91,6 +91,7 @@ fn a_keyless_description_arrives_whole() {
         assert!(thumb.remote_url.is_some() && thumb.file.is_none());
     }
     assert_eq!(description.trailers.len(), 2);
+    assert!(description.save_paths.is_empty());
     for trailer in &description.trailers {
         assert!(trailer.hls.is_some() && trailer.webm.is_none() && trailer.mp4.is_none());
         assert!(trailer.poster.as_ref().expect("a poster").file.is_some());
@@ -119,4 +120,12 @@ fn a_key_first_description_arrives_whole() {
     assert!(second.webm.as_deref().unwrap().contains("movie480"));
     assert!(second.mp4.is_none() && second.hls.is_none());
     assert!(second.name.is_none() && second.poster.is_none());
+
+    let saves = &description.save_paths;
+    assert_eq!(saves.len(), 2);
+    assert!(saves.iter().all(|rule| rule.include_is_valid()));
+    assert_eq!(saves[0].path, "{InstallDir}/Saves");
+    assert_eq!(saves[0].os, [Os::Windows]);
+    assert_eq!(saves[1].path, "$XDG_DATA_HOME/Celeste/Saves");
+    assert_eq!(saves[1].os, [Os::Linux]);
 }

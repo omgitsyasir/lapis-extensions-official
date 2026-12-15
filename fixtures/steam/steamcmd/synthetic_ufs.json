@@ -1,0 +1,146 @@
+{
+  "data": {
+    "105600": {
+      "appid": "105600",
+      "common": {
+        "name": "Synthetic"
+      },
+      "ufs": {
+        "savefiles": {
+          "0": {
+            "root": "gameinstall",
+            "path": "Saves",
+            "pattern": "*.sav"
+          },
+          "1": {
+            "root": "WinMyDocuments",
+            "path": "My Games/Synth/{64BitSteamID}",
+            "pattern": "*.sav",
+            "recursive": "1",
+            "platforms": {
+              "1": "Windows"
+            }
+          },
+          "2": {
+            "root": "WinAppDataRoaming",
+            "path": "Synth/Profiles",
+            "pattern": "profile?.dat"
+          },
+          "3": {
+            "root": "WinAppDataRoaming",
+            "path": "Synth/Profiles",
+            "pattern": "profile?.dat"
+          },
+          "4": {
+            "root": "WinAppDataRoaming",
+            "path": "Synth\\Profiles\\",
+            "pattern": "backup.dat"
+          },
+          "5": {
+            "root": "WinAppDataLocal",
+            "path": "Synth",
+            "pattern": "settings.ini"
+          },
+          "6": {
+            "root": "WinAppDataLocalLow",
+            "path": "Synth Studio/Synth",
+            "pattern": "*.json"
+          },
+          "7": {
+            "root": "WinSavedGames",
+            "path": "Synth/{Steam3AccountID}",
+            "pattern": "*"
+          },
+          "8": {
+            "root": "LinuxHome",
+            "path": ".synth",
+            "pattern": "*.cfg",
+            "platforms": {
+              "1": "Linux"
+            }
+          },
+          "9": {
+            "root": "LinuxXdgConfigHome",
+            "path": "synth",
+            "pattern": "*.toml"
+          },
+          "10": {
+            "root": "MacHome",
+            "path": "Library/Synth",
+            "pattern": "*",
+            "platforms": {
+              "1": "MacOS"
+            }
+          },
+          "11": {
+            "root": "SteamCloudDocuments",
+            "path": "Synth",
+            "pattern": "*"
+          },
+          "12": {
+            "root": "WinAppDataRoaming",
+            "path": "Synth/Bad",
+            "pattern": "sub/*.sav"
+          },
+          "13": {
+            "root": "WinAppDataRoaming",
+            "path": "",
+            "pattern": "*.sav"
+          },
+          "14": {
+            "root": "gameinstall",
+            "path": "../escape",
+            "pattern": "*.sav"
+          },
+          "15": {
+            "root": "WinAppDataRoaming",
+            "path": "Synth/{UnknownToken}",
+            "pattern": "*.sav"
+          }
+        },
+        "rootoverrides": {
+          "0": {
+            "root": "gameinstall",
+            "os": "Linux",
+            "oscompare": "=",
+            "useinstead": "LinuxXdgDataHome",
+            "addpath": "Synth"
+          },
+          "1": {
+            "root": "gameinstall",
+            "os": "MacOS",
+            "oscompare": "=",
+            "useinstead": "MacAppSupport",
+            "addpath": "Synth"
+          },
+          "2": {
+            "root": "WinAppDataRoaming",
+            "os": "Linux",
+            "oscompare": "=",
+            "useinstead": "LinuxHome",
+            "pathtransforms": {
+              "0": {
+                "find": "Synth/Profiles",
+                "replace": ".config/synth/profiles"
+              }
+            }
+          },
+          "3": {
+            "root": "WinSavedGames",
+            "os": "Linux",
+            "oscompare": "=",
+            "useinstead": "LinuxHome",
+            "addpath": "x",
+            "pathtransforms": {
+              "0": {
+                "find": "Synth",
+                "replace": ".synth"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "status": "success"
+}

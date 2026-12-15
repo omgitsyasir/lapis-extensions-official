@@ -3,6 +3,7 @@
 // Each test binary uses its own part of this.
 #![allow(dead_code, unused_imports)]
 
+mod local;
 mod rules;
 pub mod search;
 
@@ -16,6 +17,7 @@ use lapis_meta_steam::http::{Clock, Options, Response, Transport, TransportError
 use lapis_meta_steam::serve;
 use serde_json::{json, Value};
 
+pub use local::{DataDir, NoSleep};
 pub use rules::{assert_engine_rules, copyable, list};
 
 const APPDETAILS: &str = "https://store.steampowered.com/api/appdetails?appids=";
@@ -25,6 +27,8 @@ pub const ACHIEVEMENTS: &str =
 pub const SCHEMA: &str = "https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/";
 pub const PERCENTAGES: &str =
     "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/";
+/// The app info mirror behind the save path hints.
+pub const STEAMCMD: &str = "https://api.steamcmd.net/v1/info/";
 const CDN: &str = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
 /// The hosts the fixtures' images are on.
 pub const IMAGE_HOSTS: [&str; 3] = [
@@ -107,6 +111,11 @@ impl FixtureTransport {
         self.on(ACHIEVEMENTS, &format!("?appid={app}&"), answers);
     }
 
+    /// The app info of `app` from the steamcmd mirror.
+    pub fn appinfo(&self, app: u32, answers: Vec<Response>) {
+        self.on(&format!("{STEAMCMD}{app}"), "", answers);
+    }
+
     pub fn logo(&self, app: u32, status: u16) {
         self.on(&logo_url(app), "", vec![answer(status, "")]);
     }
@@ -136,7 +145,8 @@ impl FixtureTransport {
 
     /// The images asked for, without the HEAD for the logo.
     pub fn image_gets(&self) -> Vec<String> {
-        let image = |url: &&String| !url.contains(".steampowered.com/");
+        let image =
+            |url: &&String| !url.contains(".steampowered.com/") && !url.starts_with(STEAMCMD);
         let gets = self.gets.lock().unwrap();
         gets.iter().filter(image).cloned().collect()
     }
@@ -181,6 +191,7 @@ pub fn terraria() -> FixtureTransport {
     transport.dlc(409210, vec![ok(fixture("105600/getitems_dlc.json"))]);
     transport.achievements(105600, vec![ok(fixture("105600/achievements.json"))]);
     transport.logo(105600, 200);
+    transport.appinfo(105600, vec![ok(fixture("105600/steamcmd.json"))]);
     transport
 }
 
@@ -192,73 +203,8 @@ pub fn celeste() -> FixtureTransport {
     transport.dlc(1092840, vec![ok(fixture("504230/getitems_dlc.json"))]);
     transport.achievements(504230, vec![ok(fixture("504230/achievements.json"))]);
     transport.logo(504230, 404);
+    transport.appinfo(504230, vec![ok(fixture("504230/steamcmd.json"))]);
     transport
-}
-
-/// 2025-12-13 00:00:00 UTC.
-const STARTED: u64 = 1_765_584_000;
-
-/// Time that stands still.
-pub struct NoSleep(Instant, SystemTime);
-
-impl NoSleep {
-    /// Stands still at `wall`.
-    pub fn at(wall: SystemTime) -> Self {
-        Self(Instant::now(), wall)
-    }
-}
-
-impl Default for NoSleep {
-    fn default() -> Self {
-        Self::at(UNIX_EPOCH + Duration::from_secs(STARTED))
-    }
-}
-
-impl Clock for NoSleep {
-    fn now(&self) -> Instant {
-        self.0
-    }
-
-    fn sleep(&self, _: Duration) {}
-
-    fn wall(&self) -> SystemTime {
-        self.1
-    }
-}
-
-/// A data folder of its own, removed when dropped.
-pub struct DataDir(pub PathBuf);
-
-impl DataDir {
-    pub fn new(name: &str) -> Self {
-        let folder = format!("lapis-meta-steam-{}-{name}", std::process::id());
-        let path = std::env::temp_dir().join(folder);
-        fs::create_dir_all(&path).unwrap();
-        Self(path)
-    }
-
-    pub fn with_key(name: &str, key: &str) -> Self {
-        let dir = Self::new(name);
-        let config = json!({ "webApiKey": key }).to_string();
-        fs::write(dir.0.join("config.json"), config).unwrap();
-        dir
-    }
-
-    /// Makes the staging folder that [`params`] names, as the host does.
-    pub fn staged(self) -> Self {
-        fs::create_dir_all(self.staging()).unwrap();
-        self
-    }
-
-    pub fn staging(&self) -> PathBuf {
-        self.0.join("staging")
-    }
-}
-
-impl Drop for DataDir {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
 }
 
 /// The params of a `describe` as the host sends them.

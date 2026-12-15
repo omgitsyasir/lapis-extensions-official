@@ -230,10 +230,19 @@ fn failures_are_not_kept() {
     assert!(cache_files(&dir).is_empty());
 }
 
+/// `describe` keeps only the app info behind its save path hints, and nothing without them.
 #[test]
-fn describe_and_the_names_alone_leave_no_cache() {
+fn describe_keeps_only_the_app_info() {
     let transport = support::terraria();
     let dir = DataDir::new("cache-describe");
+    support::describe_in(&transport, 105600, "en", &dir);
+    let files = cache_files(&dir);
+    assert_eq!(files.len(), 1, "{files:?}");
+    let kept = fs::read_to_string(&files[0]).unwrap();
+    assert!(kept.contains(support::STEAMCMD), "{kept}");
+
+    let transport = support::terraria();
+    let dir = DataDir::with_config("cache-describe-off", json!({"saveHints": false}));
     support::describe_in(&transport, 105600, "en", &dir);
     assert!(!dir.0.join("cache").exists());
 }

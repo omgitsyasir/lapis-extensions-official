@@ -1,8 +1,9 @@
 //! What `search` and `discover` keep between runs: Steam's answers, for a while, in
-//! `<dataDir>/cache/`, and in memory for the rest of one run.
+//! `<dataDir>/cache/`, and in memory for the rest of one run. `describe` uses it only for the
+//! app info behind its save path hints, kept trimmed to what is read.
 //!
 //! The folder is only a speed-up. Anything wrong with it (a corrupt, stale or foreign file, a
-//! folder that cannot be written) costs a request, never the answer. `describe` does not use it.
+//! folder that cannot be written) costs a request, never the answer.
 
 use std::collections::HashMap;
 use std::fs;
@@ -23,6 +24,8 @@ pub(crate) const POPULAR_TAGS: Duration = Duration::from_secs(24 * 60 * 60);
 pub(crate) const TAG_LISTS: Duration = Duration::from_secs(6 * 60 * 60);
 /// How long the answers to a search are kept.
 pub(crate) const SEARCH: Duration = Duration::from_secs(30 * 60);
+/// How long the app info behind the save path hints is kept.
+pub(crate) const APP_INFO: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 /// More entries than this are pruned, down to [`KEEP`].
 const MAX_ENTRIES: usize = 500;
@@ -81,20 +84,43 @@ impl<'a> Cache<'a> {
         url: &str,
         ttl: Duration,
     ) -> Result<T, Error> {
-        let remembered = self.memo.lock().ok().and_then(|m| m.get(url).cloned());
-        if let Some(value) = remembered.and_then(|body| serde_json::from_slice(&body).ok()) {
+        if let Some(value) = self.lookup(url, ttl) {
             return Ok(value);
-        }
-        if let Some(body) = self.read(url, ttl) {
-            if let Ok(value) = serde_json::from_slice(&body) {
-                self.remember(url, body);
-                return Ok(value);
-            }
         }
         let response = client.get(url)?;
         let value = http::json(&response)?;
         self.store(url, response.body);
         Ok(value)
+    }
+
+    /// The same for an optional source: asked once, without retries, and only what reads as
+    /// `T` is kept, written out again, so members `T` does not hold are not kept.
+    pub fn get_json_once<T: DeserializeOwned + Serialize>(
+        &self,
+        client: &Client<'_>,
+        url: &str,
+        ttl: Duration,
+    ) -> Result<T, Error> {
+        if let Some(value) = self.lookup(url, ttl) {
+            return Ok(value);
+        }
+        let value = http::json(&client.get_once(url)?)?;
+        if let Ok(body) = serde_json::to_vec(&value) {
+            self.store(url, body);
+        }
+        Ok(value)
+    }
+
+    /// The answer for `url` from memory or from a file younger than `ttl`.
+    fn lookup<T: DeserializeOwned>(&self, url: &str, ttl: Duration) -> Option<T> {
+        let remembered = self.memo.lock().ok().and_then(|m| m.get(url).cloned());
+        if let Some(value) = remembered.and_then(|body| serde_json::from_slice(&body).ok()) {
+            return Some(value);
+        }
+        let body = self.read(url, ttl)?;
+        let value = serde_json::from_slice(&body).ok()?;
+        self.remember(url, body);
+        Some(value)
     }
 
     fn remember(&self, url: &str, body: Vec<u8>) {

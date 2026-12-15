@@ -5,6 +5,8 @@ pub(crate) mod artwork;
 pub(crate) mod dlc;
 pub(crate) mod gallery;
 pub(crate) mod metadata;
+pub(crate) mod save_paths;
+pub(crate) mod save_rules;
 
 /// Whether an address can be sent: web, and without control characters.
 pub(crate) fn is_web(url: &str) -> bool {

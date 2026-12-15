@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::path::{Component, Path};
 
+use lapis_domain::SavePathRule;
 use serde_json::Value;
 
 pub fn list<'a>(value: &'a Value, member: &str) -> &'a [Value] {
@@ -59,6 +60,23 @@ pub fn assert_engine_rules(description: &Value, staging: &Path) {
             .collect();
         assert!(!streams.is_empty());
         assert!(streams.into_iter().all(web));
+    }
+    let save_paths = list(description, "savePaths");
+    assert!(save_paths.len() <= 256);
+    for entry in save_paths {
+        let path = entry["path"].as_str().unwrap();
+        assert!(!path.trim().is_empty(), "{entry}");
+        assert!(
+            !path.starts_with(['/', '\\']) && !path.contains(':'),
+            "{path}"
+        );
+        assert!(!path.split(['/', '\\']).any(|s| s == ".."), "{path}");
+        let rule: SavePathRule = serde_json::from_value(entry.clone()).unwrap();
+        assert!(rule.include_is_valid(), "{entry}");
+        if let Some(store) = &rule.store {
+            let plain = |b: u8| b.is_ascii_alphanumeric() || b == b'-';
+            assert!(!store.is_empty() && store.bytes().all(plain), "{store}");
+        }
     }
     for image in copyable(description) {
         for member in ["file", "thumbFile"] {
