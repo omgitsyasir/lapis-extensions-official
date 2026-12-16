@@ -33,6 +33,9 @@ can tell which one was used.
 | :--- | :--- |
 | `steamcmd/synthetic_ufs.json` | `api.steamcmd.net/v1/info/105600`, made up: `ufs` rules covering every root kind, overrides (`addpath`, `pathtransforms`, macOS, one that is too complex), both Steam id tokens, merging, duplicates and each reason a location is left out |
 | `steamcmd/expected_save_paths.json` | the exact `savePaths` it must give |
+| `steamcmd/synthetic_config_ufs.json` | `api.steamcmd.net/v1/info/105600`, made up: `ufs` rules with config-like and other file names, for `configPathHints`: an override, a duplicate, both Steam id tokens, a recursive entry, too-wide folders (an empty path below `%APPDATA%`, `%DOCUMENTS%/My Games`), Linux- and macOS-only entries |
+| `steamcmd/expected_config_hints_windows.json` | the exact `configPathHints` it must give on Windows |
+| `steamcmd/expected_config_hints_linux.json` | the same on Linux |
 
 ## `search/`
 

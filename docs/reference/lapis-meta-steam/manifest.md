@@ -8,7 +8,7 @@ identical except for `platforms` and the `.exe` of the entry point:
 | :--- | :--- |
 | `schemaVersion` | `2` |
 | `id` | `lapis-meta-steam` |
-| `version` | `0.5.0-beta.2`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
+| `version` | `0.6.0-beta.1`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
 | `kind` | [`MetadataProvider`](#metadataprovider) |
 | `displayName` | `Steam metadata` |
 | `provides` | [`metadata:steam`](#metadatasteam) |
@@ -24,7 +24,7 @@ when it packs; schema v2 has no `publisherKey` or `signature` (see
 ### The `configSchema` member
 
 Since 0.5.0-beta.2 both templates carry the same `configSchema` (lapis-core v0.1.0-beta.7
-accepts it and checks it on install; `tests/manifest.rs` checks it with core's own
+and later accept it and check it on install; `tests/manifest.rs` checks it with core's own
 `check_config_schema`):
 
 ```json
@@ -160,7 +160,7 @@ Migrating a legacy key: [README, Migration notes for hosts](README.md#migration-
 
 **Errors** A value that is not a boolean is ignored with a warning on stderr (the value is never
 printed), and the next source is asked. A failure of the source it switches never fails
-`describe`; only `savePaths` is left out.
+`describe`; only `savePaths` and `configPathHints` are left out.
 
 **Events** n/a
 
@@ -172,9 +172,11 @@ engine file `<dataDir>/.lapis/extension-config.json` then holds `{"saveHints": f
 [`LAPIS_EXTENSION_CONFIG`](README.md#lapis_extension_config), then the legacy
 `<dataDir>/config.json`, then `true`. Each source is judged independently of `webApiKey`. When
 true, `describe` asks api.steamcmd.net for the game's Steam Cloud (UFS) rules and sends them as
-`savePaths` ([methods.md](methods.md#describe); crate README,
-[Save path hints](../../../extensions/lapis-meta-steam/README.md#save-path-hints)). When false,
-nothing is asked and no `savePaths` is sent.
+`savePaths`, and the config files among them as `configPathHints` (since 0.6.0-beta.1)
+([methods.md](methods.md#describe); crate README,
+[Save path hints](../../../extensions/lapis-meta-steam/README.md#save-path-hints),
+[Config path hints](../../../extensions/lapis-meta-steam/README.md#config-path-hints)). When
+false, nothing is asked and neither `savePaths` nor `configPathHints` is sent.
 
-[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-package.md
+[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-package.md

@@ -19,20 +19,25 @@ implemented, so it is answered with that plain `-32601` too (the host reports
 
 ### `describe`
 
-**Since** 0.1.0 (`logo`, `screenshots` and `trailers` since 0.3.0, `savePaths` since 0.4.0)
+**Since** 0.1.0 (`logo`, `screenshots` and `trailers` since 0.3.0, `savePaths` since 0.4.0, `configPathHints` since 0.6.0-beta.1)
 
 **Params** The common params, plus `canonicalId` (string, `steam:<digits>` that fit a `u32`) and
 `stagingDir` (string, optional; images are downloaded only when it is an absolute path to an
 existing folder). Other protocol params such as `title` are ignored.
 
 **Result** One description object per [lapis-describe.schema.json][describe-schema], with the
-members `metadata`, `artwork`, `logo`, `screenshots`, `trailers`, `dlc`, `achievements` and
-`savePaths`; a member Steam has nothing for is left out. `savePaths` holds save path rules as
+members `metadata`, `artwork`, `logo`, `screenshots`, `trailers`, `dlc`, `achievements`,
+`savePaths` and `configPathHints`; a member Steam has nothing for is left out. `savePaths` holds save path rules as
 the [sidecar protocol][sidecar]'s `savePaths` (`lapis_domain::SavePathRule`), at most 256,
 already filtered by the host's Rules (crate README,
 [Save path hints](../../../extensions/lapis-meta-steam/README.md#save-path-hints)). Contents per
 member: crate README,
 [What it returns](../../../extensions/lapis-meta-steam/README.md#what-it-returns).
+`configPathHints` is the [sidecar protocol][sidecar]'s member since lapis-core v0.1.0-beta.8:
+`[{"rule": {"path", "snapshot"}, "reason"}]` (the rule as `set_config_paths` takes it,
+`reason` at most 256 bytes), at most 32, only for the OS the program runs on, always
+`snapshot: false`; older hosts ignore it (crate README,
+[Config path hints](../../../extensions/lapis-meta-steam/README.md#config-path-hints)).
 
 **Errors** [`-32700`](errors.md#-32700); [`-32602`](errors.md#-32602) with
 [`steam.bad-request`](errors.md#steambad-request) or
@@ -62,8 +67,8 @@ The full expected description for this game is in
 it, the keyless endpoints are used. Reads [`saveHints`](manifest.md#savehints) from the engine's
 file named by [`LAPIS_EXTENSION_CONFIG`](README.md#lapis_extension_config), else the legacy
 `config.json`, else `true`; see [Config](README.md#config). Uses `<dataDir>/cache/`
-only for the api.steamcmd.net app info behind `savePaths`; a failure of that source only leaves
-`savePaths` out. Config-path hints are TODO (P3-core-03). Image files go to `<stagingDir>/img/`; a failed image never
+only for the api.steamcmd.net app info behind `savePaths` and `configPathHints`; a failure of
+that source only leaves `savePaths` and `configPathHints` out. Image files go to `<stagingDir>/img/`; a failed image never
 fails the request. If the store page or the achievements cannot be fetched for a passing reason
 the whole request fails rather than answer partially.
 
@@ -165,8 +170,8 @@ sends no response line.
 are read up to 1 MiB each. Per the [`cancel` section][cancel] of the protocol, whatever a
 metadata provider answers after `cancel` is not used, so exiting without a response is allowed.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md
-[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-describe.schema.json
-[search]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md#search-host-to-sidecar
-[discover]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md#discover-host-to-sidecar
-[cancel]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md#cancel-host-to-sidecar
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md
+[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-describe.schema.json
+[search]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md#search-host-to-sidecar
+[discover]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md#discover-host-to-sidecar
+[cancel]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md#cancel-host-to-sidecar

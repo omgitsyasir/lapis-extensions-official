@@ -75,7 +75,9 @@ fn describe(
         // Only a folder the host made: a cache never creates the data folder itself.
         let dir = &request.data_dir;
         let cache = (dir.is_absolute() && dir.is_dir()).then(|| Cache::new(dir, clock));
-        description.save_paths = save_hints::hints(&client, cache.as_ref(), request.app_id);
+        let hints = save_hints::hints(&client, cache.as_ref(), request.app_id);
+        description.save_paths = hints.save_paths;
+        description.config_path_hints = hints.config_path_hints;
     }
     if let Some(staging_dir) = &request.staging_dir {
         media::stage(&mut description, staging_dir, transport, clock);

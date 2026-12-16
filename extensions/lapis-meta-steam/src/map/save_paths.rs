@@ -1,5 +1,5 @@
 //! Steam's UFS (Steam Cloud) rules as portable save path rules, in the tokens lapis-core's
-//! `lapis-saves` (v0.1.0-beta.7) expands. Whatever cannot be said truthfully is left out and
+//! `lapis-saves` (v0.1.0-beta.8) expands. Whatever cannot be said truthfully is left out and
 //! counted; nothing the host would refuse is kept.
 
 use crate::description::SavePath;
@@ -12,11 +12,11 @@ const MAX_RULES: usize = 256;
 const MAX_PATTERN_CHARS: usize = 255;
 
 /// A set of OSes: bits for windows, linux and macos, in that order.
-type Os = u8;
-const WINDOWS: Os = 1;
-const LINUX: Os = 2;
-const MACOS: Os = 4;
-const ALL: Os = WINDOWS | LINUX | MACOS;
+pub(crate) type Os = u8;
+pub(crate) const WINDOWS: Os = 1;
+pub(crate) const LINUX: Os = 2;
+pub(crate) const MACOS: Os = 4;
+pub(crate) const ALL: Os = WINDOWS | LINUX | MACOS;
 
 pub(crate) struct Hints {
     pub rules: Vec<SavePath>,
@@ -60,7 +60,7 @@ fn root(name: &str) -> Option<(&'static str, Os)> {
         ("LinuxXdgDataHome", "$XDG_DATA_HOME", LINUX),
         ("LinuxXdgConfigHome", "$XDG_CONFIG_HOME", LINUX),
     ];
-    // MacHome, MacAppSupport, MacDocuments: lapis-saves (beta.7) expands no home variable on
+    // MacHome, MacAppSupport, MacDocuments: lapis-saves (beta.8) expands no home variable on
     // macOS. Other roots (SteamCloudDocuments, AndroidExternalData, ...) have no token at all.
     let found = roots
         .iter()
@@ -80,7 +80,10 @@ fn os_named(name: &str) -> Os {
 
 /// One entry per rule the save file should give, `None` for one that cannot be made; `None`
 /// for the whole save file when nothing can be said about it.
-fn rules_of(file: &SaveFile, overrides: &[RootOverride]) -> Option<Vec<Option<SavePath>>> {
+pub(crate) fn rules_of(
+    file: &SaveFile,
+    overrides: &[RootOverride],
+) -> Option<Vec<Option<SavePath>>> {
     let pattern = file.pattern.as_deref().filter(|p| pattern_is_valid(p))?;
     let platforms = match file.platforms.is_empty() {
         true => ALL,

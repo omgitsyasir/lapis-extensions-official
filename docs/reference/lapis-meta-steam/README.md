@@ -1,6 +1,6 @@
 # `lapis-meta-steam` reference
 
-Steam metadata and achievement schema provider, version 0.5.0-beta.2. Kind `MetadataProvider`,
+Steam metadata and achievement schema provider, version 0.6.0-beta.1. Kind `MetadataProvider`,
 capability `metadata:steam`. Behaviour, endpoints and what each member of a description holds are
 in the crate [README](../../../extensions/lapis-meta-steam/README.md); this folder lists every
 public surface in the [doc template](../README.md#doc-standard).
@@ -36,11 +36,12 @@ public surface in the [doc template](../README.md#doc-standard).
   host config, for [`webApiKey`](manifest.md#webapikey) and [`saveHints`](manifest.md#savehints)
   (see [Config](#config)). The file belongs to the extension; neither the engine nor the program
   ever writes, moves or deletes it. A missing file is silent.
-- `<dataDir>/.lapis/extension-config.json`: the engine's file (lapis-core v0.1.0-beta.7), written
-  before every start and read-only; its path comes in
+- `<dataDir>/.lapis/extension-config.json`: the engine's file (since lapis-core
+  v0.1.0-beta.7), written before every start and read-only; its path comes in
   [`LAPIS_EXTENSION_CONFIG`](#lapis_extension_config). Read by `describe` only, never written.
 - `<dataDir>/cache/`: written and read by `search` and `discover` (`src/cache.rs`), and by
-  `describe` for one file per app: the api.steamcmd.net app info trimmed to `ufs`, kept 7 days,
+  `describe` for one file per app: the api.steamcmd.net app info behind `savePaths` and
+  `configPathHints`, trimmed to `ufs`, kept 7 days,
   only when `dataDir` is an existing absolute folder (failures are never kept). One file per Steam request, `<16 hex digits>.json` (an FNV-1a hash of the
   request address). Files are written as `<name>.tmp-<pid>` and renamed; a leftover temporary
   file older than one hour is removed. A file is used while younger than 24 hours (tag names),
@@ -73,7 +74,7 @@ third-party public mirror of Steam's PICS app info, not Valve) to `savePaths`:
 | `LinuxXdgConfigHome` | `$XDG_CONFIG_HOME` | linux |
 
 `{64BitSteamID}` becomes `{StoreUserId}` and `{Steam3AccountID}` `{StoreAccountId}`, with
-`store: "steam"`. The tokens are those `lapis-saves` expands in lapis-core v0.1.0-beta.7:
+`store: "steam"`. The tokens are those `lapis-saves` expands in lapis-core v0.1.0-beta.8:
 `{InstallDir}` everywhere; `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, `%LOCALLOW%`,
 `%DOCUMENTS%`, `%SAVEDGAMES%`, `%PROGRAMDATA%`, `%PUBLIC%` for Windows games (also under Wine or
 Proton); `~`, `$HOME`, `$XDG_DATA_HOME`, `$XDG_CONFIG_HOME`, `$XDG_STATE_HOME` for native Linux
@@ -82,7 +83,12 @@ home folder for native macOS games, so the macOS roots (`MacHome`, `MacAppSuppor
 `MacDocuments`) are left out. Every other rule, the network endpoint and the `saveHints` switch:
 crate README, [Save path hints](../../../extensions/lapis-meta-steam/README.md#save-path-hints).
 
-TODO (P3-core-03): config-path hints, once the core specifies `ConfigPathRule`.
+The same rules also give `configPathHints` (since 0.6.0-beta.1): the config-like files among them,
+for the OS the program runs on, as suggestions `[{"rule": {"path", "snapshot": false},
+"reason"}]` as the [sidecar protocol][sidecar] has them (lapis-core v0.1.0-beta.8), at most 32;
+the files stay in `savePaths` as well.
+Classification, what is left out and why `snapshot` is false: crate README,
+[Config path hints](../../../extensions/lapis-meta-steam/README.md#config-path-hints).
 
 ## Config
 
@@ -182,5 +188,5 @@ key comes from the legacy `config.json` if it has one. The variable's contents a
 from the OS keychain at each start; a host without a usable keychain starts the sidecar without
 it. Never logged. See [Config](#config).
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md
-[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md#process-model
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md
+[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md#process-model

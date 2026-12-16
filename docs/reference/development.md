@@ -20,15 +20,15 @@ Every non-trivial change follows the Planner → Worker → Auditor flow in
 
 ## Pinned lapis-core
 
-Everything that uses `lapis-core` pins the tag `v0.1.0-beta.7`:
+Everything that uses `lapis-core` pins the tag `v0.1.0-beta.8`:
 
 - `extensions/lapis-meta-steam/Cargo.toml`: dev-dependencies `lapis-domain` and
   `lapis-extensions`.
 - `extensions/lapis-p2p/Cargo.toml`: dev-dependencies `lapis-domain` and `lapis-fs`.
 - `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
   the same name overrides it), used to build `lapis-extpack`.
-- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.7` and
-  `core-ref: 'v0.1.0-beta.7'`.
+- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.8` and
+  `core-ref: 'v0.1.0-beta.8'`.
 
 `extensions/lapis-remote-store` has no `lapis-core` dependency. It pins two lines for Rust 1.90:
 OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stage` and

@@ -2,11 +2,14 @@
 
 pub(crate) mod achievements;
 pub(crate) mod artwork;
+pub(crate) mod config_paths;
+pub(crate) mod config_rules;
 pub(crate) mod dlc;
 pub(crate) mod gallery;
 pub(crate) mod metadata;
 pub(crate) mod save_paths;
 pub(crate) mod save_rules;
+pub(crate) mod wide_anchor;
 
 /// Whether an address can be sent: web, and without control characters.
 pub(crate) fn is_web(url: &str) -> bool {

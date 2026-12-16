@@ -103,7 +103,7 @@ fn the_templates_hold_only_template_members() {
     }
 }
 
-/// Read the way a beta.7 host reads the packed manifest, with the `files` that
+/// Read the way a beta.8 host reads the packed manifest, with the `files` that
 /// `lapis-extpack` adds stood in by one entry per entry point.
 #[test]
 fn the_host_reads_the_templates() {

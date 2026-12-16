@@ -1,6 +1,6 @@
 # lapis-meta-steam
 
-A Lapis `MetadataProvider` for `metadata:steam`, version 0.5.0-beta.2. The host starts it once per
+A Lapis `MetadataProvider` for `metadata:steam`, version 0.6.0-beta.1. The host starts it once per
 operation, writes one `describe`, `search` or `discover` request to stdin, and reads one
 response line from stdout. Logs go to stderr.
 
@@ -30,6 +30,8 @@ response line from stdout. Logs go to stderr.
 - `savePaths`: where the game keeps its Steam Cloud saves, from Steam's UFS rules, as portable
   save path rules (see Save path hints). Only sent when known; the host writes them only for
   an installed game that has none, or on a refresh with `replace`.
+- `configPathHints`: config files among those Steam Cloud rules, for this OS, as suggestions
+  the host offers the player (see Config path hints). Only sent when there are any.
 
 ## Image files
 
@@ -75,7 +77,7 @@ sources only leave out what they would have added.
 
 `describe` reads the game's UFS rules (`ufs.savefiles` and `ufs.rootoverrides`) from
 api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save engine
-(`lapis-saves`, lapis-core v0.1.0-beta.7) expands:
+(`lapis-saves`, lapis-core v0.1.0-beta.8) expands:
 
 | UFS root | Path starts with | `os` |
 | :--- | :--- | :--- |
@@ -101,13 +103,41 @@ api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save en
   `MacAppSupport`, `MacDocuments`; the engine expands no home folder on macOS yet), any other
   root, patterns with a folder or a token, paths with `..`, a drive, a wildcard or an unknown
   token, overrides with both `addpath` and `pathtransforms` or with an unknown `oscompare`, and
-  every rule the host's Rules would refuse or find too wide (for example `%APPDATA%` alone).
+  every rule the host's Rules would refuse or find too wide (for example `%APPDATA%` alone or,
+  since lapis-core v0.1.0-beta.8, which judges an anchor by the folder it stands for,
+  `%DOCUMENTS%/My Games`, `%SAVEDGAMES%`, `%PUBLIC%/Documents` or `$XDG_CONFIG_HOME` alone).
   At most 256 rules are sent. `kind`, `workingDir` and `isRegex` are never sent.
 - The source is optional: one attempt of at most 10 seconds; when it fails (an error, a limit,
   an unreadable answer), only `savePaths` is left out, with a warning on stderr. An app it
   does not know, or one without UFS rules, gets none, silently.
 - `saveHints: false` in the extension's settings turns it off (see Optional settings).
-- TODO (P3-core-03): config-path hints, once the core specifies `ConfigPathRule`.
+
+## Config path hints
+
+From the same UFS rules, `describe` also sends `configPathHints` (since 0.6.0-beta.1), per the
+sidecar protocol (lapis-core v0.1.0-beta.8): `[{"rule": {"path", "snapshot"}, "reason"}]`, the
+rule exactly as `set_config_paths` takes it (lapis-core's `ConfigPathRule`). Hosts before
+beta.8 ignore it. The host stores hints as suggestions and never applies them by itself.
+
+- A save file is config-like when its `pattern` (never its folder), in lower case, has a
+  literal extension `ini`, `cfg`, `conf`, `config` or `prefs`, or contains `config`, `setting`,
+  `option`, `pref` or `keybind`. Steam has no config category; `json`, `xml`, `toml` and `dat`
+  are not counted because games keep saves in them too. All-wildcard patterns are not config.
+- The path is the save half's folder (same roots, overrides and token mapping) joined with the
+  pattern, for example `%LOCALAPPDATA%/Synth/*.cfg`. Only rules for the OS the program runs on
+  are sent; the others are expected and not counted.
+- `snapshot` is always `false`. The same files stay in `savePaths`, which already back them up;
+  the host does not de-duplicate a file that a save rule and a snapshotted config rule both
+  name, so `true` would capture it twice. The hint still serves config profiles.
+- Left out, with one warning line that counts them: recursive entries (a config rule names one
+  folder's files), entries with a Steam id token (config rules refuse `{Store...}`), entries
+  that cannot be mapped, and every rule the host would refuse or find too wide: the same list
+  as for `savePaths`, with the folder a pattern searches judged (so `%DOCUMENTS%/My Games/x.ini`
+  and `$XDG_CONFIG_HOME/x.ini` are too wide). A duplicate path is dropped silently.
+  At most 32 hints are sent.
+- `reason` is always "Steam Cloud syncs this file and its name looks like a config file".
+- The `saveHints` switch covers these hints too: one request, one cache file. When the source
+  fails, both `savePaths` and `configPathHints` are left out.
 
 ## Cache
 
@@ -132,7 +162,8 @@ not fill). Warm, it makes none.
 
 Two optional settings, declared in the manifest's `configSchema` so a host can show them as a
 form: `webApiKey` (below) and `saveHints`, a boolean that is on unless turned off. With
-`saveHints` false, `describe` neither asks api.steamcmd.net nor sends `savePaths`.
+`saveHints` false, `describe` neither asks api.steamcmd.net nor sends `savePaths` or
+`configPathHints`.
 
 From lapis-core v0.1.0-beta.7 the host stores them with `set_extension_config`. The key is a
 `format: "secret"` field: core keeps it in the OS keychain and passes it at each start in

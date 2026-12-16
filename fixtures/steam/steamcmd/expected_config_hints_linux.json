@@ -1,0 +1,23 @@
+[
+  {
+    "rule": {
+      "path": "$XDG_CONFIG_HOME/Synth/Config/settings.ini",
+      "snapshot": false
+    },
+    "reason": "Steam Cloud syncs this file and its name looks like a config file"
+  },
+  {
+    "rule": {
+      "path": "~/.synth/Prefs.conf",
+      "snapshot": false
+    },
+    "reason": "Steam Cloud syncs this file and its name looks like a config file"
+  },
+  {
+    "rule": {
+      "path": "$XDG_CONFIG_HOME/synth/user.cfg",
+      "snapshot": false
+    },
+    "reason": "Steam Cloud syncs this file and its name looks like a config file"
+  }
+]

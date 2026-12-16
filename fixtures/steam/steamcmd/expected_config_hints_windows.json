@@ -1,0 +1,23 @@
+[
+  {
+    "rule": {
+      "path": "{InstallDir}/Config/settings.ini",
+      "snapshot": false
+    },
+    "reason": "Steam Cloud syncs this file and its name looks like a config file"
+  },
+  {
+    "rule": {
+      "path": "%LOCALAPPDATA%/Synth/*.cfg",
+      "snapshot": false
+    },
+    "reason": "Steam Cloud syncs this file and its name looks like a config file"
+  },
+  {
+    "rule": {
+      "path": "%APPDATA%/Synth/keybinds.json",
+      "snapshot": false
+    },
+    "reason": "Steam Cloud syncs this file and its name looks like a config file"
+  }
+]

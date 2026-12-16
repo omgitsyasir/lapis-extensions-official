@@ -155,8 +155,8 @@ the daemon is lost, on cancel or peer-offline (`transferId` `null`, `phase` `pul
 `phase` becomes `finalize` and then `done`. `peer` is 1 to 128 ASCII letters, digits or `-`;
 `share` must be the game share name derived from `treeHash` (`src/share.rs`).
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md
-[acquire]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md#acquire-host-to-sidecar
-[notifications]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md#notifications-sidecar-to-host
-[cancel]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-extension-sidecar.md#cancel-host-to-sidecar
-[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.7/protocol/v1/lapis-tree-v1.md
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md
+[acquire]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md#acquire-host-to-sidecar
+[notifications]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md#notifications-sidecar-to-host
+[cancel]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md#cancel-host-to-sidecar
+[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-tree-v1.md

@@ -1,0 +1,101 @@
+{
+  "data": {
+    "105600": {
+      "appid": "105600",
+      "common": {
+        "name": "Synthetic"
+      },
+      "ufs": {
+        "savefiles": {
+          "0": {
+            "root": "gameinstall",
+            "path": "Config",
+            "pattern": "settings.ini"
+          },
+          "1": {
+            "root": "WinAppDataLocal",
+            "path": "Synth",
+            "pattern": "*.cfg"
+          },
+          "2": {
+            "root": "WinAppDataLocal",
+            "path": "Synth",
+            "pattern": "*.cfg"
+          },
+          "3": {
+            "root": "WinMyDocuments",
+            "path": "My Games/Synth/{64BitSteamID}",
+            "pattern": "options.ini"
+          },
+          "4": {
+            "root": "WinAppDataRoaming",
+            "path": "Synth",
+            "pattern": "keybinds.json"
+          },
+          "5": {
+            "root": "WinAppDataRoaming",
+            "path": "Synth/Saves",
+            "pattern": "*.sav"
+          },
+          "6": {
+            "root": "WinAppDataRoaming",
+            "path": "Synth",
+            "pattern": "*"
+          },
+          "7": {
+            "root": "WinAppDataRoaming",
+            "path": "",
+            "pattern": "game.ini"
+          },
+          "8": {
+            "root": "WinMyDocuments",
+            "path": "My Games",
+            "pattern": "Synth.ini"
+          },
+          "9": {
+            "root": "WinAppDataLocal",
+            "path": "Synth/Profiles",
+            "pattern": "*.ini",
+            "recursive": "1"
+          },
+          "10": {
+            "root": "LinuxHome",
+            "path": ".synth",
+            "pattern": "Prefs.conf",
+            "platforms": {
+              "1": "Linux"
+            }
+          },
+          "11": {
+            "root": "LinuxXdgConfigHome",
+            "path": "synth",
+            "pattern": "user.cfg"
+          },
+          "12": {
+            "root": "MacHome",
+            "path": "Library/Synth",
+            "pattern": "settings.cfg",
+            "platforms": {
+              "1": "MacOS"
+            }
+          },
+          "13": {
+            "root": "WinSavedGames",
+            "path": "Synth/{Steam3AccountID}",
+            "pattern": "config.dat"
+          }
+        },
+        "rootoverrides": {
+          "0": {
+            "root": "gameinstall",
+            "os": "Linux",
+            "oscompare": "=",
+            "useinstead": "LinuxXdgConfigHome",
+            "addpath": "Synth"
+          }
+        }
+      }
+    }
+  },
+  "status": "success"
+}

@@ -48,6 +48,7 @@ pub(crate) fn describe(
         screenshots: map::gallery::screenshots(data.as_ref()),
         trailers: map::gallery::trailers(data.as_ref()),
         save_paths: Vec::new(),
+        config_path_hints: Vec::new(),
     })
 }
 

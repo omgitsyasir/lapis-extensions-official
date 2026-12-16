@@ -78,6 +78,7 @@ pub fn assert_engine_rules(description: &Value, staging: &Path) {
             assert!(!store.is_empty() && store.bytes().all(plain), "{store}");
         }
     }
+    assert_config_hints(description);
     for image in copyable(description) {
         for member in ["file", "thumbFile"] {
             let Some(file) = image.get(member) else {
@@ -93,5 +94,33 @@ pub fn assert_engine_rules(description: &Value, staging: &Path) {
             let allowed = ["png", "jpg", "jpeg", "webp", "gif", "ico"];
             assert!(allowed.contains(&extension), "{file}");
         }
+    }
+}
+
+/// `configPathHints` as the sidecar protocol has them: `{rule: {path, snapshot}, reason}`.
+fn assert_config_hints(description: &Value) {
+    let hints = list(description, "configPathHints");
+    assert!(hints.len() <= 32);
+    let mut paths = HashSet::new();
+    for hint in hints {
+        let members: HashSet<&str> = hint
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(members, HashSet::from(["rule", "reason"]), "{hint}");
+        let reason = hint["reason"].as_str().unwrap();
+        assert!(!reason.trim().is_empty() && reason.len() <= 256, "{hint}");
+        let path = hint["rule"]["path"].as_str().unwrap();
+        assert!(!path.trim().is_empty(), "{hint}");
+        assert!(
+            !path.starts_with(['/', '\\']) && !path.contains(':'),
+            "{path}"
+        );
+        assert!(!path.split(['/', '\\']).any(|s| s == ".."), "{path}");
+        assert!(!path.contains("{Store"), "{path}");
+        assert!(hint["rule"]["snapshot"].is_boolean(), "{hint}");
+        assert!(paths.insert(path.to_owned()), "{path}");
     }
 }

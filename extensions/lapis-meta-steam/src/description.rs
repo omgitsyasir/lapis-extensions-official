@@ -1,7 +1,8 @@
 //! The result of `describe`, as written. The host ignores members it does not know, so a
 //! misspelled name is silently lost; keep these in step with its types (lapis-core's
 //! `DescribedMedia`, `DescribedScreenshot` and `DescribedTrailer` for the media members,
-//! `lapis_domain::SavePathRule` for `savePaths`).
+//! `lapis_domain::SavePathRule` for `savePaths`). `configPathHints` is the sidecar protocol's
+//! member of that name since lapis-core v0.1.0-beta.8 (`[{rule: ConfigPathRule, reason}]`).
 
 use serde::Serialize;
 
@@ -23,6 +24,25 @@ pub struct Description {
     pub trailers: Vec<Trailer>,
     #[serde(rename = "savePaths", skip_serializing_if = "Vec::is_empty")]
     pub save_paths: Vec<SavePath>,
+    #[serde(rename = "configPathHints", skip_serializing_if = "Vec::is_empty")]
+    pub config_path_hints: Vec<ConfigPathHint>,
+}
+
+/// A config path the host may suggest to the player, never applies by itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfigPathHint {
+    pub rule: ConfigRule,
+    /// Display text, at most 256 bytes.
+    pub reason: &'static str,
+}
+
+/// lapis-core's `lapis_domain::ConfigPathRule`: a file pattern from a fixed start.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConfigRule {
+    pub path: String,
+    pub snapshot: bool,
 }
 
 /// Where the game keeps saves, in portable form: lapis-core's `lapis_domain::SavePathRule`,

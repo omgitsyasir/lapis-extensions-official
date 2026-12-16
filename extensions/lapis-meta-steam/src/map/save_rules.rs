@@ -1,10 +1,13 @@
 //! The host's Rules for one save path, so that a hint never gets a description refused.
 //!
-//! A mirror of lapis-core v0.1.0-beta.7: `crates/lapis-engine/src/editing.rs`
-//! (`check_save_paths`), `refresh_check.rs` (`check_rules`), `refresh_wide.rs` (`too_wide`) and
+//! A mirror of lapis-core v0.1.0-beta.8: `crates/lapis-engine/src/editing.rs`
+//! (`check_save_paths`, `check_new_save_paths`), `refresh_check.rs` (`check_rules`),
+//! `refresh_wide.rs` (`too_wide`, with `wide_anchor.rs` for the anchors) and
 //! `lapis-domain/src/save_path.rs` (`include_is_valid`). Keep them in step at a core bump.
 
 use crate::description::SavePath;
+
+use super::wide_anchor::anchor_folder;
 
 /// The most patterns one rule may include.
 pub(crate) const MAX_PATTERNS: usize = 64;
@@ -29,6 +32,11 @@ const TOO_WIDE: &[&str] = &[
     ".config",
     ".local",
     ".local/share",
+    ".local/state",
+    ".cache",
+    "public",
+    "public/documents",
+    "programdata",
 ];
 
 /// Whether the host would take the rule.
@@ -62,7 +70,12 @@ fn is_platform(name: &str) -> bool {
 
 /// Whether the rule would take in much more than one game keeps.
 fn too_wide(rule: &SavePath) -> bool {
-    let path = rule.path.as_str();
+    too_wide_path(&rule.path, rule.include.is_empty())
+}
+
+/// Whether a folder rule at `path` would take in much more than one game keeps;
+/// `include_empty` when it names no patterns (so every file).
+pub(crate) fn too_wide_path(path: &str, include_empty: bool) -> bool {
     // A short name (`DOCUME~1`) can stand for any folder, a shared one among them.
     if path.split(['/', '\\']).any(is_short_name) {
         return true;
@@ -81,7 +94,7 @@ fn too_wide(rule: &SavePath) -> bool {
     }
     let below = segments.join("/");
     if install && below.is_empty() {
-        return rule.include.is_empty();
+        return include_empty;
     }
     TOO_WIDE.contains(&below.as_str())
 }
@@ -96,22 +109,24 @@ fn is_short_name(segment: &str) -> bool {
     numbered && stem.chars().count() <= 8
 }
 
-/// What follows the anchor of a save path, and whether that is inside the install folder.
-fn below_anchor(path: &str) -> (&str, bool) {
+/// What follows the anchor of a save path, the anchor itself turned into the folder below
+/// the profile it stands for, and whether that is inside the install folder.
+fn below_anchor(path: &str) -> (String, bool) {
     const INSTALL: &str = "{InstallDir}";
     let head = path.get(..INSTALL.len());
     if head.is_some_and(|h| h.eq_ignore_ascii_case(INSTALL)) {
-        return (&path[INSTALL.len()..], true);
+        return (path[INSTALL.len()..].to_owned(), true);
     }
-    if let Some(end) = path.strip_prefix('%').and_then(|rest| rest.find('%')) {
-        return (&path[end + 2..], false);
-    }
-    if path.starts_with(['~', '$']) {
-        let end = path.find(['/', '\\']).unwrap_or(path.len());
-        return (&path[end..], false);
-    }
-    // A relative path starts in the install folder.
-    (path, true)
+    let end = if let Some(end) = path.strip_prefix('%').and_then(|rest| rest.find('%')) {
+        end + 2
+    } else if path.starts_with(['~', '$']) {
+        path.find(['/', '\\']).unwrap_or(path.len())
+    } else {
+        // A relative path starts in the install folder.
+        return (path.to_owned(), true);
+    };
+    let (anchor, rest) = path.split_at(end);
+    (format!("{}{rest}", anchor_folder(anchor)), false)
 }
 
 #[cfg(test)]
@@ -152,14 +167,30 @@ mod tests {
             "%USERPROFILE%/Music",
             "~/Movies",
             "%APPDATA%/DOCUME~1/Game",
+            // Since beta.8 an anchor is judged by the folder it stands for.
+            "%DOCUMENTS%/My Games",
+            "%documents%/my games/",
+            "%DOCUMENTS%/My Games./",
+            "%LOCALLOW%",
+            "%PROGRAMDATA%",
+            "%PUBLIC%",
+            "%PUBLIC%/Documents",
+            "${XDG_STATE_HOME}",
+            "$XDG_CACHE_HOME",
+            "$XDG_RUNTIME_HOME",
+            "~/.cache",
+            "~/.local/state",
         ] {
             assert!(!ok(wide), "{wide}");
         }
         for narrow in [
             "%APPDATA%/Game",
             "%DOCUMENTS%/My Games/Game",
-            // As in the host: below `%DOCUMENTS%` the list knows no `my games`.
-            "%DOCUMENTS%/My Games",
+            "%SAVEDGAMES%/Game",
+            "%PUBLIC%/Documents/Steam/CODEX",
+            "%PROGRAMDATA%/Game",
+            "${XDG_CONFIG_HOME}/game",
+            "$XDG_RUNTIME_HOME/game",
             "~/.local/share/Game",
             "$XDG_DATA_HOME/Game",
             "{InstallDir}/Saves",

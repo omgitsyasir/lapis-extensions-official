@@ -822,7 +822,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -1617,8 +1617,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-domain"
-version = "0.1.0-beta.7"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.7#1ed3f799096bac68c020309e125d3d2a3b2a57a5"
+version = "0.1.0-beta.8"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.8#a75455feafa3362ec31e41f67e536c6ce9946d76"
 dependencies = [
  "chrono",
  "regex",
@@ -1630,8 +1630,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-extensions"
-version = "0.1.0-beta.7"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.7#1ed3f799096bac68c020309e125d3d2a3b2a57a5"
+version = "0.1.0-beta.8"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.8#a75455feafa3362ec31e41f67e536c6ce9946d76"
 dependencies = [
  "chrono",
  "keyring 4.2.0",
@@ -1653,8 +1653,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-fs"
-version = "0.1.0-beta.7"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.7#1ed3f799096bac68c020309e125d3d2a3b2a57a5"
+version = "0.1.0-beta.8"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.8#a75455feafa3362ec31e41f67e536c6ce9946d76"
 dependencies = [
  "blake3",
  "chrono",
@@ -1667,7 +1667,7 @@ dependencies = [
 
 [[package]]
 name = "lapis-meta-steam"
-version = "0.5.0-beta.2"
+version = "0.6.0-beta.1"
 dependencies = [
  "chrono",
  "lapis-domain",
@@ -1719,8 +1719,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-store"
-version = "0.1.0-beta.7"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.7#1ed3f799096bac68c020309e125d3d2a3b2a57a5"
+version = "0.1.0-beta.8"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.8#a75455feafa3362ec31e41f67e536c6ce9946d76"
 dependencies = [
  "chrono",
  "lapis-domain",
@@ -1733,8 +1733,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-transfers"
-version = "0.1.0-beta.7"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.7#1ed3f799096bac68c020309e125d3d2a3b2a57a5"
+version = "0.1.0-beta.8"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.8#a75455feafa3362ec31e41f67e536c6ce9946d76"
 dependencies = [
  "chrono",
  "lapis-domain",
@@ -2377,7 +2377,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -2670,7 +2670,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -2729,7 +2729,7 @@ dependencies = [
  "security-framework 3.7.0",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3020,7 +3020,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -3109,7 +3109,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3330,7 +3330,7 @@ checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
 dependencies = [
  "memoffset",
  "tempfile",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
