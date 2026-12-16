@@ -8,6 +8,8 @@ Apache OpenDAL 0.57, with client-side encryption on by default.
 
 Foundation (P5-ext-01a), library only: `extensions/lapis-remote-store` is a Rust library crate.
 There is no manifest, no sidecar binary, no package and no release yet.
+The library part of P5-ext-01b's host-supplied OAuth client (ROADMAP D10) is done; see
+[OAuth setup](#oauth-setup).
 
 What waits for core's Remote contract (P4-core-06), see the 2026-12-15 request from ext in the
 lapis-program core requests log (`requests/core.md`), "what the Remote kind contract must
@@ -36,7 +38,8 @@ These names are planned, not surfaces yet; P5-ext-01b adds the wire layer and do
 | `status()` | `status` | `ok`, `offline`, `authRequired`, `locked` or `error` (with `code` and `message`). |
 
 `Store::from_config(config, secrets)` builds the backend from a [config](#config-draft) and
-the [secrets](#secrets). The `oauth` module has the [authorization flow](#oauth-setup) helpers.
+the [secrets](#secrets); `Store::from_config_with_clients(config, secrets, clients)` also takes
+the host's OAuth clients ([OAuth setup](#oauth-setup)). The `oauth` module has the [authorization flow](#oauth-setup) helpers.
 
 ## Bucket layout
 
@@ -109,7 +112,8 @@ account `<remoteId>/<name>`.
 | :--- | :--- |
 | `key` | The derived master key (base64), while unlocked. |
 | `refresh-token` | Google Drive, OneDrive, Dropbox. |
-| `client-secret` | Google Drive and Dropbox (required), OneDrive (optional). |
+| `oauth-client-id` | Google Drive, OneDrive, Dropbox: the client id the refresh token was issued to (not secret). |
+| `client-secret` | Only with the user's `backend.clientId` override (optional): that client's secret. The host's secret is never stored. |
 | `s3-secret-key` | S3. |
 | `webdav-password` | WebDAV. |
 
@@ -119,20 +123,65 @@ missing keychain is `store.locked`.
 
 ## OAuth setup
 
-The flow is the authorization code grant with PKCE (S256) and a random `state`, redirected to
-a loopback listener on 127.0.0.1. Only the refresh token is kept; OpenDAL refreshes access
-tokens itself. You bring your own app registration:
+Users do not register an app. The flow is the authorization code grant with PKCE (S256) and a
+random `state`, redirected to a loopback listener on 127.0.0.1 (`localhost` for OneDrive). Only
+the refresh token is kept; OpenDAL refreshes access tokens itself.
+
+### Where the OAuth client comes from
+
+- The host supplies one OAuth client per provider, as a map keyed by provider id (`gdrive`,
+  `onedrive`, `dropbox`) that lists only the providers the host has ids for. The planned wire
+  member is `oauthClients`, top-level in the `configure`/`authorize` params, added by core's
+  `set_remote_host_params` and possibly re-sent (P5-ext-01b wire, after core v0.1.0-beta.9;
+  planned, not a surface yet). Unknown provider keys and unknown fields are ignored; only the
+  entry for the remote's provider is validated. In the library it is `HostOauthClients`,
+  passed to `Store::from_config_with_clients(config, secrets, clients)`:
+
+  ```
+  {"gdrive":{"clientId":"<id>","clientSecret":"<secret>"},"dropbox":{"clientId":"<id>"}}
+  ```
+- The Lapis launcher ships Lapis's registered client ids; other hosts bring their own. Nothing
+  is compiled into the extension.
+- Advanced override: `backend.clientId` (with the `client-secret` secret, if the client has
+  one) wins over the host when set. A blank `clientId` counts as unset. The host's secret is
+  never combined with the user's id, or the other way round.
+- Neither: `store.oauth-client-missing` (the Remote wire will report it as
+  `remote.oauth-client-missing`).
+- Installed-app client secrets are not confidential. The host's secret is never written to the
+  keychain.
+- The refresh token is bound to the client it was issued to: `oauth-client-id` is stored next
+  to it, and building the backend with a different client later is `store.auth-required`
+  (authorize again). Remotes authorized before this was stored are accepted.
+
+### Google Drive
+
+- Scope `https://www.googleapis.com/auth/drive.file` only: non-sensitive, so no restricted-scope
+  review. The app sees only files it created.
+- Data lives in a visible `Lapis` folder at the root of My Drive (default root `/Lapis`).
+- OpenDAL 0.57 uses only `files.list` (children of a folder id, with `root` as the parent
+  alias), `files.get`, `files.create` (folders and multipart uploads), `files.update` (media,
+  trashing) and `files.copy`, and refreshes with the refresh token, client id and client secret
+  (no scope). All of these work under `drive.file` for items the app created.
+- Caveats: files created under one Google Cloud project's client are invisible to another
+  project's client, so switching between the host client and an override shows an empty
+  remote and creates a second `Lapis` folder. Do not create the `Lapis` folder or upload into it
+  by hand: a folder the user made is invisible, and OpenDAL creates a second one.
+
+### For host developers and the advanced override
+
+The registration steps for a host's own client, or for a user's `backend.clientId` override.
+Google Drive and Dropbox need a client secret (OpenDAL 0.57 refreshes with it); for OneDrive it
+is optional.
 
 Google Drive:
 
 1. In the Google Cloud Console, create a project and enable the Google Drive API.
-2. Configure the OAuth consent screen: External, add yourself as a test user, add the scope
-   `https://www.googleapis.com/auth/drive.file`.
+2. Configure the OAuth consent screen: External, add the scope
+   `https://www.googleapis.com/auth/drive.file` (add test users while in "Testing").
 3. Credentials, Create OAuth client ID, application type Desktop app. Copy the client id and
    the client secret: OpenDAL 0.57 needs both.
 4. Nothing is registered for the redirect: Lapis sends `http://127.0.0.1:<port>/callback`
-   with a free port, which Desktop app clients accept. Do not create the Lapis folder yourself:
-   `drive.file` only sees files the app created.
+   with a free port, which Desktop app clients accept.
 5. Refresh tokens of apps in "Testing" expire after 7 days unless the app is published.
 
 OneDrive:
@@ -167,7 +216,7 @@ Not yet a `config.schema.json`: the final shape and location come after P4-core-
 | `backend.bucket`, `backend.region`, `backend.accessKeyId` | string | S3, required. Region `auto` for Cloudflare R2, `us-east-1` for MinIO. |
 | `backend.endpoint` | string | S3 (optional, http or https) and WebDAV (required; https, or http only for localhost). |
 | `backend.virtualHostStyle` | bool | S3; default false (path style). |
-| `backend.clientId` | string | Drive, OneDrive, Dropbox. |
+| `backend.clientId` | string | Drive, OneDrive, Dropbox; optional advanced override of the host's OAuth client. |
 | `backend.username` | string | WebDAV. |
 
 S3 never reads `AWS_*` variables, `~/.aws` files or the EC2 metadata endpoint. Examples (secrets
@@ -186,15 +235,21 @@ are set separately):
 ```
 
 ```json
-{"remoteId":"drive","backend":{"type":"gdrive","clientId":"1234-example.apps.googleusercontent.com"}}
+{"remoteId":"drive","backend":{"type":"gdrive"}}
+```
+
+With the advanced override (placeholder id):
+
+```json
+{"remoteId":"drive-own","backend":{"type":"gdrive","clientId":"YOUR_CLIENT_ID.apps.googleusercontent.com"}}
 ```
 
 ```json
-{"remoteId":"onedrive","backend":{"type":"onedrive","clientId":"00000000-0000-0000-0000-000000000000"}}
+{"remoteId":"onedrive","backend":{"type":"onedrive"}}
 ```
 
 ```json
-{"remoteId":"dropbox","backend":{"type":"dropbox","clientId":"exampleappkey"}}
+{"remoteId":"dropbox","backend":{"type":"dropbox"}}
 ```
 
 ```json

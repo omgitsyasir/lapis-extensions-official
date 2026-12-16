@@ -19,12 +19,17 @@ pub const PASS: &str = "correct horse battery staple";
 pub const REMOTE: &str = "remote-1";
 
 pub fn memory_op() -> Operator {
-    build_operator(&BackendConfig::Memory, &BackendSecrets::default()).unwrap()
+    build_operator(&BackendConfig::Memory, &BackendSecrets::default(), None).unwrap()
 }
 
 pub fn fs_op(dir: &tempfile::TempDir) -> Operator {
     let root = dir.path().to_string_lossy().into_owned();
-    build_operator(&BackendConfig::Fs { root }, &BackendSecrets::default()).unwrap()
+    build_operator(
+        &BackendConfig::Fs { root },
+        &BackendSecrets::default(),
+        None,
+    )
+    .unwrap()
 }
 
 pub fn modes() -> [EncryptionMode; 2] {

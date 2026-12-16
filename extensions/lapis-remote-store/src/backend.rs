@@ -4,7 +4,11 @@
 use opendal::{services, Operator};
 
 use crate::config::BackendConfig;
-use crate::secrets::{SecretStore, CLIENT_SECRET, REFRESH_TOKEN, S3_SECRET_KEY, WEBDAV_PASSWORD};
+use crate::oauth::client::missing;
+use crate::oauth::{resolve_client, HostOauthClients, Provider, ResolvedClient};
+use crate::secrets::{
+    SecretStore, CLIENT_SECRET, OAUTH_CLIENT_ID, REFRESH_TOKEN, S3_SECRET_KEY, WEBDAV_PASSWORD,
+};
 use crate::{Result, StoreError};
 
 /// The secrets a backend may need; `Debug` shows only whether each is set.
@@ -14,6 +18,8 @@ pub struct BackendSecrets {
     pub webdav_password: Option<String>,
     pub refresh_token: Option<String>,
     pub client_secret: Option<String>,
+    /// The client id the refresh token was issued to; absent for older authorizations.
+    pub oauth_client_id: Option<String>,
 }
 
 impl std::fmt::Debug for BackendSecrets {
@@ -24,6 +30,7 @@ impl std::fmt::Debug for BackendSecrets {
             .field("webdav_password", &show(&self.webdav_password))
             .field("refresh_token", &show(&self.refresh_token))
             .field("client_secret", &show(&self.client_secret))
+            .field("oauth_client_id", &show(&self.oauth_client_id))
             .finish()
     }
 }
@@ -42,6 +49,7 @@ pub fn load_secrets(
             WEBDAV_PASSWORD => out.webdav_password = value,
             REFRESH_TOKEN => out.refresh_token = value,
             CLIENT_SECRET => out.client_secret = value,
+            OAUTH_CLIENT_ID => out.oauth_client_id = value,
             _ => {}
         }
     }
@@ -58,14 +66,57 @@ fn refresh_token(s: &BackendSecrets) -> Result<&str> {
     })
 }
 
-fn client_secret(s: &BackendSecrets) -> Result<&str> {
-    need(&s.client_secret, || {
-        StoreError::config("the OAuth client secret is not set")
+fn client_secret<'a>(cfg: &BackendConfig, c: &'a ResolvedClient) -> Result<&'a str> {
+    need(&c.client_secret, || {
+        StoreError::config(format!(
+            "the OAuth client for {} has no client secret",
+            cfg.kind()
+        ))
     })
 }
 
-/// Validates `cfg` and builds its operator (no layers).
-pub fn build_operator(cfg: &BackendConfig, s: &BackendSecrets) -> Result<Operator> {
+/// The client for a drive backend: present, for the right provider, and the one the stored
+/// refresh token was issued to (if that is recorded).
+fn oauth_client<'a>(
+    cfg: &BackendConfig,
+    s: &BackendSecrets,
+    client: Option<&'a ResolvedClient>,
+) -> Result<&'a ResolvedClient> {
+    let client = client.ok_or_else(|| missing(cfg.kind()))?;
+    if Provider::for_backend(cfg) != Some(client.provider) {
+        return Err(StoreError::bad_request(format!(
+            "the OAuth client is for {}, the backend is {}",
+            client.provider.as_str(),
+            cfg.kind()
+        )));
+    }
+    refresh_token(s)?;
+    if let Some(stored) = s.oauth_client_id.as_deref().filter(|v| !v.is_empty()) {
+        if stored != client.client_id {
+            return Err(StoreError::auth_required(
+                "the refresh token was issued to a different OAuth client; authorize again",
+            ));
+        }
+    }
+    Ok(client)
+}
+
+/// [`resolve_client`] (the user's override, else the host's client) then [`build_operator`].
+pub fn resolve_and_build(
+    cfg: &BackendConfig,
+    s: &BackendSecrets,
+    host: &HostOauthClients,
+) -> Result<Operator> {
+    let client = resolve_client(cfg, s.client_secret.as_deref(), host)?;
+    build_operator(cfg, s, client.as_ref())
+}
+
+/// Validates `cfg` and builds its operator (no layers). Drive backends need `client`.
+pub fn build_operator(
+    cfg: &BackendConfig,
+    s: &BackendSecrets,
+    client: Option<&ResolvedClient>,
+) -> Result<Operator> {
     cfg.validate()?;
     let root = cfg.effective_root();
     let op = match cfg {
@@ -96,30 +147,33 @@ pub fn build_operator(cfg: &BackendConfig, s: &BackendSecrets) -> Result<Operato
             }
             Operator::new(b)?.finish()
         }
-        BackendConfig::Gdrive { client_id, .. } => {
+        BackendConfig::Gdrive { .. } => {
+            let c = oauth_client(cfg, s, client)?;
             let b = services::Gdrive::default()
                 .root(&root)
                 .refresh_token(refresh_token(s)?)
-                .client_id(client_id)
-                .client_secret(client_secret(s)?);
+                .client_id(&c.client_id)
+                .client_secret(client_secret(cfg, c)?);
             Operator::new(b)?.finish()
         }
-        BackendConfig::Onedrive { client_id, .. } => {
+        BackendConfig::Onedrive { .. } => {
+            let c = oauth_client(cfg, s, client)?;
             let mut b = services::Onedrive::default()
                 .root(&root)
                 .refresh_token(refresh_token(s)?)
-                .client_id(client_id);
-            if let Some(cs) = s.client_secret.as_deref().filter(|v| !v.is_empty()) {
+                .client_id(&c.client_id);
+            if let Some(cs) = c.client_secret.as_deref().filter(|v| !v.is_empty()) {
                 b = b.client_secret(cs);
             }
             Operator::new(b)?.finish()
         }
-        BackendConfig::Dropbox { client_id, .. } => {
+        BackendConfig::Dropbox { .. } => {
+            let c = oauth_client(cfg, s, client)?;
             let b = services::Dropbox::default()
                 .root(&root)
                 .refresh_token(refresh_token(s)?)
-                .client_id(client_id)
-                .client_secret(client_secret(s)?);
+                .client_id(&c.client_id)
+                .client_secret(client_secret(cfg, c)?);
             Operator::new(b)?.finish()
         }
         BackendConfig::Webdav {

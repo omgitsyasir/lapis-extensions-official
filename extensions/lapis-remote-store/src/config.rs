@@ -3,7 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::secrets::{CLIENT_SECRET, REFRESH_TOKEN, S3_SECRET_KEY, WEBDAV_PASSWORD};
+use crate::secrets::{
+    CLIENT_SECRET, OAUTH_CLIENT_ID, REFRESH_TOKEN, S3_SECRET_KEY, WEBDAV_PASSWORD,
+};
 use crate::{Result, StoreError};
 
 /// One configured remote.
@@ -62,17 +64,23 @@ pub enum BackendConfig {
     Gdrive {
         #[serde(default)]
         root: Option<String>,
-        client_id: String,
+        /// Advanced override of the host-supplied OAuth client; blank counts as unset.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        client_id: Option<String>,
     },
     Onedrive {
         #[serde(default)]
         root: Option<String>,
-        client_id: String,
+        /// Advanced override of the host-supplied OAuth client; blank counts as unset.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        client_id: Option<String>,
     },
     Dropbox {
         #[serde(default)]
         root: Option<String>,
-        client_id: String,
+        /// Advanced override of the host-supplied OAuth client; blank counts as unset.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        client_id: Option<String>,
     },
     Webdav {
         endpoint: String,
@@ -115,16 +123,29 @@ impl BackendConfig {
         }
     }
 
-    /// The secret names this backend needs.
+    /// The secret names this backend may read.
     pub fn required_secrets(&self) -> &'static [&'static str] {
         match self {
             BackendConfig::S3 { .. } => &[S3_SECRET_KEY],
-            BackendConfig::Gdrive { .. } | BackendConfig::Dropbox { .. } => {
-                &[REFRESH_TOKEN, CLIENT_SECRET]
-            }
-            BackendConfig::Onedrive { .. } => &[REFRESH_TOKEN],
+            BackendConfig::Gdrive { .. }
+            | BackendConfig::Onedrive { .. }
+            | BackendConfig::Dropbox { .. } => &[REFRESH_TOKEN, CLIENT_SECRET, OAUTH_CLIENT_ID],
             BackendConfig::Webdav { .. } => &[WEBDAV_PASSWORD],
             BackendConfig::Fs { .. } | BackendConfig::Memory => &[],
+        }
+    }
+
+    /// The user's OAuth client id override (trimmed), if set and not blank; `None` for
+    /// backends without OAuth.
+    pub fn user_client_id(&self) -> Option<&str> {
+        match self {
+            BackendConfig::Gdrive { client_id, .. }
+            | BackendConfig::Onedrive { client_id, .. }
+            | BackendConfig::Dropbox { client_id, .. } => client_id
+                .as_deref()
+                .map(str::trim)
+                .filter(|v| !v.is_empty()),
+            _ => None,
         }
     }
 
@@ -147,7 +168,11 @@ impl BackendConfig {
             }
             BackendConfig::Gdrive { client_id, .. }
             | BackendConfig::Onedrive { client_id, .. }
-            | BackendConfig::Dropbox { client_id, .. } => non_empty("clientId", client_id)?,
+            | BackendConfig::Dropbox { client_id, .. } => {
+                if let Some(id) = client_id.as_deref().filter(|v| !v.trim().is_empty()) {
+                    client_id_shape(id)?;
+                }
+            }
             BackendConfig::Webdav {
                 endpoint, username, ..
             } => {
@@ -175,6 +200,19 @@ impl BackendConfig {
 fn non_empty(field: &str, value: &str) -> Result<()> {
     if value.trim().is_empty() {
         return Err(StoreError::config(format!("{field} is empty")));
+    }
+    Ok(())
+}
+
+fn client_id_shape(value: &str) -> Result<()> {
+    let value = value.trim();
+    if value.len() > 256 {
+        return Err(StoreError::config("clientId is longer than 256 bytes"));
+    }
+    if value.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(StoreError::config(
+            "clientId contains whitespace or control characters",
+        ));
     }
     Ok(())
 }
@@ -223,6 +261,7 @@ mod tests {
         let all = [
             r#"{"type":"s3","bucket":"b","region":"auto","endpoint":"https://x.example","root":"/l","virtualHostStyle":true,"accessKeyId":"k"}"#,
             r#"{"type":"gdrive","root":null,"clientId":"c"}"#,
+            r#"{"type":"gdrive","root":null}"#,
             r#"{"type":"onedrive","root":"/Apps/Lapis","clientId":"c"}"#,
             r#"{"type":"dropbox","root":null,"clientId":"c"}"#,
             r#"{"type":"webdav","endpoint":"https://dav.example","username":"u","root":null}"#,

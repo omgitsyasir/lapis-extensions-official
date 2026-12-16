@@ -21,13 +21,14 @@ pub enum ErrorCode {
     FormatMismatch,
     BadRequest,
     Oauth,
+    OauthClientMissing,
     Io,
     Backend,
 }
 
 impl ErrorCode {
     /// Every code, in documentation order.
-    pub const ALL: [ErrorCode; 13] = [
+    pub const ALL: [ErrorCode; 14] = [
         ErrorCode::AuthRequired,
         ErrorCode::Locked,
         ErrorCode::WrongPassphrase,
@@ -39,6 +40,7 @@ impl ErrorCode {
         ErrorCode::FormatMismatch,
         ErrorCode::BadRequest,
         ErrorCode::Oauth,
+        ErrorCode::OauthClientMissing,
         ErrorCode::Io,
         ErrorCode::Backend,
     ];
@@ -56,6 +58,7 @@ impl ErrorCode {
             ErrorCode::FormatMismatch => "store.format-mismatch",
             ErrorCode::BadRequest => "store.bad-request",
             ErrorCode::Oauth => "store.oauth",
+            ErrorCode::OauthClientMissing => "store.oauth-client-missing",
             ErrorCode::Io => "store.io",
             ErrorCode::Backend => "store.backend",
         }
@@ -110,6 +113,7 @@ impl StoreError {
         format_mismatch => FormatMismatch,
         bad_request => BadRequest,
         oauth => Oauth,
+        oauth_client_missing => OauthClientMissing,
         io => Io,
         backend => Backend,
     }

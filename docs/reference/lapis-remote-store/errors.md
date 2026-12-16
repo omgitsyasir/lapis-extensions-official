@@ -14,13 +14,13 @@ match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are cut 
 
 **Result** n/a
 
-**Errors** Retryable: no. The backend rejected the credentials (OpenDAL `PermissionDenied`), or a drive backend has no refresh token yet.
+**Errors** Retryable: no. The backend rejected the credentials (OpenDAL `PermissionDenied`), a drive backend has no refresh token yet, or the stored refresh token was issued to a different OAuth client than the one now in use (`oauth-client-id` differs).
 
 **Events** n/a
 
 **Example** `store.auth-required: not authorized yet; run the authorization flow`
 
-**Notes** Run the authorization flow again. `status` state `authRequired`.
+**Notes** Run the authorization flow again; after a client change it binds the new token to the new client. `status` state `authRequired`.
 
 ### `store.locked`
 
@@ -126,7 +126,7 @@ match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are cut 
 
 **Result** n/a
 
-**Errors** Retryable: no. The config is invalid: an empty required field, an endpoint that is not an http(s) URL, a plain-http WebDAV endpoint that is not localhost, a root with `..`, a missing S3 secret key, WebDAV password or OAuth client secret, or OpenDAL rejected the config.
+**Errors** Retryable: no. The config is invalid: an empty required field, an endpoint that is not an http(s) URL, a plain-http WebDAV endpoint that is not localhost, a root with `..`, a `clientId` over 256 bytes or with whitespace, a missing S3 secret key or WebDAV password, an OAuth client without the client secret Google Drive and Dropbox need (host-supplied or the override's), or OpenDAL rejected the config.
 
 **Events** n/a
 
@@ -158,7 +158,7 @@ match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are cut 
 
 **Result** n/a
 
-**Errors** Retryable: no. Invalid caller input: a bad remote, device or batch id, a device name over 256 bytes, a hash that is not 64 lowercase hex, a malformed cursor, too many hashes, a relative or parentless destination, a missing or unexpected passphrase.
+**Errors** Retryable: no. Invalid caller input: a bad remote, device or batch id, an invalid host OAuth client for the remote's provider, an OAuth client for another provider, a device name over 256 bytes, a hash that is not 64 lowercase hex, a malformed cursor, too many hashes, a relative or parentless destination, a missing or unexpected passphrase.
 
 **Events** n/a
 
@@ -181,6 +181,22 @@ match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are cut 
 **Example** `store.oauth: access_denied: User denied`
 
 **Notes** Start the authorization again; for Google, a missing refresh token needs the old grant revoked first. Not reported by `status`.
+
+### `store.oauth-client-missing`
+
+**Since** 0.1.0 (unreleased)
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** Retryable: no. A Google Drive, OneDrive or Dropbox backend has no OAuth client: the host supplied none for the provider and `backend.clientId` is not set.
+
+**Events** n/a
+
+**Example** `store.oauth-client-missing: no OAuth client for gdrive: the host supplies none and backend.clientId is not set`
+
+**Notes** The host must list the provider in `oauthClients`, or the user sets `backend.clientId` (advanced). The Remote wire will report it as `remote.oauth-client-missing`. `status` state `error`.
 
 ### `store.io`
 

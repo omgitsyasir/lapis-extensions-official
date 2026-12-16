@@ -181,6 +181,7 @@ Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 | error-code | `store.format-mismatch` | [errors.md](lapis-remote-store/errors.md#storeformat-mismatch) |
 | error-code | `store.bad-request` | [errors.md](lapis-remote-store/errors.md#storebad-request) |
 | error-code | `store.oauth` | [errors.md](lapis-remote-store/errors.md#storeoauth) |
+| error-code | `store.oauth-client-missing` | [errors.md](lapis-remote-store/errors.md#storeoauth-client-missing) |
 | error-code | `store.io` | [errors.md](lapis-remote-store/errors.md#storeio) |
 | error-code | `store.backend` | [errors.md](lapis-remote-store/errors.md#storebackend) |
 

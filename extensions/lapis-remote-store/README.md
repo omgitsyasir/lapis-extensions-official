@@ -11,6 +11,10 @@ Foundation (P5-ext-01a), library only. It is not a runnable or packaged extensio
 wire layer, the manifest and packaging come with P5-ext-01b, after core's Remote contract
 (P4-core-06) is stamped.
 
+Drive backends take their OAuth client from the host (`HostOauthClients`, a map keyed by provider; the
+Lapis launcher ships Lapis's registered ids) or from the user's optional `backend.clientId`
+override. No client id or secret is compiled into the extension.
+
 ## Modules
 
 | Module | Purpose |
@@ -22,7 +26,7 @@ wire layer, the manifest and packaging come with P5-ext-01b, after core's Remote
 | `crypto` | Key derivation, object sealing, blob names |
 | `cursor` | The opaque pull cursor |
 | `secrets` | `SecretStore`: OS keychain and in-memory |
-| `oauth` | PKCE, authorization URLs, loopback listener, token exchange |
+| `oauth` | Host-supplied OAuth clients, PKCE, authorization URLs, loopback listener, token exchange |
 | `store` | `Store`: `init`, `unlock`, `lock`, `push_ops`, `pull_ops`, `has_blobs`, `put_blob`, `get_blob`, `status` |
 | `error` | The `store.*` error codes |
 

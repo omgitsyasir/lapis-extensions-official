@@ -1,24 +1,45 @@
 //! OAuth 2.0 authorization-code flow with PKCE and a loopback redirect, for the drive
-//! backends. Only the refresh token is kept; OpenDAL refreshes access tokens itself.
+//! backends. Only the refresh token (and the client id it was issued to) is kept; OpenDAL
+//! refreshes access tokens itself.
+//!
+//! Client ids come from the host, or from the user's `backend.clientId` override (see
+//! [`client`]); nothing is compiled into the extension.
 
+pub mod client;
 pub mod loopback;
 pub mod pkce;
 pub mod token;
 
+use serde::{Deserialize, Serialize};
 use url::Url;
 
 use crate::config::BackendConfig;
-use crate::secrets::{SecretStore, CLIENT_SECRET, REFRESH_TOKEN};
+use crate::secrets::{SecretStore, OAUTH_CLIENT_ID, REFRESH_TOKEN};
 use crate::{Result, StoreError};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub use client::{resolve_client, ClientSource, HostOauthClient, HostOauthClients, ResolvedClient};
+
+/// An OAuth provider; its JSON name is the backend type it serves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Provider {
+    #[serde(rename = "gdrive")]
     Google,
+    #[serde(rename = "onedrive")]
     Microsoft,
+    #[serde(rename = "dropbox")]
     Dropbox,
 }
 
 impl Provider {
+    /// The JSON name: `gdrive`, `onedrive` or `dropbox`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Provider::Google => "gdrive",
+            Provider::Microsoft => "onedrive",
+            Provider::Dropbox => "dropbox",
+        }
+    }
+
     pub fn for_backend(cfg: &BackendConfig) -> Option<Provider> {
         match cfg {
             BackendConfig::Gdrive { .. } => Some(Provider::Google),
@@ -155,16 +176,25 @@ pub fn authorization_request(
     })
 }
 
-/// Stores the refresh token (and the client secret, if any) for `remote_id`.
+/// [`authorization_request`] for a resolved client, with the provider's default scope
+/// (`drive.file` for Google).
+pub fn authorization_request_for(
+    client: &ResolvedClient,
+    redirect_uri: &str,
+) -> Result<AuthorizationRequest> {
+    authorization_request(client.provider, &client.client_id, redirect_uri, None)
+}
+
+/// Stores the refresh token and the client id it was issued to for `remote_id`. The client
+/// secret is never written: the host's is not persisted, and the user's override secret is
+/// already the user's own secret.
 pub fn save_tokens(
     secrets: &dyn SecretStore,
     remote_id: &str,
     tokens: &token::TokenSet,
-    client_secret: Option<&str>,
+    client: &ResolvedClient,
 ) -> Result<()> {
     secrets.set(remote_id, REFRESH_TOKEN, &tokens.refresh_token)?;
-    if let Some(cs) = client_secret {
-        secrets.set(remote_id, CLIENT_SECRET, cs)?;
-    }
+    secrets.set(remote_id, OAUTH_CLIENT_ID, &client.client_id)?;
     Ok(())
 }

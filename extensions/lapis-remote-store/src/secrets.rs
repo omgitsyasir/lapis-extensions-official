@@ -13,6 +13,9 @@ pub const SERVICE: &str = "lapis-remote-store";
 pub const KEY: &str = "key";
 pub const REFRESH_TOKEN: &str = "refresh-token";
 pub const CLIENT_SECRET: &str = "client-secret";
+/// The OAuth client id the stored refresh token was issued to. Not secret; kept next to the
+/// token so a changed client is detected.
+pub const OAUTH_CLIENT_ID: &str = "oauth-client-id";
 pub const S3_SECRET_KEY: &str = "s3-secret-key";
 pub const WEBDAV_PASSWORD: &str = "webdav-password";
 

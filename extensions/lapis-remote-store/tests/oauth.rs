@@ -10,7 +10,8 @@ use lapis_remote_store::oauth::token::{
     exchange_code, parse_token_response, HttpPost, HttpResponse, ReqwestPost, TokenSet,
 };
 use lapis_remote_store::oauth::{
-    authorization_request, build_authorization_url, save_tokens, Provider,
+    authorization_request, build_authorization_url, save_tokens, ClientSource, Provider,
+    ResolvedClient,
 };
 use lapis_remote_store::{ErrorCode, MemorySecretStore, Result};
 
@@ -203,12 +204,17 @@ fn tokens_are_saved_under_the_remote() {
         expires_in: None,
         scope: None,
     };
-    save_tokens(&secrets, "remote-1", &tokens, Some("cs")).unwrap();
+    let client = ResolvedClient {
+        provider: Provider::Google,
+        client_id: "cid".into(),
+        client_secret: Some("cs".into()),
+        source: ClientSource::Host,
+    };
+    save_tokens(&secrets, "remote-1", &tokens, &client).unwrap();
     assert!(secrets.contains("remote-1/refresh-token"));
-    assert!(secrets.contains("remote-1/client-secret"));
-    let other = MemorySecretStore::default();
-    save_tokens(&other, "remote-1", &tokens, None).unwrap();
-    assert_eq!(other.len(), 1);
+    assert!(secrets.contains("remote-1/oauth-client-id"));
+    assert!(!secrets.contains("remote-1/client-secret"));
+    assert_eq!(secrets.len(), 2);
 }
 
 #[test]
@@ -221,7 +227,7 @@ fn providers_for_backends() {
     use lapis_remote_store::BackendConfig;
     let g = BackendConfig::Gdrive {
         root: None,
-        client_id: "x".into(),
+        client_id: None,
     };
     assert_eq!(Provider::for_backend(&g), Some(Provider::Google));
     assert_eq!(Provider::for_backend(&BackendConfig::Memory), None);

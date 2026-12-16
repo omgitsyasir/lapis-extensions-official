@@ -5,11 +5,12 @@ use std::sync::{Arc, Mutex};
 
 use opendal::{ErrorKind, Operator};
 
-use crate::backend::{build_operator, load_secrets};
+use crate::backend::{load_secrets, resolve_and_build};
 use crate::config::{validate_remote_id, EncryptionMode, RemoteConfig};
 use crate::crypto::{self, Keys, MasterKey};
 use crate::format::Format;
 use crate::layout::{format_key, Layout};
+use crate::oauth::HostOauthClients;
 use crate::secrets::{SecretStore, KEY};
 use crate::{Result, StoreError};
 
@@ -102,11 +103,21 @@ impl Store {
         })
     }
 
-    /// Loads the backend secrets and builds the operator (no I/O).
+    /// [`Store::from_config_with_clients`] without host OAuth clients.
     pub fn from_config(cfg: &RemoteConfig, secrets: Arc<dyn SecretStore>) -> Result<Self> {
+        Self::from_config_with_clients(cfg, secrets, &HostOauthClients::default())
+    }
+
+    /// Loads the backend secrets, resolves the OAuth client (the user's override, else the
+    /// host's) and builds the operator (no I/O).
+    pub fn from_config_with_clients(
+        cfg: &RemoteConfig,
+        secrets: Arc<dyn SecretStore>,
+        host: &HostOauthClients,
+    ) -> Result<Self> {
         validate_remote_id(&cfg.remote_id)?;
         let s = load_secrets(secrets.as_ref(), &cfg.remote_id, &cfg.backend)?;
-        let op = build_operator(&cfg.backend, &s)?;
+        let op = resolve_and_build(&cfg.backend, &s, host)?;
         Self::new(op, &cfg.remote_id, cfg.encryption, secrets)
     }
 

@@ -1,7 +1,10 @@
 //! Config parsing and operator building. Builders do no I/O, so nothing here connects.
 
 use lapis_remote_store::backend::{build_operator, load_secrets, BackendSecrets};
-use lapis_remote_store::secrets::{CLIENT_SECRET, REFRESH_TOKEN, S3_SECRET_KEY, WEBDAV_PASSWORD};
+use lapis_remote_store::oauth::{ClientSource, Provider, ResolvedClient};
+use lapis_remote_store::secrets::{
+    CLIENT_SECRET, OAUTH_CLIENT_ID, REFRESH_TOKEN, S3_SECRET_KEY, WEBDAV_PASSWORD,
+};
 use lapis_remote_store::{BackendConfig, ErrorCode, MemorySecretStore, RemoteConfig, SecretStore};
 
 fn all_secrets() -> BackendSecrets {
@@ -10,6 +13,39 @@ fn all_secrets() -> BackendSecrets {
         webdav_password: Some("dav-dummy".into()),
         refresh_token: Some("refresh-dummy".into()),
         client_secret: Some("client-dummy".into()),
+        oauth_client_id: None,
+    }
+}
+
+/// A host client with a secret for the backend's provider (none for other backends).
+fn client_for(cfg: &BackendConfig) -> Option<ResolvedClient> {
+    Provider::for_backend(cfg).map(|provider| ResolvedClient {
+        provider,
+        client_id: "id".into(),
+        client_secret: Some("host-dummy".into()),
+        source: ClientSource::Host,
+    })
+}
+
+fn build(cfg: &BackendConfig, s: &BackendSecrets) -> lapis_remote_store::Result<opendal::Operator> {
+    build_operator(cfg, s, client_for(cfg).as_ref())
+}
+
+fn drive(kind: &str, root: Option<&str>) -> BackendConfig {
+    let root = root.map(Into::into);
+    match kind {
+        "gdrive" => BackendConfig::Gdrive {
+            root,
+            client_id: None,
+        },
+        "onedrive" => BackendConfig::Onedrive {
+            root,
+            client_id: None,
+        },
+        _ => BackendConfig::Dropbox {
+            root,
+            client_id: None,
+        },
     }
 }
 
@@ -33,7 +69,7 @@ fn webdav(endpoint: &str) -> BackendConfig {
 }
 
 fn code(cfg: &BackendConfig, s: &BackendSecrets) -> ErrorCode {
-    build_operator(cfg, s).unwrap_err().code
+    build(cfg, s).unwrap_err().code
 }
 
 #[test]
@@ -45,50 +81,24 @@ fn every_backend_builds_offline() {
             s3("bucket", "us-east-1", Some("http://127.0.0.1:9000")),
             "s3",
         ),
-        (
-            BackendConfig::Gdrive {
-                root: None,
-                client_id: "id".into(),
-            },
-            "gdrive",
-        ),
-        (
-            BackendConfig::Onedrive {
-                root: None,
-                client_id: "id".into(),
-            },
-            "onedrive",
-        ),
-        (
-            BackendConfig::Dropbox {
-                root: None,
-                client_id: "id".into(),
-            },
-            "dropbox",
-        ),
+        (drive("gdrive", None), "gdrive"),
+        (drive("onedrive", None), "onedrive"),
+        (drive("dropbox", None), "dropbox"),
         (webdav("https://dav.example.com/files"), "webdav"),
         (BackendConfig::Fs { root: fs_root }, "fs"),
         (BackendConfig::Memory, "memory"),
     ];
     for (cfg, scheme) in cases {
-        let op = build_operator(&cfg, &all_secrets()).unwrap();
+        let op = build(&cfg, &all_secrets()).unwrap();
         assert_eq!(op.info().scheme(), scheme);
         assert_eq!(cfg.kind(), scheme);
     }
-    let gdrive = BackendConfig::Gdrive {
-        root: None,
-        client_id: "id".into(),
-    };
-    let root = build_operator(&gdrive, &all_secrets())
+    let root = build(&drive("gdrive", None), &all_secrets())
         .unwrap()
         .info()
         .root();
     assert!(root.starts_with("/Lapis"), "{root}");
-    let onedrive = BackendConfig::Onedrive {
-        root: None,
-        client_id: "id".into(),
-    };
-    let root = build_operator(&onedrive, &all_secrets())
+    let root = build(&drive("onedrive", None), &all_secrets())
         .unwrap()
         .info()
         .root();
@@ -117,33 +127,28 @@ fn drive_failures() {
         refresh_token: None,
         ..all_secrets()
     };
-    let no_client_secret = BackendSecrets {
-        client_secret: None,
-        ..all_secrets()
-    };
-    let gdrive = BackendConfig::Gdrive {
-        root: None,
-        client_id: "id".into(),
-    };
-    let dropbox = BackendConfig::Dropbox {
-        root: None,
-        client_id: "id".into(),
-    };
-    for cfg in [&gdrive, &dropbox] {
-        assert_eq!(code(cfg, &no_refresh), ErrorCode::AuthRequired);
-        assert_eq!(code(cfg, &no_client_secret), ErrorCode::Config);
+    for kind in ["gdrive", "onedrive", "dropbox"] {
+        let cfg = drive(kind, None);
+        assert_eq!(code(&cfg, &no_refresh), ErrorCode::AuthRequired);
+        let err = build_operator(&cfg, &all_secrets(), None).unwrap_err();
+        assert_eq!(err.code, ErrorCode::OauthClientMissing);
     }
-    let onedrive = BackendConfig::Onedrive {
+    let long_id = BackendConfig::Gdrive {
         root: None,
-        client_id: "id".into(),
+        client_id: Some("x".repeat(257)),
     };
-    assert!(build_operator(&onedrive, &no_client_secret).is_ok());
-    assert_eq!(code(&onedrive, &no_refresh), ErrorCode::AuthRequired);
-    let empty_id = BackendConfig::Gdrive {
+    assert_eq!(code(&long_id, &all_secrets()), ErrorCode::Config);
+    let spaced_id = BackendConfig::Gdrive {
         root: None,
-        client_id: String::new(),
+        client_id: Some("a b".into()),
     };
-    assert_eq!(code(&empty_id, &all_secrets()), ErrorCode::Config);
+    assert_eq!(code(&spaced_id, &all_secrets()), ErrorCode::Config);
+    let blank_id = BackendConfig::Gdrive {
+        root: None,
+        client_id: Some("  ".into()),
+    };
+    assert!(blank_id.validate().is_ok());
+    assert_eq!(blank_id.user_client_id(), None);
 }
 
 #[test]
@@ -154,8 +159,8 @@ fn webdav_and_root_failures() {
         code(&webdav("http://example.com/dav"), &s),
         ErrorCode::Config
     );
-    assert!(build_operator(&webdav("http://127.0.0.1:8080"), &s).is_ok());
-    assert!(build_operator(&webdav("http://localhost:8080"), &s).is_ok());
+    assert!(build(&webdav("http://127.0.0.1:8080"), &s).is_ok());
+    assert!(build(&webdav("http://localhost:8080"), &s).is_ok());
     let no_pw = BackendSecrets {
         webdav_password: None,
         ..all_secrets()
@@ -164,11 +169,10 @@ fn webdav_and_root_failures() {
         code(&webdav("https://dav.example.com"), &no_pw),
         ErrorCode::Config
     );
-    let dotdot = BackendConfig::Dropbox {
-        root: Some("/a/../b".into()),
-        client_id: "id".into(),
-    };
-    assert_eq!(code(&dotdot, &s), ErrorCode::Config);
+    assert_eq!(
+        code(&drive("dropbox", Some("/a/../b")), &s),
+        ErrorCode::Config
+    );
     let fs_dotdot = BackendConfig::Fs {
         root: "C:\\data\\..\\x".into(),
     };
@@ -207,7 +211,7 @@ fn documented_examples_parse() {
     let kinds: Vec<&str> = configs.iter().map(|c| c.backend.kind()).collect();
     assert_eq!(
         kinds,
-        ["s3", "s3", "s3", "gdrive", "onedrive", "dropbox", "webdav", "fs"]
+        ["s3", "s3", "s3", "gdrive", "gdrive", "onedrive", "dropbox", "webdav", "fs"]
     );
     for c in &configs {
         c.backend.validate().unwrap();
@@ -223,27 +227,33 @@ fn load_secrets_reads_only_required_names() {
     store.set("r1", CLIENT_SECRET, "cs").unwrap();
     store.set("r1", S3_SECRET_KEY, "unrelated").unwrap();
     store.set("r1", WEBDAV_PASSWORD, "unrelated").unwrap();
-    let cfg = BackendConfig::Onedrive {
-        root: None,
-        client_id: "id".into(),
-    };
-    let s = load_secrets(&store, "r1", &cfg).unwrap();
-    assert_eq!(s.refresh_token.as_deref(), Some("rt"));
-    assert_eq!(s.client_secret, None);
-    assert_eq!(s.s3_secret_key, None);
-    assert_eq!(s.webdav_password, None);
-    let cfg = BackendConfig::Gdrive {
-        root: None,
-        client_id: "id".into(),
-    };
-    let s = load_secrets(&store, "r1", &cfg).unwrap();
-    assert_eq!(s.client_secret.as_deref(), Some("cs"));
+    store.set("r1", OAUTH_CLIENT_ID, "cid").unwrap();
+    for kind in ["gdrive", "onedrive", "dropbox"] {
+        let s = load_secrets(&store, "r1", &drive(kind, None)).unwrap();
+        assert_eq!(s.refresh_token.as_deref(), Some("rt"));
+        assert_eq!(s.client_secret.as_deref(), Some("cs"));
+        assert_eq!(s.oauth_client_id.as_deref(), Some("cid"));
+        assert_eq!(s.s3_secret_key, None);
+        assert_eq!(s.webdav_password, None);
+    }
+    let s = load_secrets(&store, "r1", &BackendConfig::Memory).unwrap();
+    assert_eq!(s.refresh_token, None);
 }
 
 #[test]
 fn debug_hides_secret_values() {
-    let text = format!("{:?}", all_secrets());
-    for secret in ["s3-dummy", "dav-dummy", "refresh-dummy", "client-dummy"] {
+    let s = BackendSecrets {
+        oauth_client_id: Some("cid-dummy".into()),
+        ..all_secrets()
+    };
+    let text = format!("{s:?}");
+    for secret in [
+        "s3-dummy",
+        "dav-dummy",
+        "refresh-dummy",
+        "client-dummy",
+        "cid-dummy",
+    ] {
         assert!(!text.contains(secret), "{text}");
     }
     assert!(text.contains("<set>"));
