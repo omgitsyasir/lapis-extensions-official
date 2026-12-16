@@ -15,23 +15,35 @@ pub(crate) struct Rendered {
     pub problem: Option<Problem>,
     /// A run is selected (shown, or hidden by its settings): re-render every minute.
     pub run_selected: bool,
-    /// The selected run's settings read focus or idle time.
+    /// The selected run's settings read focus or idle time, or the browsing presence could
+    /// show and `idleHideMinutes` is set.
     pub needs_probe: bool,
     /// Render again at this Unix millisecond (the end of an achievement flash).
     pub wake_at_ms: Option<u64>,
 }
 
-/// The browsing presence: no live run, `browsing` on, the launcher idle and a valid host id.
-fn browsing(state: &State) -> Option<PresencePlan> {
-    if !state.host.launcher_idle {
-        return None;
+/// The browsing presence: no live run, `browsing` on, the launcher window shown, the host id
+/// valid and the input-idle check (`idleHideMinutes`) not fired; unknown idle never hides.
+/// Also whether the idle probe is needed (the presence could show and the setting is set).
+fn browsing(state: &State, sample: &Sample) -> (Option<PresencePlan>, bool) {
+    if !state.host.launcher_visible {
+        return (None, false);
     }
-    let application_id = state.host.application_id()?.to_owned();
-    let activity = browsing_library_activity(&state.browsing_settings())?;
-    Some(PresencePlan {
-        application_id,
+    let Some(application_id) = state.host.application_id() else {
+        return (None, false);
+    };
+    let settings = state.browsing_settings();
+    let Some(activity) = browsing_library_activity(&settings) else {
+        return (None, false);
+    };
+    let minutes = settings.hide_after_idle_minutes;
+    let idle_fired =
+        minutes.is_some_and(|m| sample.idle_seconds.is_some_and(|s| s >= u64::from(m) * 60));
+    let plan = (!idle_fired).then(|| PresencePlan {
+        application_id: application_id.to_owned(),
         activity,
-    })
+    });
+    (plan, minutes.is_some())
 }
 
 /// Renders the state at `now_ms` with the latest probe sample.
@@ -83,7 +95,7 @@ pub(crate) fn render(state: &State, now_ms: u64, sample: &Sample) -> Rendered {
             }
         }
     } else if state.runs.is_empty() {
-        out.plan = browsing(state);
+        (out.plan, out.needs_probe) = browsing(state, sample);
     }
     let host_problem = state
         .host

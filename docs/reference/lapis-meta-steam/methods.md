@@ -194,7 +194,7 @@ is not a Steam app id); [`-32000`](errors.md#-32000) with
 
 ```text
 > {"jsonrpc":"2.0","id":1,"method":"presenceText","params":{"protocolVersion":1,"capability":"metadata:steam","externalId":"440","language":"de-DE","dataDir":"."}}
-< {"jsonrpc":"2.0","id":1,"result":{"fallback":{"language":"en","tokens":{"#TF_RichPresence_Display":"{#TF_RichPresence_State_%state%}","#TF_RichPresence_State_MainMenu":"Main Menu",...}},"fetchedAtMs":1765584000000,"format":"steam-rich-presence","language":"de-DE","maxAgeSeconds":86400,"tokens":{"#TF_RichPresence_Display":"{#TF_RichPresence_State_%state%}","#TF_RichPresence_State_MainMenu":"Hauptmenü",...}}}
+< {"jsonrpc":"2.0","id":1,"result":{"format":"steam-rich-presence","language":"de-DE","tokens":{"#TF_RichPresence_Display":"{#TF_RichPresence_State_%state%}","#TF_RichPresence_State_MainMenu":"Hauptmenü",...},"fallback":{"language":"en","tokens":{"#TF_RichPresence_Display":"{#TF_RichPresence_State_%state%}","#TF_RichPresence_State_MainMenu":"Main Menu",...}},"fetchedAtMs":1765584000000,"maxAgeSeconds":86400}}
 ```
 
 Recorded answers: [fixtures/steam/presence/](../../../fixtures/steam/presence/).

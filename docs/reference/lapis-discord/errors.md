@@ -198,6 +198,8 @@ extension lacks the `library` permission, or core is older than P8-core-02.
 
 **Example** `{"code":"discord.library-missing","message":"the engine does not answer getGame: grant the library permission or update Lapis"}`
 
-**Notes** Sticky until the process restarts: no further engine requests are sent and nothing is
-shown for runs (the browsing presence still shows when no run is live). The user grants the
-`library` permission or updates Lapis; the state clears when the service starts again.
+**Notes** The failed call is not retried and nothing is shown for runs (the browsing presence
+still shows when no run is live). Later triggers still ask, and the next successful `getGame` or
+`getPresenceText` (any non-error answer, `null` text included) clears it with a
+`statusChanged`. The user grants the `library` permission or updates Lapis; both normally
+reinstall or update the extension, which restarts the sidecar anyway.

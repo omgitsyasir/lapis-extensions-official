@@ -307,7 +307,7 @@
     "browsing": {
       "type": "boolean",
       "title": "Browsing library",
-      "description": "Show \"Browsing library\" while the launcher is idle and no game runs.",
+      "description": "Show \"Browsing library\" while the launcher window is shown, no game runs and you are not idle.",
       "default": false
     }
   }

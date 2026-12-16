@@ -70,7 +70,8 @@ pub struct State {
     pub host: HostParams,
     /// The extension config file (the defaults layer of the settings).
     pub config: Map<String, Value>,
-    /// Sticky: the engine answered `-32601`, no further engine requests.
+    /// The engine answered `-32601` (not retried; runs are not shown); the next successful
+    /// `getGame` or `getPresenceText` clears it.
     pub library_missing: bool,
     next_seq: u64,
     next_generation: u64,

@@ -147,23 +147,28 @@ async fn get_game_timeout_keeps_the_previous_facts() {
     assert_eq!(h.requests("getGame").len(), 2);
 }
 
+fn last_problem(h: &Harness) -> serde_json::Value {
+    h.statuses()
+        .last()
+        .map(|s| s["problem"]["code"].clone())
+        .unwrap_or_default()
+}
+
 #[tokio::test(start_paused = true)]
-async fn method_not_found_reports_library_missing_and_stops_requests() {
+async fn method_not_found_reports_library_missing_without_retries() {
     let mut h = Harness::start(json!({}));
     h.game(GAME, Reply::Error(-32601, None));
     h.initialize(host()).await;
     h.event(run_started(GAME, "r1", &[1], STARTED));
-    until(|| {
-        h.statuses()
-            .iter()
-            .any(|s| s["problem"]["code"] == "discord.library-missing")
-    })
-    .await;
-    h.event(json!({"type": "gameChanged", "gameId": GAME}));
-    h.event(run_started("g-other", "r2", &[2], STARTED + 1));
-    h.event(json!({"type": "eventsDropped", "count": 1}));
+    until(|| last_problem(&h) == "discord.library-missing").await;
+    // No retry schedule: nothing more is asked without a trigger.
     tokio::time::sleep(Duration::from_secs(400)).await;
     assert_eq!(h.requests("getGame").len(), 1);
+    // A trigger asks again; another -32601 keeps the problem and shows nothing.
+    h.event(json!({"type": "gameChanged", "gameId": GAME}));
+    until(|| h.requests("getGame").len() == 2).await;
+    tokio::time::sleep(Duration::from_secs(400)).await;
+    assert_eq!(h.requests("getGame").len(), 2);
     assert!(h.requests("getPresenceText").is_empty());
     assert!(h.activities().is_empty());
     let status = h.request("status", json!({})).await;
@@ -171,6 +176,33 @@ async fn method_not_found_reports_library_missing_and_stops_requests() {
         status["result"]["problem"]["code"],
         "discord.library-missing"
     );
+}
+
+#[tokio::test(start_paused = true)]
+async fn library_missing_clears_after_a_successful_engine_call() {
+    let mut h = Harness::start(json!({}));
+    h.game(GAME, Reply::Error(-32601, None));
+    h.initialize(host()).await;
+    h.event(run_started(GAME, "r1", &[1], STARTED));
+    until(|| last_problem(&h) == "discord.library-missing").await;
+    // getGame answers now: cleared (statusChanged), the run is shown.
+    h.game(GAME, Reply::Result(game_json(GAME, TITLE)));
+    h.text(GAME, "en", Reply::Result(serde_json::Value::Null));
+    h.event(json!({"type": "gameChanged", "gameId": GAME}));
+    h.wait_shown(TITLE).await;
+    until(|| last_problem(&h).is_null()).await;
+    // getPresenceText -32601 sets it again; a later `null` text answer alone clears it.
+    let lang = |l: &str| json!({"hostParams": {"applicationId": APP, "language": l}});
+    h.text(GAME, "de", Reply::Error(-32601, None));
+    h.notify("hostParamsChanged", lang("de"));
+    until(|| last_problem(&h) == "discord.library-missing").await;
+    h.wait_cleared().await;
+    let games = h.requests("getGame").len();
+    h.text(GAME, "fr", Reply::Result(serde_json::Value::Null));
+    h.notify("hostParamsChanged", lang("fr"));
+    until(|| last_problem(&h).is_null()).await;
+    h.wait_shown(TITLE).await;
+    assert_eq!(h.requests("getGame").len(), games);
 }
 
 #[tokio::test(start_paused = true)]

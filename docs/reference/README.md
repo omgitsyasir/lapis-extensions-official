@@ -361,7 +361,7 @@ Overview, layout, crypto, secrets, OAuth setup, instance config and known limits
   codes and daemon calls are surfaces of `lapis-p2p`, and its Remote wire is the separate
   `lapis-p2p-sync` package. `lapis-p2p-sync` reports no usage or quota.
 - `lapis-discord` has no manifest or package until part B phase 2b; its host params
-  (`applicationId`, `launcherIdle`, `language`), the `event` types and the engine requests
+  (`applicationId`, `launcherVisible`, `language`), the `event` types and the engine requests
   `getGame` / `getPresenceText` (core's methods) are documented in
   [lapis-discord/methods.md](lapis-discord/methods.md) but are not surfaces of their own. Its
   `game-settings.schema.json` keys have no docs-check category; they are

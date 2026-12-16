@@ -11,7 +11,9 @@ pub(crate) const MAX_TOKENS: usize = 4096;
 pub(crate) const MAX_NAME_BYTES: usize = 128;
 pub(crate) const MAX_VALUE_BYTES: usize = 1024;
 pub(crate) const MAX_LINE_BYTES: usize = 1024 * 1024;
-/// Room for the JSON-RPC envelope around the result and the newline.
+/// Room for the JSON-RPC envelope around the result and the newline: `{"jsonrpc":"2.0","id":1,
+/// "result":` + `}` + newline is 35 bytes. The 64-byte allowance assumes the response id stays
+/// 1 (`wire::REQUEST_ID`); a larger id needs this re-checked.
 pub(crate) const ENVELOPE_HEADROOM: usize = 64;
 
 /// The tokens of `table` within the limits: (1) without empty or oversize names and oversize

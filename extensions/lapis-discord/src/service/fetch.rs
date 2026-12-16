@@ -1,7 +1,8 @@
 //! Fetching from the engine: at most one `getGame` in flight per game (a trigger meanwhile
 //! runs it once more after), `getPresenceText` once the game is known, retries after 15 s,
-//! 60 s and 300 s, and the sticky library-missing state. Results come back to the driver as
-//! [`Input::GameFetched`] and [`Input::TextFetched`].
+//! 60 s and 300 s, and the library-missing state (set by `-32601`, not retried, cleared by the
+//! next successful call). Results come back to the driver as [`Input::GameFetched`] and
+//! [`Input::TextFetched`].
 
 use std::time::Duration;
 
@@ -35,9 +36,6 @@ fn kind(err: &EngineError) -> String {
 impl<E: EngineApi> Driver<E> {
     /// Asks for the game record, unless one request is in flight (then once more after it).
     pub(crate) fn request_game(&mut self, game_id: &str) {
-        if self.state.library_missing {
-            return;
-        }
         let Some(entry) = self.state.games.get_mut(game_id) else {
             return;
         };
@@ -62,9 +60,6 @@ impl<E: EngineApi> Driver<E> {
     /// Asks for the presence text in the host language, once the game is known and unless it
     /// is known, in flight or waiting for a retry.
     pub(crate) fn request_text(&mut self, game_id: &str) {
-        if self.state.library_missing {
-            return;
-        }
         let language = self.state.host.language_or_default().to_owned();
         let Some(entry) = self.state.games.get_mut(game_id) else {
             return;
@@ -92,7 +87,15 @@ impl<E: EngineApi> Driver<E> {
     fn set_library_missing(&mut self) {
         if !self.state.library_missing {
             self.state.library_missing = true;
-            (self.log)("the engine does not offer getGame (-32601): no further engine requests");
+            (self.log)("the engine does not offer getGame (-32601): not retried");
+        }
+    }
+
+    /// A successful `getGame` or `getPresenceText` (`null` included) clears library-missing.
+    fn clear_library_missing(&mut self) {
+        if self.state.library_missing {
+            self.state.library_missing = false;
+            (self.log)("the engine answered again: library-missing cleared");
         }
     }
 
@@ -102,6 +105,9 @@ impl<E: EngineApi> Driver<E> {
         generation: u64,
         result: Result<Box<GameDto>, EngineError>,
     ) {
+        if result.is_ok() {
+            self.clear_library_missing();
+        }
         let Some(entry) = self
             .state
             .games
@@ -152,6 +158,9 @@ impl<E: EngineApi> Driver<E> {
         language: String,
         result: Result<Option<PresenceTextDto>, EngineError>,
     ) {
+        if result.is_ok() {
+            self.clear_library_missing();
+        }
         let Some(entry) = self
             .state
             .games

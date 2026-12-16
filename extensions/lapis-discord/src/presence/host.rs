@@ -1,9 +1,9 @@
 //! Host params: values the host passes to the service in `initialize.hostParams` and the
 //! `hostParamsChanged` notification (the whole object each time). Read: `applicationId` (the
-//! host's Discord application), `launcherIdle` (the launcher is idle, for the browsing
-//! presence) and `language` (the host's BCP 47 UI language, supplied by the engine). Nothing
-//! is compiled in: there is no built-in Lapis Discord application id. Host params are never
-//! logged.
+//! host's Discord application), `launcherVisible` (the launcher window is shown, not
+//! minimized or hidden to the tray; gates the browsing presence) and `language` (the host's
+//! BCP 47 UI language, supplied by the engine). Nothing is compiled in: there is no built-in
+//! Lapis Discord application id. Host params are never logged.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -25,8 +25,9 @@ pub struct HostParams {
     pub application_id: Option<String>,
     /// The host's UI language (a non-empty string; not validated further).
     pub language: Option<String>,
-    /// Whether the launcher is idle (for the browsing presence); `false` unless `true` was sent.
-    pub launcher_idle: bool,
+    /// Whether the launcher window is shown (not minimized or hidden to the tray), for the
+    /// browsing presence; `false` unless `true` was sent.
+    pub launcher_visible: bool,
 }
 
 impl HostParams {
@@ -42,7 +43,8 @@ impl HostParams {
             .and_then(Value::as_str)
             .filter(|lang| !lang.trim().is_empty())
             .map(str::to_owned);
-        params.launcher_idle = value.get("launcherIdle").and_then(Value::as_bool) == Some(true);
+        params.launcher_visible =
+            value.get("launcherVisible").and_then(Value::as_bool) == Some(true);
         params
     }
 

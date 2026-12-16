@@ -215,4 +215,4 @@ so it has no docs-check category.
 
 **Example** `{"browsing": true}`
 
-**Notes** Internal `Settings.browsing_library`: the "Browsing library" presence while the launcher is idle. Read from the config only; a per-game value is ignored (and core refuses it: not a game setting).
+**Notes** Internal `Settings.browsing_library`: the "Browsing library" presence while the launcher window is shown (host param `launcherVisible`), no run is live and `idleHideMinutes` has not fired. Read from the config only; a per-game value is ignored (and core refuses it: not a game setting).

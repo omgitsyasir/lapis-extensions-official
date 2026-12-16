@@ -229,7 +229,8 @@ fn generic(s: &Settings, run: &RunState) -> Activity {
     activity
 }
 
-/// The "Browsing library" presence while the launcher is idle; `None` unless
+/// The "Browsing library" presence (shown while the launcher window is visible and nothing
+/// runs; the service applies those gates and the input-idle check); `None` unless
 /// `browsing` is on (it is off by default; defaults only) and presence is enabled.
 pub fn browsing_library_activity(settings: &Settings) -> Option<Activity> {
     (settings.enabled && settings.browsing_library && settings.privacy != Privacy::Off).then(|| {

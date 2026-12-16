@@ -82,8 +82,8 @@ Core clears the environment of sidecars (Q5), so `:0` with `$HOME/.Xauthority` (
 ## Host params
 
 `initialize.hostParams` and `hostParamsChanged {hostParams}` (the whole object each time, never
-a restart): `applicationId` (the host's Discord application), `launcherIdle` (for the browsing
-presence) and `language` (engine-supplied BCP 47 UI language; presence text is requested in
+a restart): `applicationId` (the host's Discord application), `launcherVisible` (the launcher window is shown; gates the
+browsing presence with the input-idle check) and `language` (engine-supplied BCP 47 UI language; presence text is requested in
 it, `en` when absent). Unknown members are ignored, a mistyped member reads as its default.
 Host params are never logged. Details: [methods.md](methods.md#initialize).
 
@@ -143,7 +143,7 @@ started through a store client (Steam, Epic, ...) is not among the run's pids, s
 | `ipc::supervisor` | `Supervisor`: keeps the desired presence on Discord, reconnecting as needed. |
 | `presence::settings` | The internal model: `Settings` (defaults) and `GameOverrides` (per game); `settings_merge::effective` merges them. |
 | `presence::settings_wire` | The stored format (the launcher's keys) to `Settings`: `parse_layers(config, game)` gives `EffectiveSettings` (settings plus the game's `applicationId`). |
-| `presence::host` | `HostParams`: `applicationId`, `launcherIdle`, `language`. |
+| `presence::host` | `HostParams`: `applicationId`, `launcherVisible`, `language`. |
 | `presence::input` | `GameFacts`, `RunState`, `Localization`: what the service fills from the engine. |
 | `presence::privacy`, `template`, `steam`, `activity`, `build` | The mapping from settings and inputs to a Discord activity (`build_effective`; `build` merges the model first). |
 

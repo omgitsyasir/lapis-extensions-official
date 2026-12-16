@@ -25,7 +25,7 @@ from `hostParams` (missing or not an object: the defaults):
 | Member | Type | Meaning |
 | :--- | :--- | :--- |
 | `applicationId` | string | The host's Discord application (17 to 20 digits); used when the game has no `applicationId` of its own. An invalid id counts as absent and is reported as [`discord.invalid-setting`](errors.md#discordinvalid-setting) in [`status`](#status). |
-| `launcherIdle` | boolean | The launcher is idle: with no live run and `browsing` on, the "Browsing library" presence shows. Anything but `true` is `false`. |
+| `launcherVisible` | boolean | The launcher window is shown (not minimized or hidden to the tray). The "Browsing library" presence needs it `true`, with `browsing` on, no live run and the input-idle check (`idleHideMinutes`) not fired. Absent or anything but `true` is `false`. `launcherIdle` is no longer read. |
 | `language` | string | The host's BCP 47 UI language, supplied by the engine; presence text is requested in it. Absent or empty: `en`. |
 
 Other members are ignored. `deviceId` and `engineVersion` are not used.
@@ -39,7 +39,7 @@ good).
 **Events** Starts the service: from now on [`event`](#event) notifications are handled and
 [`statusChanged`](#statuschanged) is sent on every status change.
 
-**Example** `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"kind":"Service","deviceId":"9e2a0000-0000-4000-8000-000000000001","engineVersion":"0.1.0-beta.10","hostParams":{"applicationId":"123456789012345678","launcherIdle":true,"language":"de"}}}`
+**Example** `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"kind":"Service","deviceId":"9e2a0000-0000-4000-8000-000000000001","engineVersion":"0.1.0-beta.10","hostParams":{"applicationId":"123456789012345678","launcherVisible":true,"language":"de"}}}`
 answers `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}`.
 
 **Notes** A second `initialize` only applies its `hostParams` again. Events and
@@ -58,7 +58,7 @@ logged.
 | :--- | :--- | :--- |
 | `discord` | `"connected"` \| `"disconnected"` | The Discord IPC link. With nothing to show the service does not connect, so `disconnected` is normal then. |
 | `showing` | boolean | An activity is currently set in Discord: something is wanted (a game's presence or the browsing presence) and the link is connected. Never `null`. |
-| `problem` | `{code, message}` | Absent when there is none. In priority order: [`discord.library-missing`](errors.md#discordlibrary-missing), [`discord.invalid-setting`](errors.md#discordinvalid-setting) (the host's `applicationId` is invalid), [`discord.application-id-missing`](errors.md#discordapplication-id-missing) (the shown run has no application id). |
+| `problem` | `{code, message}` | Absent when there is none; at most one, see [Problem codes](#problem-codes). |
 
 **Errors** none.
 
@@ -71,6 +71,22 @@ logged.
 `showing` does not tell a game from browsing, and Discord rejecting an activity
 (`discord.rejected`) is not reflected.
 
+#### Problem codes
+
+Every code `problem` can carry, in order of precedence (the first that applies is reported):
+
+| `problem.code` | Meaning | Fix the launcher should offer |
+| :--- | :--- | :--- |
+| [`discord.library-missing`](errors.md#discordlibrary-missing) | The engine answered `getGame` or `getPresenceText` with `-32601`: the extension lacks the `library` permission, or the engine is older than P8. Not retried; no game presence is shown; browsing can still show, but only while no run is live. Cleared by the next successful `getGame` or `getPresenceText` (any non-error answer, a `null` presence text included), with a `statusChanged`. | "Grant permission": open Extensions → lapis-discord permissions. If the permission is already granted, the engine is too old; show "Update Lapis". |
+| [`discord.invalid-setting`](errors.md#discordinvalid-setting) | The host param `applicationId` is not 17 to 20 digits. It is treated as absent. Reported whether or not anything would show. | No user fix: the launcher build's `LAPIS_DISCORD_APP_ID` is malformed. Show the message and do not offer an action. |
+| [`discord.application-id-missing`](errors.md#discordapplication-id-missing) | A run is selected and its privacy is not off, but there is no application id: no per-game `applicationId` and no host param. | Open the game's settings → Discord → application id. Or, if the build has no host id, explain that this build ships without one. |
+
+Codes not in the table, such as [`discord.not-running`](errors.md#discordnot-running) and
+[`discord.rejected`](errors.md#discordrejected), are Discord IPC errors. They never appear in
+`status.problem`; `discord: "disconnected"` reflects them instead. Permissions come from the
+manifest at install, so gaining `library` normally means a reinstall or update, which restarts
+the sidecar anyway; clearing `discord.library-missing` without a restart covers the rest.
+
 ### `hostParamsChanged`
 
 **Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
@@ -82,7 +98,7 @@ logged.
 **Errors** n/a
 
 **Events** The presence is rendered again: a new `applicationId` reconnects Discord with it, a
-`launcherIdle` change shows or clears the browsing presence. A changed `language` requests
+`launcherVisible` change shows or clears the browsing presence. A changed `language` requests
 `getPresenceText` again for every live game. May change [`statusChanged`](#statuschanged).
 
 **Example** `{"jsonrpc":"2.0","method":"hostParamsChanged","params":{"hostParams":{"applicationId":"223456789012345678","language":"en"}}}`
@@ -207,16 +223,21 @@ Rules:
   unresolved (the `unresolved` setting decides what shows). Only the format
   `steam-rich-presence` is used (`tokens` in the language, `fallback.tokens` as English);
   another format is ignored and not asked again.
-- `-32601` (a core without these calls, or no `library` permission) sets the sticky problem
-  [`discord.library-missing`](errors.md#discordlibrary-missing): no further engine requests
-  and nothing shown for runs (browsing still can).
+- `-32601` from `getGame` or `getPresenceText` (a core without these calls, or no `library`
+  permission) sets the problem [`discord.library-missing`](errors.md#discordlibrary-missing):
+  that call is not retried and nothing is shown for runs (browsing still can while no run is
+  live). Later triggers (`runStarted`, game changed, `eventsDropped`, a language change) still
+  ask, and the next successful `getGame` or `getPresenceText` (`null` text included) clears
+  it.
 
 ## Which run is shown
 
 The live run with the greatest `startedAtMs` (ties: the later `runStarted`), among runs whose
 game has been read and was found. While a newer run's game is still being read, the previous
 run stays shown; when the shown run ends, the next one is chosen. With no live run at all,
-browsing shows when the config's `browsing` is on, `launcherIdle` is true and the host's
-`applicationId` is valid; otherwise nothing.
+browsing shows when the config's `browsing` is on, `launcherVisible` is true, the host's
+`applicationId` is valid and the input-idle check has not fired (config `idleHideMinutes`; the
+idle probe is polled every 2 s while browsing could show and the setting is set; unknown idle
+never hides); otherwise nothing.
 
 [sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md
