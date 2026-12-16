@@ -1,10 +1,58 @@
 # `lapis-discord` errors
 
-Every failure is a `DiscordError { code, message }` (`src/error.rs`). The JSON-RPC envelope is
-TODO until the sidecar wire (after core v0.1.0-beta.10); presumably `-32000` with `data.code`, as
-in the other extensions. Codes are kebab-case because the sidecar protocol requires `data.code`
-to match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are cut to 2 KiB.
+Every failure inside the service is a `DiscordError { code, message }` (`src/error.rs`). Codes
+are kebab-case because the sidecar protocol requires `data.code` to match
+`^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are cut to 2 KiB.
 `ErrorCode::retryable` is true for `discord.not-running`, `discord.closed` and `discord.io`.
+
+On the wire (phase 2a) neither method fails: `initialize` and `status` always answer, and an
+unknown method is [`-32601`](#-32601). The codes reach the host as the `problem` of
+[`status`](methods.md#status) and [`statusChanged`](methods.md#statuschanged)
+(`discord.library-missing`, `discord.invalid-setting`, `discord.application-id-missing`); the
+link errors (`discord.not-running`, `discord.closed`, ...) are retried by the supervisor and
+show as `discord: "disconnected"`. The envelope for a failing method would be
+[`-32000`](#-32000) with `data.code` and `data.retryable`, as in the other extensions.
+
+## Wire codes
+
+### `-32000`
+
+**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** The JSON-RPC server error with `data: {code, retryable}`. This service sends none
+today. It reads it in the engine's answers to its own requests: `data.code` `game.notFound`
+drops the game, `extension.rateLimited` is retried after 1 s (at most 3 times), any other code
+counts as a failed request (retried per the schedule in [methods.md](methods.md#requests-to-the-engine)).
+
+**Events** n/a
+
+**Example** `{"code":-32000,"message":"game not found","data":{"code":"game.notFound","retryable":false}}`
+
+**Notes** `src/wire.rs` `SERVER_ERROR`; the engine's codes are in `src/contract/requests.rs`.
+
+### `-32601`
+
+**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** Sent for any request other than `initialize` and `status` (no `data`). Received in
+an answer to `getGame` or `getPresenceText`, it means the engine does not offer them (no
+`library` permission, or a core before P8-core-02): [`discord.library-missing`](#discordlibrary-missing).
+
+**Events** n/a
+
+**Example** `{"code":-32601,"message":"method not found"}`
+
+**Notes** `src/wire.rs` `METHOD_NOT_FOUND`.
+
+## Error codes
 
 ### `discord.not-running`
 
@@ -20,7 +68,7 @@ to match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are c
 
 **Example** `discord.not-running: no Discord IPC endpoint answered; is Discord running?`
 
-**Notes** Not shown to the user while the supervisor retries (1, 2, 4, 8, 16, then every 30 s). The future `status` may report it.
+**Notes** Not shown to the user while the supervisor retries (1, 2, 4, 8, 16, then every 30 s); [`status`](methods.md#status) reports `discord: "disconnected"`.
 
 ### `discord.handshake`
 
@@ -100,7 +148,7 @@ to match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are c
 
 **Example** `discord.invalid-setting: at most 2 buttons`
 
-**Notes** The future settings UI (P8-launcher-01) shows it next to the field.
+**Notes** The future settings UI (P8-launcher-01) shows it next to the field. An invalid host `applicationId` is reported as the `problem` of [`status`](methods.md#status).
 
 ### `discord.application-id-missing`
 
@@ -116,7 +164,7 @@ to match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are c
 
 **Example** `discord.application-id-missing: no Discord application id: set one for the game or let the host provide one`
 
-**Notes** Set a per-game id, or have the host pass `applicationId` in its host params (planned for core beta.10).
+**Notes** Set a per-game id, or have the host pass `applicationId` in its host params. Reported as the `problem` of [`status`](methods.md#status) while the shown run has no id.
 
 ### `discord.io`
 
@@ -133,3 +181,23 @@ to match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are c
 **Example** `discord.io: Discord did not answer SET_ACTIVITY in time`
 
 **Notes** The supervisor drops the session and reconnects.
+
+### `discord.library-missing`
+
+**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** Retryable: No. The engine answered `getGame` or `getPresenceText` with `-32601`: the
+extension lacks the `library` permission, or core is older than P8-core-02.
+
+**Events** Reported as the `problem` of [`status`](methods.md#status) and
+[`statusChanged`](methods.md#statuschanged), ahead of every other problem.
+
+**Example** `{"code":"discord.library-missing","message":"the engine does not answer getGame: grant the library permission or update Lapis"}`
+
+**Notes** Sticky until the process restarts: no further engine requests are sent and nothing is
+shown for runs (the browsing presence still shows when no run is live). The user grants the
+`library` permission or updates Lapis; the state clears when the service starts again.

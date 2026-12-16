@@ -1,0 +1,222 @@
+# `lapis-discord` methods and notifications
+
+The sidecar `lapis-discord` speaks the `Service` protocol v1: the
+[long-lived sidecar][sidecar] rules ("Long-lived sidecars (`Service`)") plus the engine context
+of the agreed contract `p8-service-context` (P8-core-02: `event` notifications and the
+`getGame` / `getPresenceText` requests). P8-core-02 has not landed in core yet: phase 2a is
+tested against a fake engine, and phase 2b replays core's fixtures once they exist. Every
+contract member name lives in `src/contract/`. `METHODS` and `NOTIFICATIONS_IN` are in
+`src/wire.rs`.
+
+Framing: one JSON object per line on stdin and stdout. Incoming lines over 8 MiB, lines that
+are not a JSON-RPC object and messages with neither `method` nor `id` are skipped with one
+stderr line and no answer; the process keeps running. Any other request is answered
+[`-32601`](errors.md#-32601). Unknown notifications are ignored. Diagnostics go to stderr as
+`lapis-discord: <line>` and hold ids, event types, error codes and counts only: never host
+params, settings values, titles, rich-presence text or artwork URLs.
+
+### `initialize`
+
+**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+
+**Params** `{protocolVersion: 1, kind: "Service", deviceId, engineVersion, hostParams}`. Read
+from `hostParams` (missing or not an object: the defaults):
+
+| Member | Type | Meaning |
+| :--- | :--- | :--- |
+| `applicationId` | string | The host's Discord application (17 to 20 digits); used when the game has no `applicationId` of its own. An invalid id counts as absent and is reported as [`discord.invalid-setting`](errors.md#discordinvalid-setting) in [`status`](#status). |
+| `launcherIdle` | boolean | The launcher is idle: with no live run and `browsing` on, the "Browsing library" presence shows. Anything but `true` is `false`. |
+| `language` | string | The host's BCP 47 UI language, supplied by the engine; presence text is requested in it. Absent or empty: `en`. |
+
+Other members are ignored. `deviceId` and `engineVersion` are not used.
+
+**Result** `{"protocolVersion": 1}`: the version this sidecar speaks, whatever the host sent
+(the engine refuses a mismatch itself; the spec says any other version fails the start for
+good).
+
+**Errors** none.
+
+**Events** Starts the service: from now on [`event`](#event) notifications are handled and
+[`statusChanged`](#statuschanged) is sent on every status change.
+
+**Example** `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"kind":"Service","deviceId":"9e2a0000-0000-4000-8000-000000000001","engineVersion":"0.1.0-beta.10","hostParams":{"applicationId":"123456789012345678","launcherIdle":true,"language":"de"}}}`
+answers `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}`.
+
+**Notes** A second `initialize` only applies its `hostParams` again. Events and
+`hostParamsChanged` sent before the first `initialize` are ignored. Host params are never
+logged.
+
+### `status`
+
+**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+
+**Params** none (any params are ignored).
+
+**Result** `{discord, showing, problem?}`:
+
+| Member | Type | Meaning |
+| :--- | :--- | :--- |
+| `discord` | `"connected"` \| `"disconnected"` | The Discord IPC link. With nothing to show the service does not connect, so `disconnected` is normal then. |
+| `showing` | boolean | An activity is currently set in Discord: something is wanted (a game's presence or the browsing presence) and the link is connected. Never `null`. |
+| `problem` | `{code, message}` | Absent when there is none. In priority order: [`discord.library-missing`](errors.md#discordlibrary-missing), [`discord.invalid-setting`](errors.md#discordinvalid-setting) (the host's `applicationId` is invalid), [`discord.application-id-missing`](errors.md#discordapplication-id-missing) (the shown run has no application id). |
+
+**Errors** none.
+
+**Events** n/a
+
+**Example** `{"jsonrpc":"2.0","id":2,"method":"status","params":{}}` answers
+`{"jsonrpc":"2.0","id":2,"result":{"discord":"connected","showing":true}}`.
+
+**Notes** Before `initialize` it answers `{"discord":"disconnected","showing":false}`.
+`showing` does not tell a game from browsing, and Discord rejecting an activity
+(`discord.rejected`) is not reflected.
+
+### `hostParamsChanged`
+
+**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+
+**Params** `{hostParams}`: the whole new object, read as in [`initialize`](#initialize).
+
+**Result** n/a (notification).
+
+**Errors** n/a
+
+**Events** The presence is rendered again: a new `applicationId` reconnects Discord with it, a
+`launcherIdle` change shows or clears the browsing presence. A changed `language` requests
+`getPresenceText` again for every live game. May change [`statusChanged`](#statuschanged).
+
+**Example** `{"jsonrpc":"2.0","method":"hostParamsChanged","params":{"hostParams":{"applicationId":"223456789012345678","language":"en"}}}`
+
+**Notes** Never restarts the process. Never logged.
+
+### `event`
+
+**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+
+**Params** `{type, ...}`, one run event of this device (contract `p8-service-context`):
+
+| `type` | Members read | Effect |
+| :--- | :--- | :--- |
+| `runStarted` | `gameId`, `runId`, `pids`, `startedAtMs`, `attributes` (absent: empty) | A live run; `getGame` for its game unless known. |
+| `runPidsChanged` | `runId`, `pids` | Replaces the run's process set (focus). |
+| `runEnded` | `runId` (`endedAtMs`, `sessionSeconds` checked, not used) | Removes the run; the next live run shows, or nothing / browsing. |
+| `runAttributesChanged` | `runId`, `attributes` | Replaces the attributes; `private` exactly `"true"` turns the presence off. |
+| `richPresence` | `runId`, `platform`, `status?`, `fields` | Replaces the rich-presence map (empty clears); `status` is added as the `status` key when `fields` has none. |
+| `achievementUnlocked` | `gameId`, `apiName`, `displayName?`, `unlockedAtMs`, `source?` | With `displayName`, the live runs of the game flash `Achievement unlocked: <displayName>` for `achievementFlashSeconds`; without it, nothing. |
+| `gameChanged` | `gameId` | `getGame` again for a live game. |
+| `gameExtensionSettingsChanged` | `gameId` | `getGame` again (its `settings` are the game's settings). |
+| `eventsDropped` | `count` | Every live run's pids count as stale (focus unknown until its next `runPidsChanged`), rich presence is kept until the next `richPresence`, and `getGame` runs again for every live game. Logged once with the count. |
+
+`statsUpdated` and unknown types are ignored silently. A known type with a missing or mistyped
+required member is ignored with one stderr line naming only the type; a mistyped optional
+member (`status`, `displayName`, `source`) counts as absent; non-string values in `fields` and
+`attributes` are skipped; `pids` must all be `u32`. Events naming a run that is not live are
+ignored.
+
+**Result** n/a (notification).
+
+**Errors** n/a
+
+**Events** May change the presence and [`statusChanged`](#statuschanged); sends the
+[engine requests](#requests-to-the-engine).
+
+**Example** `{"jsonrpc":"2.0","method":"event","params":{"type":"runStarted","gameId":"g-hk","runId":"r1","pids":[4120],"startedAtMs":1700000000000,"attributes":{}}}`
+
+**Notes** Only this device's runs reach the service, so only the device actually playing
+posts. `runAttributesChanged` may be lost past the engine's 1,024-event cap and `getGame` does
+not return attributes, so after `eventsDropped` the last known attributes stay (Q4).
+
+### `shutdown`
+
+**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+
+**Params** none.
+
+**Result** n/a (notification).
+
+**Errors** n/a
+
+**Events** n/a
+
+**Example** `{"jsonrpc":"2.0","method":"shutdown","params":{}}`
+
+**Notes** Stops the service: the Discord activity is cleared (at most 5 s, within core's 10 s
+grace), stdout is flushed and the process exits 0. The end of stdin does the same.
+
+### `$/cancel`
+
+**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+
+**Params** `{id}`.
+
+**Result** n/a (notification).
+
+**Errors** n/a
+
+**Events** n/a
+
+**Example** `{"jsonrpc":"2.0","method":"$/cancel","params":{"id":2}}`
+
+**Notes** Ignored: `initialize` and `status` answer at once, there is nothing to cancel.
+
+### `statusChanged`
+
+**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+
+**Params** The [`status`](#status) result object, `{discord, showing, problem?}`, sent
+whenever it changes (bursts are coalesced; the engine forwards it to the application as
+`extensionNotification`).
+
+**Result** n/a (notification, sidecar to engine).
+
+**Errors** n/a
+
+**Events** n/a
+
+**Example** `{"jsonrpc":"2.0","method":"statusChanged","params":{"discord":"disconnected","showing":false,"problem":{"code":"discord.application-id-missing","message":"no Discord application id: set one for the game or let the host provide one"}}}`
+
+**Notes** Not sent before `initialize` and not for an unchanged status.
+
+## Requests to the engine
+
+The service sends two requests of the contract (not surfaces of this extension: they are
+core's methods). They need the manifest permission `library` (phase 2b).
+
+- `getGame {gameId}`: the game record (title, tags, collections, links, provider ids, artwork,
+  platform, playtime, achievements, device, and this extension's effective `settings` for the
+  game).
+- `getPresenceText {gameId, language}`: the rich-presence localization table in `language`
+  (the host's, else `en`), or `null`.
+
+Rules:
+
+- Ids are strings `d1`, `d2`, ... (never colliding with the engine's integer ids); a response
+  to an unknown id is ignored with one stderr line.
+- At most 20 requests in any rolling second across both methods; a request waits for its slot,
+  it is never dropped.
+- Each request is given up after 15 s. `extension.rateLimited` is retried after 1 s, at most 3
+  times.
+- At most one `getGame` in flight per game; a trigger meanwhile (`gameChanged`, settings
+  changed, `eventsDropped`) runs it once more after it returns. The game is shown as soon as
+  `getGame` answers; `getPresenceText` follows and the presence is rendered again with it.
+- `getGame` failing (timeout, error) for a game without facts yet is retried after 15 s, 60 s
+  and 300 s; a game with facts keeps them. `game.notFound` drops the game from the selection
+  (no retry).
+- `getPresenceText` answering `null`, an error or nothing within 15 s is retried after 15 s,
+  60 s and 300 s (at most 3 per game and language); meanwhile `steam_display` tokens are
+  unresolved (the `unresolved` setting decides what shows). Only the format
+  `steam-rich-presence` is used (`tokens` in the language, `fallback.tokens` as English);
+  another format is ignored and not asked again.
+- `-32601` (a core without these calls, or no `library` permission) sets the sticky problem
+  [`discord.library-missing`](errors.md#discordlibrary-missing): no further engine requests
+  and nothing shown for runs (browsing still can).
+
+## Which run is shown
+
+The live run with the greatest `startedAtMs` (ties: the later `runStarted`), among runs whose
+game has been read and was found. While a newer run's game is still being read, the previous
+run stays shown; when the shown run ends, the next one is chosen. With no live run at all,
+browsing shows when the config's `browsing` is on, `launcherIdle` is true and the host's
+`applicationId` is valid; otherwise nothing.
+
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md

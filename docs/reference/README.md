@@ -5,8 +5,8 @@ manifest fields, settings, environment variables and data folders of each extens
 lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend on.
 `lapis-remote-store` and `lapis-p2p-sync` are `Remote` extensions (long-lived sidecars, since
 their 0.1.0-beta.1);
-`lapis-discord` is a library crate without a wire layer yet, so its only surfaces are its error
-codes and its config keys (`config.schema.json`). Building, testing and the pinned
+`lapis-discord` is a `Service` sidecar on the agreed P8 contract, tested against a fake engine
+until core ships it (part B phase 2a; no manifest or package yet). Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
@@ -80,10 +80,22 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 
 ## Index
 
-### lapis-discord (32 surfaces)
+### lapis-discord (45 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
+| method | `initialize` | [methods.md](lapis-discord/methods.md#initialize) |
+| method | `status` | [methods.md](lapis-discord/methods.md#status) |
+| notification-in | `shutdown` | [methods.md](lapis-discord/methods.md#shutdown) |
+| notification-in | `$/cancel` | [methods.md](lapis-discord/methods.md#cancel) |
+| notification-in | `hostParamsChanged` | [methods.md](lapis-discord/methods.md#hostparamschanged) |
+| notification-in | `event` | [methods.md](lapis-discord/methods.md#event) |
+| notification-out | `statusChanged` | [methods.md](lapis-discord/methods.md#statuschanged) |
+| rpc-code | `-32000` | [errors.md](lapis-discord/errors.md#-32000) |
+| rpc-code | `-32601` | [errors.md](lapis-discord/errors.md#-32601) |
+| env | `LAPIS_EXTENSION_CONFIG` | [README.md](lapis-discord/README.md#lapis_extension_config) |
+| env | `LAPIS_EXTENSION_KIND` | [README.md](lapis-discord/README.md#lapis_extension_kind) |
+| env | `DISPLAY` | [README.md](lapis-discord/README.md#display) |
 | error-code | `discord.not-running` | [errors.md](lapis-discord/errors.md#discordnot-running) |
 | error-code | `discord.handshake` | [errors.md](lapis-discord/errors.md#discordhandshake) |
 | error-code | `discord.protocol` | [errors.md](lapis-discord/errors.md#discordprotocol) |
@@ -92,6 +104,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 | error-code | `discord.invalid-setting` | [errors.md](lapis-discord/errors.md#discordinvalid-setting) |
 | error-code | `discord.application-id-missing` | [errors.md](lapis-discord/errors.md#discordapplication-id-missing) |
 | error-code | `discord.io` | [errors.md](lapis-discord/errors.md#discordio) |
+| error-code | `discord.library-missing` | [errors.md](lapis-discord/errors.md#discordlibrary-missing) |
 | config | `enabled` | [settings.md](lapis-discord/settings.md#enabled) |
 | config | `privacy` | [settings.md](lapis-discord/settings.md#privacy) |
 | config | `rules` | [settings.md](lapis-discord/settings.md#rules) |
@@ -117,9 +130,10 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 | config | `clickable` | [settings-card.md](lapis-discord/settings-card.md#clickable) |
 | config | `buttons` | [settings-card.md](lapis-discord/settings-card.md#buttons) |
 
-Overview, templates, privacy and the IPC client: [lapis-discord/README.md](lapis-discord/README.md).
+Overview, process, focus and idle, templates, privacy and the IPC client: [lapis-discord/README.md](lapis-discord/README.md).
+The wire (methods, notifications, engine requests, which run is shown): [lapis-discord/methods.md](lapis-discord/methods.md).
 The stored settings (config and per-game keys): [lapis-discord/settings.md](lapis-discord/settings.md).
-`lapis-discord` is library-only until core v0.1.0-beta.10: no wire, manifest or package yet.
+`lapis-discord` has no manifest, package or release until part B phase 2b (after P8-core-02 lands).
 
 ### lapis-meta-steam (23 surfaces)
 
@@ -345,9 +359,11 @@ Overview, layout, crypto, secrets, OAuth setup, instance config and known limits
 - The `lapis-p2p` device-group library (`src/group/`) has no wire of its own: its `group.*`
   codes and daemon calls are surfaces of `lapis-p2p`, and its Remote wire is the separate
   `lapis-p2p-sync` package. `lapis-p2p-sync` reports no usage or quota.
-- `lapis-discord` has no wire layer, manifest or package until core v0.1.0-beta.10 (P8 contract);
-  its planned host param `applicationId` and `service.events` subscription are not
-  surfaces yet. Its `game-settings.schema.json` keys have no docs-check category; they are
+- `lapis-discord` has no manifest or package until part B phase 2b; its host params
+  (`applicationId`, `launcherIdle`, `language`), the `event` types and the engine requests
+  `getGame` / `getPresenceText` (core's methods) are documented in
+  [lapis-discord/methods.md](lapis-discord/methods.md) but are not surfaces of their own. Its
+  `game-settings.schema.json` keys have no docs-check category; they are
   listed in [lapis-discord/settings.md](lapis-discord/settings.md) (the same keys as the
   config, without `browsing`, plus `applicationId`).
 - `shared/` holds no crate yet, so it has no surface.

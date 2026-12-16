@@ -1,6 +1,6 @@
 [package]
 name = "lapis-discord"
-description = "Discord Rich Presence for Lapis: IPC client with reconnect and the presence model"
+description = "Discord Rich Presence for Lapis: Service sidecar, IPC client with reconnect and the presence model"
 version = "0.1.0"
 publish = false
 edition.workspace = true
@@ -13,12 +13,23 @@ workspace = true
 [lib]
 name = "lapis_discord"
 
+[[bin]]
+name = "lapis-discord"
+path = "src/main.rs"
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
-tokio = { version = "1.47", default-features = false, features = ["rt", "net", "io-util", "time", "sync"] }
+tokio = { version = "1.47", default-features = false, features = ["rt", "net", "io-util", "io-std", "time", "sync", "macros"] }
 uuid = { version = "1", features = ["v4"] }
+
+# Focus and idle probes (approved 2026-12-16, Q6): safe wrappers only, `unsafe_code` stays forbidden.
+[target.'cfg(windows)'.dependencies]
+winsafe = { version = "0.0.29", default-features = false, features = ["user"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.14", default-features = false, features = ["screensaver"] }
 
 [dev-dependencies]
 # feat/p8-discord: P8-core-01 schema checks (check_config_schema, check_game_settings_schema, validate_config, with_defaults, game_settings_problems); back to the beta.10 tag with every crate in Phase 4.

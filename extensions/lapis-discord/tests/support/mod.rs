@@ -1,13 +1,17 @@
 //! Shared offline helpers: a fake Discord on `tokio::io::duplex`, never a real Discord.
 #![allow(dead_code)]
 
+pub mod engine;
+pub mod events;
+
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use lapis_discord::ipc::frame::{read_frame, write_frame, Opcode};
 use lapis_discord::presence::{Art, Links, RunParty};
-use lapis_discord::{Connector, DiscordError, GameFacts, IpcClient, RunState};
+use lapis_discord::{Connector, DiscordError, FocusProbe, GameFacts, IpcClient, RunState};
 use serde_json::{json, Value};
 use tokio::io::DuplexStream;
 use tokio::sync::Notify;
@@ -171,5 +175,33 @@ pub fn run() -> RunState {
             max: Some(4),
         }),
         ..RunState::default()
+    }
+}
+
+/// A focus probe the test sets; counts its reads.
+#[derive(Clone, Default)]
+pub struct FakeProbe {
+    pub pid: Arc<Mutex<Option<u32>>>,
+    pub idle: Arc<Mutex<Option<u64>>>,
+    pub reads: Arc<AtomicUsize>,
+}
+
+impl FakeProbe {
+    pub fn set(&self, pid: Option<u32>, idle: Option<u64>) {
+        *self.pid.lock().unwrap() = pid;
+        *self.idle.lock().unwrap() = idle;
+    }
+    pub fn reads(&self) -> usize {
+        self.reads.load(Ordering::SeqCst)
+    }
+}
+
+impl FocusProbe for FakeProbe {
+    fn foreground_pid(&self) -> Option<u32> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        *self.pid.lock().unwrap()
+    }
+    fn idle_seconds(&self) -> Option<u64> {
+        *self.idle.lock().unwrap()
     }
 }

@@ -13,6 +13,7 @@ use support::{facts, run, APP, NOW, STARTED};
 fn host() -> HostParams {
     HostParams {
         application_id: Some(APP.to_owned()),
+        ..HostParams::default()
     }
 }
 

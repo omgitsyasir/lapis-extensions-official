@@ -1,7 +1,9 @@
-//! Host params: values the host passes to the service, planned as `hostParams` in
-//! `initialize` and the `hostParamsChanged` notification (core beta.10). The one host param
-//! read is `applicationId`. Nothing is compiled in: there is no built-in Lapis Discord
-//! application id.
+//! Host params: values the host passes to the service in `initialize.hostParams` and the
+//! `hostParamsChanged` notification (the whole object each time). Read: `applicationId` (the
+//! host's Discord application), `launcherIdle` (the launcher is idle, for the browsing
+//! presence) and `language` (the host's BCP 47 UI language, supplied by the engine). Nothing
+//! is compiled in: there is no built-in Lapis Discord application id. Host params are never
+//! logged.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -12,12 +14,19 @@ use crate::Result;
 /// Shortest and longest Discord application id (a snowflake), in digits.
 pub const APPLICATION_ID_DIGITS: std::ops::RangeInclusive<usize> = 17..=20;
 
+/// The language presence text is requested in when the host sent none.
+pub const DEFAULT_LANGUAGE: &str = "en";
+
 /// The host params this service reads. Unknown keys are ignored.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct HostParams {
     /// The Discord application the host registered for Lapis.
     pub application_id: Option<String>,
+    /// The host's UI language (a non-empty string; not validated further).
+    pub language: Option<String>,
+    /// Whether the launcher is idle (for the browsing presence); `false` unless `true` was sent.
+    pub launcher_idle: bool,
 }
 
 impl HostParams {
@@ -28,7 +37,18 @@ impl HostParams {
         if let Some(id) = value.get("applicationId").and_then(Value::as_str) {
             params.application_id = Some(id.to_owned());
         }
+        params.language = value
+            .get("language")
+            .and_then(Value::as_str)
+            .filter(|lang| !lang.trim().is_empty())
+            .map(str::to_owned);
+        params.launcher_idle = value.get("launcherIdle").and_then(Value::as_bool) == Some(true);
         params
+    }
+
+    /// The language to request presence text in: the host's, else `en`.
+    pub fn language_or_default(&self) -> &str {
+        self.language.as_deref().unwrap_or(DEFAULT_LANGUAGE)
     }
 
     /// Whether `id` looks like a Discord application id: 17 to 20 ASCII digits.
