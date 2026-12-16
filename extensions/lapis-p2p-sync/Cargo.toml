@@ -1,0 +1,29 @@
+[package]
+name = "lapis-p2p-sync"
+description = "Device-group Remote for Lapis sync (the user's own devices over the lapis-p2p daemon)"
+version = "0.1.0-beta.1"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "lapis_p2p_sync"
+
+[[bin]]
+name = "lapis-p2p-sync"
+path = "src/main.rs"
+
+[dependencies]
+lapis-p2p = { path = "../lapis-p2p" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+thiserror = "2"
+
+[dev-dependencies]
+# The host's own types, used only to cross-check the manifest templates and the status shape.
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.9" }
+tempfile = "3"

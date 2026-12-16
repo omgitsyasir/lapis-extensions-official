@@ -49,6 +49,12 @@ impl Cursor {
         Ok(Cursor { heads: wire.heads })
     }
 
+    /// Moves `device` to `seq` unless it is already past it.
+    pub fn advance(&mut self, device: &str, seq: u64) {
+        let at = self.heads.entry(device.to_owned()).or_insert(0);
+        *at = (*at).max(seq);
+    }
+
     /// The last seq returned for `device` (0 if none).
     pub fn last(&self, device: &str) -> u64 {
         self.heads.get(device).copied().unwrap_or(0)
@@ -69,6 +75,15 @@ mod tests {
         assert_eq!(Cursor::decode(Some(&text)).unwrap(), c);
         assert_eq!(c.last("DEVA-AAAA"), 9);
         assert_eq!(c.last("DEVC-CCCC"), 0);
+    }
+
+    #[test]
+    fn advance_never_goes_back() {
+        let mut c = Cursor::default();
+        c.advance("DEVA-AAAA", 3);
+        c.advance("DEVA-AAAA", 2);
+        c.advance("DEVB-BBBB", 1);
+        assert_eq!((c.last("DEVA-AAAA"), c.last("DEVB-BBBB")), (3, 1));
     }
 
     #[test]

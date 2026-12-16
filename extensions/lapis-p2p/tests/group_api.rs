@@ -4,7 +4,7 @@ mod support;
 
 use std::time::Duration;
 
-use lapis_p2p::daemon::api::{self, Role};
+use lapis_p2p::daemon::api;
 use lapis_p2p::daemon::api_transfer::{self, PullFile};
 use lapis_p2p::daemon::{events, Daemon, DaemonInfo, DaemonInput, RpcError};
 use lapis_p2p::group::{GroupError, GroupErrorCode};
@@ -32,8 +32,6 @@ fn wrappers_send_exact_params_the_strict_fake_accepts() {
     let peers = api::peers_list(&a).unwrap();
     assert_eq!(peers.len(), 1);
     assert!(peers[0].online() && peers[0].role == "restricted");
-    assert_eq!(api::peer_role(&a, B, Role::Full).unwrap().role, "full");
-    assert_eq!(api::peer_set_name(&a, B, "Laptop").unwrap().name, "Laptop");
 
     api::config_set(&a, "/extensions/dev.lapis.sync", &json!({"v":1})).unwrap();
     let got = api::config_get(&a, Some("/extensions/dev.lapis.sync")).unwrap();
@@ -53,12 +51,6 @@ fn wrappers_send_exact_params_the_strict_fake_accepts() {
         other => panic!("{other:?}"),
     }
 
-    let invite = api::pair_start_invite(&a, Some(60)).unwrap();
-    assert!(invite.uri.starts_with("lapis://pair"));
-    api::pair_cancel(&a, &invite.session_id).unwrap();
-    api::peers_remove(&a, B).unwrap();
-    assert!(api::peers_list(&a).unwrap().is_empty());
-
     let file = dir.path().join("f.json");
     std::fs::write(&file, b"{}").unwrap();
     let sent = api_transfer::transfer_send(&a, B, &file).unwrap();
@@ -77,12 +69,6 @@ fn wrappers_send_exact_params_the_strict_fake_accepts() {
     api_transfer::transfer_cancel(&a, &sent.id).unwrap();
     assert_eq!(api_transfer::transfer_list(&a).unwrap().len(), 2);
 
-    let methods: Vec<String> = mesh.calls(A).into_iter().map(|(m, _)| m).collect();
-    assert!(methods.contains(&"v1.pair.start".to_owned()));
-    assert_eq!(
-        mesh.calls_of(A, "v1.pair.start")[0],
-        json!({"mode":"invite","ttlSeconds":60})
-    );
     assert_eq!(
         mesh.calls_of(A, "v1.transfer.pull")[0],
         json!({"peer":B,"share":"lapis-sync/heads/x.json","directory":into.to_str().unwrap()})
@@ -92,7 +78,7 @@ fn wrappers_send_exact_params_the_strict_fake_accepts() {
 #[test]
 fn strict_fake_rejects_unknown_and_null_params() {
     let (_mesh, _dir, a) = mesh();
-    let bad = a.call("v1.pair.start", json!({"mode":"invite","ttl":null}));
+    let bad = a.call("v1.config.get", json!({"path":"x","ttl":null}));
     assert!(matches!(bad, Err(RpcError::Rpc { code: -32602, .. })));
     let unknown = a.call("v1.config.replace", json!({}));
     assert!(matches!(unknown, Err(RpcError::Rpc { code: -32601, .. })));
@@ -138,10 +124,13 @@ fn events_open_over_tcp_receives_peer_events() {
 fn rpc_errors_map_into_group_codes() {
     let (_mesh, _dir, a) = mesh();
     let code = |e: RpcError| GroupError::from(e).code;
-    let unknown_code = a.call("v1.pair.accept", json!({"code":"lapis://pair?v=1&id=nope"}));
-    assert_eq!(code(unknown_code.unwrap_err()), GroupErrorCode::PairFailed);
-    let bad_role = a.call("v1.peer.role", json!({"peer":B,"role":"owner"}));
-    assert_eq!(code(bad_role.unwrap_err()), GroupErrorCode::DaemonError);
+    let missing = a.call("v1.config.get", json!({"path":"nope"}));
+    assert_eq!(code(missing.unwrap_err()), GroupErrorCode::DaemonError);
+    let busy = RpcError::Rpc {
+        code: -32003,
+        message: "busy".into(),
+    };
+    assert_eq!(code(busy), GroupErrorCode::DaemonUnavailable);
     assert_eq!(
         code(RpcError::Unavailable("gone".into())),
         GroupErrorCode::DaemonUnavailable

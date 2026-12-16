@@ -8,9 +8,8 @@ pub mod info;
 pub mod rpc;
 pub mod types;
 
-pub use api::Role;
 pub use conn::{Conn, Connector, SystemConnector};
 pub use events::DaemonInput;
 pub use info::{read_info, DaemonInfo};
 pub use rpc::{connect, Daemon, DaemonClient, RpcError};
-pub use types::{Event, PairInfo, PeerStatus, TransferStatus};
+pub use types::{Event, PeerStatus, TransferStatus};

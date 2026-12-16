@@ -6,6 +6,7 @@ pub mod fake_daemon;
 pub mod fake_mesh;
 pub mod group_world;
 pub mod harness;
+pub mod remote_world;
 pub mod wire;
 
 use std::sync::atomic::{AtomicU64, Ordering};

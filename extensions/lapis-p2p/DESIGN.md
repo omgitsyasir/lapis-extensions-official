@@ -4,8 +4,10 @@ Status: the M3b sidecar `lapis-p2p-acquire` is implemented in this crate (packag
 the launcher supervisor and P2P UI are L5. Marker words used below: **defined here** means a
 format or name this document invents; **proposed lapis-core change** means something
 lapis-core does not have today. Everything else exists in the sources listed at the end.
-The device-group Remote library (P5-ext-02a) lives in `src/group/` and is described in
-[docs/reference/lapis-p2p/group.md](../../docs/reference/lapis-p2p/group.md).
+The device-group Remote library (P5-ext-02a/02b) lives in `src/group/` and is described in
+[docs/reference/lapis-p2p/group.md](../../docs/reference/lapis-p2p/group.md); it ships as the
+separate package `lapis-p2p-sync` (`extensions/lapis-p2p-sync`), and its membership is
+launcher-owned (paired `full`/`admin` peers).
 
 ## 1. Overview and decision
 

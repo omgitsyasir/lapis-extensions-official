@@ -30,6 +30,8 @@ pub struct Dev {
     pub calls: Vec<(String, Value)>,
     pub pull_log: Vec<String>,
     pub hold: bool,
+    /// The next `v1.peers.list` fails (then the switch resets).
+    pub fail_list: bool,
     pub seq: u64,
     /// Where pushes land when `transfer.directory` is unset (the daemon's `received`).
     pub default_recv: std::path::PathBuf,
@@ -40,8 +42,6 @@ pub struct MeshState {
     pub devs: BTreeMap<String, Dev>,
     /// Connected pairs, smaller id first.
     pub links: BTreeSet<(String, String)>,
-    /// Pairing session id -> host device.
-    pub sessions: BTreeMap<String, String>,
     pub next: u64,
 }
 
@@ -165,9 +165,7 @@ impl MeshState {
             }
             m if m.starts_with("v1.config.") => config::handle(self, caller, m, params),
             m if m.starts_with("v1.transfer.") => transfer::handle(self, caller, m, params),
-            m if m.starts_with("v1.peer") || m.starts_with("v1.pair.") => {
-                peers::handle(self, caller, m, params)
-            }
+            m if m.starts_with("v1.peer") => peers::handle(self, caller, m, params),
             other => Err(err(-32601, format!("method not found: {other}"))),
         }
     }
@@ -198,6 +196,7 @@ impl Mesh {
             calls: vec![],
             pull_log: vec![],
             hold: false,
+            fail_list: false,
             seq: 0,
             default_recv,
         };
@@ -215,6 +214,18 @@ impl Mesh {
     /// Test shortcut: `a` trusts `b` with `role` (as if they had paired).
     pub fn trust(&self, a: &str, b: &str, role: &str) {
         peers::upsert(&mut self.lock(), a, b, "", role);
+    }
+
+    /// Test shortcut: `a` forgets `b` (as after `v1.peers.remove` on `a`).
+    pub fn untrust(&self, a: &str, b: &str) {
+        let mut st = self.lock();
+        let peers = st.dev(a).config["peers"].as_array_mut().expect("peers");
+        peers.retain(|p| p["deviceId"] != b);
+    }
+
+    /// Makes the next `v1.peers.list` of `id` fail.
+    pub fn fail_next_list(&self, id: &str) {
+        self.lock().dev(id).fail_list = true;
     }
 
     pub fn calls(&self, id: &str) -> Vec<(String, Value)> {

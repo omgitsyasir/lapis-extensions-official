@@ -1,8 +1,9 @@
 //! Sidecar for the `acquisition:p2p` capability: serves one `acquire` by driving the
 //! host-supervised lapis-p2p daemon over its control socket.
 //!
-//! The crate also holds the device-group Remote library ([`group`], P5-ext-02a): op log and
-//! blob sync across the user's own devices. It has no wire layer yet (P5-ext-02b).
+//! The crate also holds the device-group Remote library ([`group`], P5-ext-02a/02b): op log
+//! and blob sync across the user's own devices. It is used by the `lapis-p2p-sync` package
+//! (P5-ext-02b), which has the Remote wire; this crate has no wire layer for it.
 
 #![cfg_attr(
     not(test),

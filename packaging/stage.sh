@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Stage the release tree of one extension for one platform:
-#   stage.sh <lapis-meta-steam|lapis-p2p|lapis-remote-store> <windows|linux> [out]
+#   stage.sh <lapis-meta-steam|lapis-p2p|lapis-p2p-sync|lapis-remote-store> <windows|linux> [out]
 set -euo pipefail
 
-ext="${1:?usage: stage.sh <lapis-meta-steam|lapis-p2p|lapis-remote-store> <windows|linux> [out]}"
-platform="${2:?usage: stage.sh <lapis-meta-steam|lapis-p2p|lapis-remote-store> <windows|linux> [out]}"
+ext="${1:?usage: stage.sh <lapis-meta-steam|lapis-p2p|lapis-p2p-sync|lapis-remote-store> <windows|linux> [out]}"
+platform="${2:?usage: stage.sh <lapis-meta-steam|lapis-p2p|lapis-p2p-sync|lapis-remote-store> <windows|linux> [out]}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="${3:-$root/target/staging/$ext/$platform}"
 
-case "$ext" in lapis-meta-steam | lapis-p2p | lapis-remote-store) ;; *) echo "unknown extension '$ext'" >&2; exit 1 ;; esac
+case "$ext" in lapis-meta-steam | lapis-p2p | lapis-p2p-sync | lapis-remote-store) ;; *) echo "unknown extension '$ext'" >&2; exit 1 ;; esac
 case "$platform" in windows | linux) ;; *) echo "unknown platform '$platform'" >&2; exit 1 ;; esac
 case "$(uname -s)" in
   Linux) host=linux ;;
@@ -61,7 +61,7 @@ if [ "$ext" = lapis-p2p ]; then
   fetch_daemon
   bin=lapis-p2p-acquire
 else
-  # lapis-meta-steam and lapis-remote-store: one binary named like the extension.
+  # lapis-meta-steam, lapis-p2p-sync and lapis-remote-store: one binary named like the extension.
   bin="$ext"
 fi
 cargo build --release --locked -p "$ext" --bin "$bin"

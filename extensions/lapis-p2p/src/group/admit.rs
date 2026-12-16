@@ -11,7 +11,7 @@ use super::fsx::{blake3_file, names, read_capped, remove_quiet, replace_atomic};
 use super::ids::{op_name, parse_op_name};
 use super::layout::{verify_delta, verify_head, verify_page, GroupDirs, Head, OpEntry};
 use super::peer_state::{PeerState, PullKind};
-use super::store::{GroupStore, PassReport};
+use super::store::{now_ms, GroupStore, PassReport};
 use super::{GroupError, Result, INDEX_PAGE};
 
 /// A member's cursor plus the op entries known locally.
@@ -118,7 +118,12 @@ impl GroupStore {
             let _ = fs::remove_dir_all(self.dirs.blob_incoming(hash));
         }
         match admitted {
-            Ok(()) => Ok(()),
+            Ok(()) => {
+                if let Some(rt) = self.peers.get_mut(peer) {
+                    rt.state.last_pull_at_ms = Some(now_ms());
+                }
+                Ok(())
+            }
             Err(e) => {
                 if let (PullKind::Head { seq }, Some(rt)) = (kind, self.peers.get_mut(peer)) {
                     // Treat a bad head like a pruned one: fall back to the other hints.
@@ -153,6 +158,7 @@ impl GroupStore {
                     rt.state.known_head = *seq;
                     rt.state.pages = head.pages;
                     rt.state.head_blob_index = head.blob_index;
+                    rt.state.engine_device_id = head.engine_id().map(str::to_owned);
                     rt.head = Some(head);
                     rt.state.settle_hints();
                 }

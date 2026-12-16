@@ -33,6 +33,8 @@ struct OutboxFile {
 #[derive(Debug)]
 pub struct Outbox {
     self_id: String,
+    /// Published in every head as `engineDeviceId`.
+    engine_device_id: Option<String>,
     pub seq: u64,
     /// Entries of the seqs after the last full index page.
     pub tail: Vec<OpEntry>,
@@ -60,7 +62,12 @@ fn now_ms() -> u64 {
 
 impl Outbox {
     /// Loads and repairs the outbox.
-    pub fn open(dirs: &GroupDirs, self_id: &str, limits: &Limits) -> Result<Outbox> {
+    pub fn open(
+        dirs: &GroupDirs,
+        self_id: &str,
+        engine_device_id: Option<String>,
+        limits: &Limits,
+    ) -> Result<Outbox> {
         let share = dirs.share();
         for sub in ["heads", "index", "ops", "blobidx", "blobs"] {
             fs::create_dir_all(share.join(sub))?;
@@ -83,6 +90,7 @@ impl Outbox {
         }
         let mut ob = Outbox {
             self_id: self_id.to_owned(),
+            engine_device_id,
             seq: by_seq.keys().next_back().copied().unwrap_or(0),
             tail: Vec::new(),
             pages: 0,
@@ -171,6 +179,7 @@ impl Outbox {
             pages: self.pages,
             ops: self.tail.clone(),
             blob_index: self.blob_index,
+            engine_device_id: self.engine_device_id.clone(),
         };
         place_new(
             &dirs.tmp(),
@@ -233,7 +242,8 @@ impl Outbox {
             Ok(seq) => seq,
             Err(e) => {
                 // Reload from disk so memory matches what was written.
-                if let Ok(fresh) = Outbox::open(dirs, &self.self_id, limits) {
+                let engine = self.engine_device_id.clone();
+                if let Ok(fresh) = Outbox::open(dirs, &self.self_id, engine, limits) {
                     *self = fresh;
                 }
                 return Err(e);

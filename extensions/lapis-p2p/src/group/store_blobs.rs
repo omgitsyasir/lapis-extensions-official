@@ -32,6 +32,20 @@ impl GroupStore {
             .collect())
     }
 
+    /// Whether every member is online and its published blob index is fully fetched (its
+    /// newest known head's `blobIndex` deltas are all here), so a blob no member lists is
+    /// really absent from the group right now.
+    pub fn blob_index_complete(&self) -> Result<bool> {
+        let online = self.online()?;
+        Ok(self.members.ids().iter().all(|id| {
+            online.get(id) == Some(&true)
+                && self.peers.get(id).is_some_and(|rt| {
+                    rt.state.known_head > 0
+                        && rt.state.blob_index_fetched >= rt.state.head_blob_index
+                })
+        }))
+    }
+
     /// Adds a local file as blob `hash` (queued for the next published blob index).
     pub fn put_blob(&mut self, hash: &str, path: &Path) -> Result<PutOutcome> {
         let cap = self.cfg.limits.max_blob_bytes;

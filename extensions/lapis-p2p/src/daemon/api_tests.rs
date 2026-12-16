@@ -41,28 +41,6 @@ fn peers_calls_send_exact_params() {
     assert_eq!(list[0].device_id, "DEV-A");
     assert_eq!(list[0].name, "");
     assert!(list[0].online());
-
-    let r = Recorder::new(json!({"ok":true}));
-    peers_remove(&r, "DEV-A").unwrap();
-    assert_eq!(
-        r.last(),
-        ("v1.peers.remove".into(), json!({"deviceId":"DEV-A"}))
-    );
-
-    let r = Recorder::new(status());
-    peer_role(&r, "DEV-A", Role::Full).unwrap();
-    assert_eq!(
-        r.last(),
-        ("v1.peer.role".into(), json!({"peer":"DEV-A","role":"full"}))
-    );
-    peer_set_name(&r, "DEV-A", "Laptop").unwrap();
-    assert_eq!(
-        r.last(),
-        (
-            "v1.peer.set".into(),
-            json!({"peer":"DEV-A","name":"Laptop"})
-        )
-    );
 }
 
 #[test]
@@ -84,33 +62,6 @@ fn config_paths_pass_verbatim() {
     assert_eq!(
         r.last(),
         ("v1.config.unset".into(), json!({"path":"mesh.enabled"}))
-    );
-}
-
-#[test]
-fn pairing_omits_absent_optionals() {
-    let info = json!({"sessionId":"s1","mode":"invite","uri":"lapis://pair?x","expiresAt":"t"});
-    let r = Recorder::new(info);
-    let got = pair_start_invite(&r, None).unwrap();
-    assert_eq!(got.session_id, "s1");
-    assert_eq!(got.code, "");
-    assert_eq!(r.last(), ("v1.pair.start".into(), json!({"mode":"invite"})));
-    pair_start_invite(&r, Some(60)).unwrap();
-    assert_eq!(r.last().1, json!({"mode":"invite","ttlSeconds":60}));
-
-    let r = Recorder::new(status());
-    pair_accept(&r, "lapis://pair?x", None).unwrap();
-    assert_eq!(
-        r.last(),
-        ("v1.pair.accept".into(), json!({"code":"lapis://pair?x"}))
-    );
-    pair_accept(&r, "c", Some("Desk")).unwrap();
-    assert_eq!(r.last().1, json!({"code":"c","name":"Desk"}));
-
-    pair_cancel(&r, "s1").unwrap();
-    assert_eq!(
-        r.last(),
-        ("v1.pair.cancel".into(), json!({"sessionId":"s1"}))
     );
 }
 

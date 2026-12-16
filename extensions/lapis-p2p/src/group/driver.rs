@@ -8,17 +8,23 @@ use std::time::Duration;
 use super::admit::PeerRt;
 use super::engine::{self, Outcome, PeerView, Step};
 use super::hints::name_from_event;
-use super::pairing::on_pair_event;
 use super::peer_state::{PendingPull, PullKind};
-use super::store::{now_ms, GroupStore, PassReport};
+use super::store::{GroupStore, PassReport};
 use super::{GroupError, Result};
 use crate::daemon::api::peers_list;
 use crate::daemon::api_transfer::{transfer_cancel, transfer_list, transfer_pull_file, PullFile};
-use crate::daemon::types::TransferStatus;
+use crate::daemon::types::{PeerStatus, TransferStatus};
 use crate::daemon::{DaemonInput, Event};
 
 /// Online state per device, from one `v1.peers.list`.
 pub(crate) type Online = BTreeMap<String, bool>;
+
+/// The online map of one `v1.peers.list` answer.
+pub(crate) fn online_of(list: &[PeerStatus]) -> Online {
+    list.iter()
+        .map(|p| (p.device_id.clone(), p.online()))
+        .collect()
+}
 
 fn millis(d: Duration) -> u64 {
     u64::try_from(d.as_millis()).unwrap_or(u64::MAX)
@@ -48,13 +54,7 @@ impl GroupStore {
     }
 
     pub(crate) fn online(&self) -> Result<Online> {
-        Ok(peers_list(&*self.daemon)?
-            .into_iter()
-            .map(|p| {
-                let online = p.online();
-                (p.device_id, online)
-            })
-            .collect())
+        Ok(online_of(&peers_list(&*self.daemon)?))
     }
 
     /// Loads (once) the runtime state of every member.
@@ -92,16 +92,6 @@ impl GroupStore {
                 let f = event.failed().unwrap_or_default();
                 let outcome = outcome_of(&f.state, &f.reason);
                 self.on_transfer_end(&t.id, Some(outcome), report)?;
-            }
-            "pair.succeeded" | "pair.failed" => {
-                on_pair_event(
-                    &*self.daemon,
-                    &mut self.members,
-                    &mut self.invites,
-                    event,
-                    now_ms(),
-                )?;
-                self.ensure_peers()?;
             }
             "events.dropped" => self.reconcile(report)?,
             _ => {}

@@ -14,12 +14,11 @@ use super::cursor::Cursor;
 use super::fsx::{names, read_capped};
 use super::ids::{check_batch_id, check_device_id, parse_op_name};
 use super::layout::GroupDirs;
-use super::membership::Membership;
+use super::membership::{delete_legacy_record, Membership};
 use super::outbox::Outbox;
-use super::pairing::PendingInvites;
 use super::{share, GroupConfig, GroupError, GroupErrorCode, Result};
 use crate::clock::Clock;
-use crate::daemon::api::config_get;
+use crate::daemon::api::{config_get, peers_list};
 use crate::daemon::{Daemon, DaemonInput, RpcError};
 
 pub use super::outbox_blobs::PutOutcome;
@@ -75,7 +74,6 @@ pub struct GroupStore {
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) outbox: Outbox,
     pub(crate) members: Membership,
-    pub(crate) invites: PendingInvites,
     pub(crate) peers: BTreeMap<String, PeerRt>,
     pub(crate) transfer_dir: Option<PathBuf>,
     pub(crate) blob_failures: HashMap<String, String>,
@@ -92,8 +90,9 @@ pub struct GroupStore {
 }
 
 impl GroupStore {
-    /// Creates the folders, registers the share, recovers the outbox, loads the members and
-    /// their cursors (cancelling pulls a previous process left), and reads `transfer.directory`.
+    /// Creates the folders, registers the share, recovers the outbox, reads the members from
+    /// `v1.peers.list` and loads their cursors (cancelling pulls a previous process left),
+    /// deletes a leftover 02a member record and reads `transfer.directory`.
     pub fn open(
         cfg: GroupConfig,
         daemon: Box<dyn Daemon + Send>,
@@ -108,15 +107,21 @@ impl GroupStore {
         fs::create_dir_all(dirs.share())?;
         fs::create_dir_all(dirs.tmp())?;
         share::register(&*daemon, &dirs.share())?;
-        let outbox = Outbox::open(&dirs, &cfg.self_id, &cfg.limits)?;
-        let members = Membership::load(&*daemon)?;
+        let outbox = Outbox::open(
+            &dirs,
+            &cfg.self_id,
+            cfg.engine_device_id.clone(),
+            &cfg.limits,
+        )?;
+        let members = Membership::from_peers(&cfg.self_id, &peers_list(&*daemon)?);
         let mut notes = Vec::new();
         if members.skipped > 0 {
             notes.push(format!(
-                "{} member entries with an invalid device id were skipped",
+                "{} member peers with an invalid device id were skipped",
                 members.skipped
             ));
         }
+        notes.extend(delete_legacy_record(&*daemon));
         let transfer_dir = match config_get(&*daemon, Some("transfer.directory")) {
             Ok(Value::String(dir)) if Path::new(&dir).is_absolute() => Some(PathBuf::from(dir)),
             Err(e @ RpcError::Unavailable(_)) => return Err(e.into()),
@@ -134,7 +139,6 @@ impl GroupStore {
             clock,
             outbox,
             members,
-            invites: PendingInvites::default(),
             peers: BTreeMap::new(),
             transfer_dir,
             blob_failures: HashMap::new(),
@@ -261,8 +265,9 @@ impl GroupStore {
                 "the daemon events connection was lost",
             ));
         }
-        self.ensure_peers()?;
-        let online = self.online()?;
+        let list = peers_list(&*self.daemon)?;
+        self.refresh_members(&list)?;
+        let online = super::driver::online_of(&list);
         for event in &events {
             self.on_event(event, &mut report)?;
         }

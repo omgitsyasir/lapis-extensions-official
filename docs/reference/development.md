@@ -25,6 +25,9 @@ Everything that uses `lapis-core` pins the tag `v0.1.0-beta.9`:
 - `extensions/lapis-meta-steam/Cargo.toml`: dev-dependencies `lapis-domain` and
   `lapis-extensions`.
 - `extensions/lapis-p2p/Cargo.toml`: dev-dependencies `lapis-domain` and `lapis-fs`.
+- `extensions/lapis-p2p-sync/Cargo.toml`: dev-dependency `lapis-domain` (its
+  `tests/manifest.rs` and `tests/backend_status.rs` check the manifest templates and the status
+  shape with core's types).
 - `extensions/lapis-remote-store/Cargo.toml`: dev-dependency `lapis-domain` (its
   `tests/manifest.rs` checks the manifest templates and `instanceSchema` with core's types).
 - `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of

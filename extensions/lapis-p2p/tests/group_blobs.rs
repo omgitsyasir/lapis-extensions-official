@@ -124,7 +124,7 @@ fn stale_pulls_are_cancelled_and_retried() {
         .as_str()
         .unwrap()
         .to_owned();
-    assert_eq!(w.store(1).status().peers[0].pending_pulls, 1);
+    assert_eq!(w.store(1).status().members[0].pending_pulls, 1);
     w.store(1).pass().unwrap();
     assert!(w.mesh.calls_of(B, "v1.transfer.cancel").is_empty());
 

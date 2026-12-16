@@ -6,17 +6,19 @@ user's own devices over the lapis-p2p daemon v0.1.0 API as it is today. It is th
 
 ## Status and scope
 
-- **P5-ext-02a (this):** a sync, pass-driven library with offline tests against a fake
-  daemon mesh. There is no new binary, no manifest change, no version bump and no release.
-- **P5-ext-02b (after core P4-core-06 is stamped):** the Remote JSON-RPC wire layer, a binary
-  or entry point, the manifest `provides`, packaging, a long-lived process loop with timers
-  and a blocking `get_blob`, and inbox compaction after acknowledgement.
+- **P5-ext-02a:** a sync, pass-driven library with offline tests against a fake daemon mesh.
+- **P5-ext-02b:** launcher-owned membership (below), `engineDeviceId` in heads, per-member
+  state, and the `GroupRemote` adapter (instances, reconnect, paging, parked `getBlob`,
+  status detail). It ships in the separate package `lapis-p2p-sync` (kind `Remote`), whose
+  binary carries the JSON-RPC wire: see [lapis-p2p-sync](../lapis-p2p-sync/README.md). The
+  `lapis-p2p` Acquisition package is unchanged by it.
+- **Later:** inbox compaction after acknowledgement, relaying other members' ops.
 
 ## Design overview
 
 - Each device publishes an immutable share `lapis-sync` and never rewrites a file in it.
-- Members are paired by invite and given the `full` role on both sides. The member list
-  lives in the daemon config at `/extensions/dev.lapis.sync`.
+- Pairing belongs to the host (the launcher). Every paired peer with role `full` or `admin`
+  is a member; the list is read live from `v1.peers.list`.
 - After each push the pusher sends a tiny hint file to every online member. The receiver's
   daemon auto-accepts it into its `transfer.directory`, which works as a mailbox.
 - A pass scans the mailbox, pulls the hinted head and then single files (index pages,
@@ -54,8 +56,14 @@ Head (at most 1 MiB), with `P = N / 256` and `ops` the seqs `P*256+1 ..= N`:
 
 ```json
 {"v":1,"deviceId":"DEVA-AAAA","seq":3,"createdAtMs":1765800000000,"pages":0,
- "ops":[{"seq":1,"batchId":"b1","size":12,"blake3":"<64 hex>"},"..."],"blobIndex":1}
+ "ops":[{"seq":1,"batchId":"b1","size":12,"blake3":"<64 hex>"},"..."],"blobIndex":1,
+ "engineDeviceId":"9e2a0000-0000-4000-8000-000000000001"}
 ```
+
+`engineDeviceId` is the engine's device id (`initialize.deviceId`, a lowercase UUID) of the
+publishing device. It is optional: heads without it (02a builds) are admitted, and an invalid
+value is ignored (treated as absent), never an integrity failure. The puller keeps the
+verified value in `peers/<id>/state.json` and reports it per member.
 
 Index page: `{"v":1,"deviceId","page":p,"ops":[256 entries for p*256+1 ..= (p+1)*256]}`,
 written once when seq `(p+1)*256` is pushed. Blob-index delta:
@@ -89,26 +97,24 @@ Otherwise it appends `{"name":"lapis-sync","path":<abs>,"allow":[]}` with
 `v1.config.set {path:"shares.-"}` and reads the list back. `allow` stays empty because
 `full` peers may pull every share. `config.replace` and `allowAllTrusted` are never used.
 
-## Membership and adding a device
+## Membership
 
-The record at `/extensions/dev.lapis.sync` is `{"v":1,"members":[{"deviceId","name",
-"addedAtMs"}]}`. It is written whole with `v1.config.set` and read back; the daemon has no
-compare-and-swap, so a concurrent writer can be lost (a documented limit). Entries whose
-device id is invalid are skipped on load (never used in paths) and counted in `status`
-`notes`; the next member-list write drops them.
+Membership is owned by the host. The launcher pairs devices (single-use invites) and sets
+`v1.peer.role {peer, role: "full"}` on **both** sides; this code never pairs, sets a role,
+renames or removes a peer.
 
-1. Device A: `invite(ttl)` calls `v1.pair.start {mode:"invite", ttlSeconds?}` and returns
-   the URI. The user carries it to device B.
-2. Device B: `accept_invite(uri, name?)` calls `v1.pair.accept`, then `v1.peer.role {peer:A,
-   role:"full"}`, then adds A as a member.
-3. Device A: the next `pass` sees `pair.succeeded` for its session and calls `v1.peer.role
-   {peer:B, role:"full"}`, an optional `v1.peer.set {peer, name}`, and adds B.
-
-`promote(id, name?)` does step 3 by hand for an already paired peer (after A restarted
-mid-invite, or when B does not run this code). The other device must also promote this one;
-pairing leaves both sides `restricted` (handover p2p-device-group.md).
-`remove_device(id)` cancels its pulls, calls `v1.peers.remove`, drops the member and deletes
-`peers/<id>/`.
+- Members are every `v1.peers.list` entry with role `full` or `admin`, except this device.
+  Peers with an invalid device id are skipped (never used in paths) and counted in `status`
+  `notes`.
+- The list is read on `open` and once at the start of every `pass` (the same answer gives
+  the online state). A member that is gone or demoted on a **successful** list is dropped:
+  its pending pulls are cancelled, `peers/<id>/` is deleted and its hint state is forgotten.
+  A failed list never changes membership.
+- Role changes and removals have no daemon event in v0.1.0, so they are seen at the next
+  pass (at most 5 s with `lapis-p2p-sync`).
+- No membership record is kept. On `open` a record P5-ext-02a left at
+  `/extensions/dev.lapis.sync` is deleted best effort (`v1.config.get`, then
+  `v1.config.unset`); a failure is only a `status` note.
 
 ## Head discovery
 
@@ -123,7 +129,7 @@ Hint mailbox, no probing:
    process left in flight are settled with one `v1.transfer.list` (completed marks them
    delivered; failed, cancelled, rejected or unknown clears them so they are sent again),
    because their end event went to that process. A hint in flight longer than 120 s marks the
-   member `degraded` in `status`.
+   member `stuck` in `status`.
 3. The receiver's daemon auto-accepts the hint into `transfer.directory`. Every pass looks at
    up to 1024 entries of that folder, takes regular files of at most 4 KiB from members,
    records their seqs, persists them, then deletes the files. Files of non-members are left
@@ -168,18 +174,71 @@ a previous process left are cancelled and planned again (an interrupted blob pul
 
 | Call | Does |
 | :--- | :--- |
-| `GroupStore::open(GroupConfig, Box<dyn Daemon + Send>, Receiver<DaemonInput>, Arc<dyn Clock>)` | creates folders, registers the share, recovers the outbox, loads members and cursors |
+| `GroupStore::open(GroupConfig, Box<dyn Daemon + Send>, Receiver<DaemonInput>, Arc<dyn Clock>)` | creates folders, registers the share, recovers the outbox, reads members, loads cursors, deletes a legacy member record |
 | `push_ops(batch_id, bytes) -> u64` | idempotent per batch id; writes op, page, deltas, head; prunes; sends hints |
 | `pull_ops(cursor) -> PullResult` | one `pass`, then other members' inbox batches after the cursor (at most 256) |
 | `has_blobs(&[hash]) -> Vec<hash>` | own blobs plus members' published indexes (at most 1024 asked) |
 | `put_blob(hash, path) -> PutOutcome` | verifies BLAKE3 and size (256 MiB), places it, queues it for the next delta |
 | `get_blob(hash, dest) -> u64` | copies a held blob; otherwise starts a pull and answers `group.pending` |
-| `status() -> GroupStatus` | `{state, code?, message?, transferDirectory, peers:[{deviceId, name, role, online, knownHead, fetchedSeq, pendingPulls, degraded}], notes?}`; never fails |
-| `pass() -> PassReport` | drains events, scans the mailbox, admits, sends hints, drives pulls |
-| `invite`, `accept_invite`, `cancel_invite`, `promote`, `remove_device`, `members` | membership |
+| `blob_index_complete() -> bool` | every member online with its published blob index fully fetched |
+| `status() -> GroupStatus` | `{state, code?, message?, transferDirectory, members:[MemberView], notes?}`; never fails |
+| `pass() -> PassReport` | reads members, drains events, scans the mailbox, admits, sends hints, drives pulls |
+| `members() -> Vec<Member>` | `{deviceId, name, role}` as of the last successful list |
+
+`MemberView` is `{deviceId, name, role, online, engineDeviceId?, lastPullAtMs?, headSeq,
+fetchedSeq, pendingPulls, state}`. `state` is `offline` (not connected), `stuck` (a hint to
+it has been in flight over 120 s), `behind` (`headSeq > fetchedSeq`) or `ok`. `lastPullAtMs`
+is the wall-clock time of the last verified file admitted from it (persisted).
 
 The cursor is compact JSON `{"v":1,"heads":{"<deviceId>":<seq>}}` of at most 64 KiB; a bad
 one is [`group.bad-request`](#groupbad-request).
+
+## Remote adapter (`GroupRemote`)
+
+`group::remote::GroupRemote` adapts the store to one instance of a Remote (lapis-sync.md
+section 6); `lapis-p2p-sync` drives it from its wire. It names no wire code: failures are
+`RemoteFailure {UnknownInstance, NotConfigured, CursorExpired, BlobUnavailable,
+BlobNotFound, Group(GroupError)}` and the status is `StatusView {kind: Ok | Degraded |
+Offline | NotConfigured | Failed, message?, members}`.
+
+| Call | Does |
+| :--- | :--- |
+| `new(dataDir, DaemonSource, clock, RemoteTiming, Limits)` | reads the bound id from `<dataDir>/instance.json`; nothing connects before `initialize` |
+| `initialize(engineDeviceId?, remoteIds)` | keeps a valid engine id; forgets the bound id locally when not listed |
+| `configure(remoteId)` | binds it (the last configured id wins; core enforces one instance), connects |
+| `forget(remoteId)` | local state only (below); unknown ids are fine |
+| `test`, `status`, `members(remoteId?)` | `status` never fails for the bound id |
+| `push(remoteId, batchId, batchJson, count)` | `batchId` a lowercase UUID; empty batch writes nothing; idempotent |
+| `pull_page(remoteId, cursor?, limit, maxBytes) -> Page` | one pass, then whole batches (see below) |
+| `has`, `put`, `get(request, ...) -> Done / Parked / Failed`, `cancel(request)` | blobs |
+| `tick() -> Vec<RemoteEvent>` | reconnect, background pass, parked blobs, notifications |
+
+- **Daemon.** The opener returns the client, its events and the daemon's device id
+  (`v1.status`). The group folder is `<dataDir>/<daemonDeviceId>/group/`, so another daemon
+  profile never reuses this identity's share or seqs. A failed open or a lost connection is
+  retried after 1 s, doubling to 30 s.
+- **Passes.** `tick` runs a pass every 5 s while bound and connected (every 1 s while a
+  `getBlob` is parked).
+- **Pages.** A batch is taken when the page is empty or it keeps the page within `limit` ops
+  and `maxBytes`; the first one that does not fit ends the page with `more` and is not
+  consumed. The cursor advances only over taken batches. A stored batch that is not a JSON
+  array, or is over 7 MiB, is skipped (the cursor moves past it) and logged. `""` or a cursor
+  that does not decode is `CursorExpired`.
+- **getBlob.** A held blob is copied at once. Otherwise the request is parked and re-checked
+  after each pass: delivered → done; every holder offline or a pulled copy failed its hash →
+  `BlobUnavailable`; no member lists it and every member is online with its blob index
+  fully read → `BlobNotFound`, else `BlobUnavailable`; not delivered within 10 minutes →
+  `BlobUnavailable`. A cancelled request is dropped and its path is never touched.
+- **Status.** Not configured → `NotConfigured`; no connection → `Offline` (or `Failed` for a
+  store error such as [`group.config`](#groupconfig)); store `error` → `Failed`; a member
+  offline or stuck → `Degraded` ("N of M devices are offline or not answering"); else `Ok`.
+- **forget** deletes `peers/`, `blob-incoming/`, `hints/` and the hint state in
+  `outbox.json` (pulls in flight are cancelled first) and `instance.json`. It keeps `share/`
+  and the rest of `outbox.json`, so seqs stay monotonic, and the share stays registered.
+- **Notifications** (`RemoteEvent`): `RemoteChanged` after a pass admitted ops, at most every
+  2 s; `StatusChanged` when the kind or a member's state changes, at most every 5 s with the
+  last change always sent; `Log` for new store notes and skipped batches, one per second;
+  `BlobDone` for parked requests.
 
 ## Limits
 
@@ -191,15 +250,25 @@ one is [`group.bad-request`](#groupbad-request).
   p2p-share-index.md).
 - `full` grants more than sync needs: every share and service, relay and exit, and auto-accept
   of every push including offer cards; pairing has no device-group intent (handover
-  p2p-device-group.md).
-- No config compare-and-swap and no peer `lastSeenAt` (handover p2p-config-and-presence.md).
+  p2p-device-group.md). The host must only make the user's own devices `full`.
+- Role changes, renames, pairings and removals have no peer event, so membership is polled
+  each pass (proposed handover p2p-peer-events.md).
+- No relay between members: device C gets device B's ops only from B itself (or through
+  another remote).
+- No config compare-and-swap (it now matters only for the one-time share append) and no peer
+  `lastSeenAt`; `lastPullAt` is only this device's own last successful pull (handover
+  p2p-config-and-presence.md).
 - A shared file must never be rewritten while it may be served (handover
   p2p-stabilisation.md).
 
 The handover files live in the lapis-program repo (`handover/`), outside this repo.
 
-## Host requirements (L5 and 02b)
+## Host requirements
 
+- The launcher pairs the user's devices and sets `v1.peer.role {role: "full"}` on both
+  sides (N devices need N*(N-1)/2 pairings).
+- It sets `daemon.controlAddress` in the `lapis-p2p-sync` extension config (see
+  [its Config](../lapis-p2p-sync/README.md#config)).
 - `transfer.directory` must be set, or the store runs in events-only mode.
 - The offer handler (DESIGN section 6) must not reject or delete `lapis-sync-*.json` from
   members.
@@ -208,12 +277,13 @@ The handover files live in the lapis-program repo (`handover/`), outside this re
 
 Every failure is a `GroupError {code, message}` displayed as `<code>: <message>` (messages
 cut to 2048 bytes). Daemon errors map as: unavailable or `-32003` →
-`group.daemon-unavailable`; `-32004` or `-32002` → `group.pair-failed`; anything else →
-`group.daemon-error` with the code and message kept.
+`group.daemon-unavailable`; anything else → `group.daemon-error` with the code and message
+kept. `lapis-p2p-sync` maps these codes to its `remote.*` codes
+([errors](../lapis-p2p-sync/errors.md)).
 
 ### `group.bad-request`
 
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
+**Since** 0.1.0-beta.1 of lapis-p2p-sync (P5-ext-02b; library code in lapis-p2p)
 
 **Params** n/a
 
@@ -225,12 +295,12 @@ cut to 2048 bytes). Daemon errors map as: unavailable or `-32003` →
 
 **Example** `group.bad-request: invalid batch id: "a b"`
 
-**Notes** An invalid device id, batch id, hash, cursor, ttl, invite, relative path or too
-many hashes for `has_blobs`.
+**Notes** An invalid device id, batch id, hash, cursor, relative path or too many hashes
+for `has_blobs`.
 
 ### `group.daemon-unavailable`
 
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
+**Since** 0.1.0-beta.1 of lapis-p2p-sync (P5-ext-02b; library code in lapis-p2p)
 
 **Params** n/a
 
@@ -247,7 +317,7 @@ many hashes for `has_blobs`.
 
 ### `group.daemon-error`
 
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
+**Since** 0.1.0-beta.1 of lapis-p2p-sync (P5-ext-02b; library code in lapis-p2p)
 
 **Params** n/a
 
@@ -261,25 +331,9 @@ many hashes for `has_blobs`.
 
 **Notes** Any other daemon error, or an unreadable answer (`-32603`).
 
-### `group.not-member`
-
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
-
-**Params** n/a
-
-**Result** n/a
-
-**Errors** Retryable: no.
-
-**Events** n/a
-
-**Example** `group.not-member: DEVB-BBBB is not a member`
-
-**Notes** `remove_device` of a device that is not in the member list.
-
 ### `group.peer-offline`
 
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
+**Since** 0.1.0-beta.1 of lapis-p2p-sync (P5-ext-02b; library code in lapis-p2p)
 
 **Params** n/a
 
@@ -295,7 +349,7 @@ many hashes for `has_blobs`.
 
 ### `group.pending`
 
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
+**Since** 0.1.0-beta.1 of lapis-p2p-sync (P5-ext-02b; library code in lapis-p2p)
 
 **Params** n/a
 
@@ -311,7 +365,7 @@ many hashes for `has_blobs`.
 
 ### `group.not-found`
 
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
+**Since** 0.1.0-beta.1 of lapis-p2p-sync (P5-ext-02b; library code in lapis-p2p)
 
 **Params** n/a
 
@@ -327,7 +381,7 @@ many hashes for `has_blobs`.
 
 ### `group.integrity`
 
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
+**Since** 0.1.0-beta.1 of lapis-p2p-sync (P5-ext-02b; library code in lapis-p2p)
 
 **Params** n/a
 
@@ -345,7 +399,7 @@ other bytes.
 
 ### `group.too-large`
 
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
+**Since** 0.1.0-beta.1 of lapis-p2p-sync (P5-ext-02b; library code in lapis-p2p)
 
 **Params** n/a
 
@@ -361,7 +415,7 @@ other bytes.
 
 ### `group.config`
 
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
+**Since** 0.1.0-beta.1 of lapis-p2p-sync (P5-ext-02b; library code in lapis-p2p)
 
 **Params** n/a
 
@@ -373,30 +427,11 @@ other bytes.
 
 **Example** `group.config: share lapis-sync points somewhere else (["/elsewhere"])`
 
-**Notes** Share `lapis-sync` exists with another path, `shares` is not a list, or the member
-record is unreadable or changed while it was saved.
-
-### `group.pair-failed`
-
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
-
-**Params** n/a
-
-**Result** n/a
-
-**Errors** Retryable: no.
-
-**Events** Also reported by `status` after a `pair.failed` event with `final` for an invite
-of this process.
-
-**Example** `group.pair-failed: daemon error -32004: wrong or unknown code`
-
-**Notes** A wrong, expired or used invite (`-32004`), an already paired device (`-32002`),
-or no invite returned.
+**Notes** Share `lapis-sync` exists with another path, or `shares` is not a list.
 
 ### `group.io`
 
-**Since** Unreleased (P5-ext-02a library; first shipped with P5-ext-02b)
+**Since** 0.1.0-beta.1 of lapis-p2p-sync (P5-ext-02b; library code in lapis-p2p)
 
 **Params** n/a
 

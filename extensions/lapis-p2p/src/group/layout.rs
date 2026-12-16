@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use super::ids::{blob_rel, op_name, seq_file, valid_batch_id, valid_hash};
+use super::ids::{blob_rel, op_name, seq_file, valid_batch_id, valid_engine_device_id, valid_hash};
 use super::{GroupError, Result, INDEX_PAGE};
 
 /// Most hashes in one blob-index delta.
@@ -103,6 +103,18 @@ pub struct Head {
     pub pages: u64,
     pub ops: Vec<OpEntry>,
     pub blob_index: u64,
+    /// The engine device id of the publishing device (absent in heads of 02a builds).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine_device_id: Option<String>,
+}
+
+impl Head {
+    /// `engineDeviceId` when it is a valid lowercase UUID; an invalid value counts as absent.
+    pub fn engine_id(&self) -> Option<&str> {
+        self.engine_device_id
+            .as_deref()
+            .filter(|s| valid_engine_device_id(s))
+    }
 }
 
 /// `index/<page:020>.json`.
@@ -226,6 +238,7 @@ mod tests {
             pages: seq / INDEX_PAGE,
             ops,
             blob_index,
+            engine_device_id: None,
         };
         to_bytes(&h).unwrap()
     }
@@ -244,6 +257,11 @@ mod tests {
         let full = head(INDEX_PAGE + 1, vec![entry(INDEX_PAGE + 1)], 0);
         assert!(verify_head(&full, DEV, INDEX_PAGE + 1, 0).is_ok());
         assert!(verify_head(b"{", DEV, 1, 0).is_err());
+        let mut h: Head = serde_json::from_slice(&ok).unwrap();
+        assert_eq!(h.engine_id(), None);
+        h.engine_device_id = Some("NOT-A-UUID".into());
+        let odd = to_bytes(&h).unwrap();
+        assert_eq!(verify_head(&odd, DEV, 3, 0).unwrap().engine_id(), None);
     }
 
     #[test]

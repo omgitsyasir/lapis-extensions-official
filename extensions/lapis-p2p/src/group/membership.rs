@@ -1,113 +1,58 @@
-//! The member list, kept in the daemon config at [`CONFIG_PATH`]:
-//! `{"v":1,"members":[{"deviceId","name","addedAtMs"}]}`.
-//!
-//! The daemon has no compare-and-swap, so a save is a whole-object `v1.config.set`
-//! followed by a verifying read (a documented limit).
+//! Who is in the group: every paired daemon peer with role `full` or `admin`, read live from
+//! `v1.peers.list`. Pairing and roles belong to the host (the launcher); this code never
+//! pairs, promotes or removes a device and keeps no membership record of its own.
 
-use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde::Serialize;
 
 use super::ids::valid_device_id;
-use super::{GroupError, Result, CONFIG_PATH};
-use crate::daemon::api::{config_get, config_set};
+use super::store::GroupStore;
+use super::{is_member_role, Result, LEGACY_CONFIG_PATH};
+use crate::daemon::api::{config_get, config_unset};
+use crate::daemon::types::PeerStatus;
 use crate::daemon::{Daemon, RpcError};
 
 /// One device of the group.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Member {
     pub device_id: String,
-    #[serde(default)]
+    /// The name the daemon has for it (may be empty).
     pub name: String,
-    #[serde(default)]
-    pub added_at_ms: u64,
+    /// `full` or `admin`.
+    pub role: String,
 }
 
-#[derive(Serialize, Deserialize)]
-struct Record {
-    v: u32,
-    #[serde(default)]
-    members: Vec<Member>,
-}
-
-/// The other devices of the group (this device is never listed).
+/// The other devices of the group (this device is never listed), sorted by device id.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Membership {
     pub members: Vec<Member>,
-    /// Entries skipped on load because their device id is invalid.
+    /// Member-role peers skipped because their device id is invalid.
     pub skipped: usize,
 }
 
-fn not_found(e: &RpcError) -> bool {
-    matches!(e, RpcError::Rpc { code: -32602, message } if message.contains("config path not found"))
-}
-
-fn from_value(value: Value) -> Result<Membership> {
-    if value.is_null() {
-        return Ok(Membership::default());
-    }
-    let record: Record = serde_json::from_value(value)
-        .map_err(|e| GroupError::config(format!("unreadable member list: {e}")))?;
-    if record.v != 1 {
-        return Err(GroupError::config("unknown member list version"));
-    }
-    let total = record.members.len();
-    let members: Vec<Member> = record
-        .members
-        .into_iter()
-        .filter(|m| valid_device_id(&m.device_id))
-        .collect();
-    Ok(Membership {
-        skipped: total - members.len(),
-        members,
-    })
-}
-
 impl Membership {
-    /// Reads the record; a missing one is empty.
-    pub fn load(d: &dyn Daemon) -> Result<Membership> {
-        match config_get(d, Some(CONFIG_PATH)) {
-            Ok(value) => from_value(value),
-            Err(e) if not_found(&e) => Ok(Membership::default()),
-            Err(e) => Err(e.into()),
-        }
-    }
-
-    /// Writes the whole record, then reads it back and checks it.
-    pub fn save(&self, d: &dyn Daemon) -> Result<()> {
-        let value = json!({"v": 1, "members": self.members});
-        config_set(d, CONFIG_PATH, &value)?;
-        if Membership::load(d)?.members != self.members {
-            return Err(GroupError::config(
-                "the member list changed while it was saved",
-            ));
-        }
-        Ok(())
-    }
-
-    /// Adds or renames a member, keeping the first `addedAtMs`. `true` when changed.
-    pub fn add(&mut self, device_id: &str, name: &str, now_ms: u64) -> bool {
-        if let Some(m) = self.members.iter_mut().find(|m| m.device_id == device_id) {
-            if name.is_empty() || m.name == name {
-                return false;
+    /// The members among the daemon's peers.
+    pub fn from_peers(self_id: &str, peers: &[PeerStatus]) -> Membership {
+        let mut out = Membership::default();
+        for p in peers
+            .iter()
+            .filter(|p| is_member_role(&p.role) && p.device_id != self_id)
+        {
+            if !valid_device_id(&p.device_id) {
+                out.skipped += 1;
+                continue;
             }
-            m.name = name.to_owned();
-            return true;
+            if out.contains(&p.device_id) {
+                continue;
+            }
+            out.members.push(Member {
+                device_id: p.device_id.clone(),
+                name: p.name.clone(),
+                role: p.role.clone(),
+            });
         }
-        self.members.push(Member {
-            device_id: device_id.to_owned(),
-            name: name.to_owned(),
-            added_at_ms: now_ms,
-        });
-        self.members.sort_by(|a, b| a.device_id.cmp(&b.device_id));
-        true
-    }
-
-    /// `true` when it was a member.
-    pub fn remove(&mut self, device_id: &str) -> bool {
-        let before = self.members.len();
-        self.members.retain(|m| m.device_id != device_id);
-        self.members.len() != before
+        out.members.sort_by(|a, b| a.device_id.cmp(&b.device_id));
+        out
     }
 
     pub fn contains(&self, device_id: &str) -> bool {
@@ -119,32 +64,93 @@ impl Membership {
     }
 }
 
+impl GroupStore {
+    /// Applies one successful `v1.peers.list`: a member that is gone or no longer `full` or
+    /// `admin` has its pulls cancelled, its folder deleted and its hint state forgotten; new
+    /// members get their runtime state loaded. Returns the dropped ids.
+    pub(crate) fn refresh_members(&mut self, list: &[PeerStatus]) -> Result<Vec<String>> {
+        let next = Membership::from_peers(&self.cfg.self_id, list);
+        let dropped: Vec<String> = self
+            .members
+            .ids()
+            .into_iter()
+            .filter(|id| !next.contains(id))
+            .collect();
+        for id in &dropped {
+            let pending: Vec<String> = self
+                .peers
+                .get(id)
+                .map(|rt| rt.state.pending.iter().map(|p| p.id.clone()).collect())
+                .unwrap_or_default();
+            for pull in pending {
+                self.cancel(id, &pull);
+            }
+            self.peers.remove(id);
+            match std::fs::remove_dir_all(self.dirs.peer(id)) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+                _ => {}
+            }
+            self.outbox.hints.forget(&self.dirs, id);
+        }
+        self.members = next;
+        if !dropped.is_empty() {
+            self.outbox.save(&self.dirs)?;
+        }
+        self.ensure_peers()?;
+        Ok(dropped)
+    }
+
+    /// The members as of the last successful `v1.peers.list`.
+    pub fn members(&self) -> Vec<Member> {
+        self.members.members.clone()
+    }
+}
+
+fn not_found(e: &RpcError) -> bool {
+    matches!(e, RpcError::Rpc { code: -32602, message } if message.contains("config path not found"))
+}
+
+/// Deletes the membership record P5-ext-02a kept in the daemon config, if one is left.
+/// Returns a note when reading or deleting it failed (never fatal).
+pub fn delete_legacy_record(d: &dyn Daemon) -> Option<String> {
+    match config_get(d, Some(LEGACY_CONFIG_PATH)) {
+        Err(e) if not_found(&e) => None,
+        Err(e) => Some(format!("the old member record could not be read: {e}")),
+        Ok(_) => config_unset(d, LEGACY_CONFIG_PATH)
+            .err()
+            .map(|e| format!("the old member record could not be deleted: {e}")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn add_keeps_first_time_and_renames() {
-        let mut m = Membership::default();
-        assert!(m.add("DEVB-BBBB", "", 5));
-        assert!(m.add("DEVA-AAAA", "A", 6));
-        assert!(!m.add("DEVB-BBBB", "", 9));
-        assert!(m.add("DEVB-BBBB", "Laptop", 9));
-        assert_eq!(m.ids(), ["DEVA-AAAA", "DEVB-BBBB"]);
-        assert_eq!(m.members[1].added_at_ms, 5);
-        assert_eq!(m.members[1].name, "Laptop");
-        assert!(m.remove("DEVA-AAAA") && !m.remove("DEVA-AAAA"));
-        assert!(!m.contains("DEVA-AAAA") && m.contains("DEVB-BBBB"));
+    fn peer(id: &str, role: &str) -> PeerStatus {
+        PeerStatus {
+            device_id: id.into(),
+            name: format!("n-{id}"),
+            role: role.into(),
+            ..PeerStatus::default()
+        }
     }
 
     #[test]
-    fn record_shapes() {
-        assert_eq!(from_value(Value::Null).unwrap(), Membership::default());
-        assert!(from_value(json!({"v":2})).is_err());
-        let m = from_value(json!({"v":1,"members":[{"deviceId":"DEVA-AAAA"},
-            {"deviceId":"../evil"},{"deviceId":"lower"}]}))
-        .unwrap();
-        assert_eq!(m.members[0].name, "");
-        assert_eq!((m.members.len(), m.skipped), (1, 2));
+    fn full_and_admin_peers_are_members() {
+        let peers = [
+            peer("DEVC-CCCC", "admin"),
+            peer("DEVB-BBBB", "full"),
+            peer("DEVD-DDDD", "restricted"),
+            peer("DEVA-AAAA", "full"),
+            peer("../evil", "full"),
+            peer("DEVE-EEEE", ""),
+        ];
+        let m = Membership::from_peers("DEVA-AAAA", &peers);
+        assert_eq!(m.ids(), ["DEVB-BBBB", "DEVC-CCCC"]);
+        assert_eq!(m.skipped, 1);
+        assert_eq!(m.members[1].role, "admin");
+        assert_eq!(m.members[0].name, "n-DEVB-BBBB");
+        assert!(m.contains("DEVB-BBBB") && !m.contains("DEVD-DDDD"));
+        assert_eq!(Membership::from_peers("X", &[]), Membership::default());
     }
 }

@@ -68,7 +68,7 @@ pub struct TransferSourceData {
     pub reason: String,
 }
 
-/// `peers.Status` from `v1.peers.list`, `v1.peer.role`, `v1.peer.set` and `v1.pair.accept`.
+/// `peers.Status` from `v1.peers.list`.
 #[derive(Debug, Clone, Deserialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct PeerStatus {
@@ -94,44 +94,12 @@ impl PeerStatus {
     }
 }
 
-/// `pairing.Info` from `v1.pair.start`.
-#[derive(Debug, Clone, Deserialize, Default, PartialEq, Eq)]
-#[serde(rename_all = "camelCase", default)]
-pub struct PairInfo {
-    #[serde(deserialize_with = "text")]
-    pub session_id: String,
-    #[serde(deserialize_with = "text")]
-    pub mode: String,
-    #[serde(deserialize_with = "text")]
-    pub code: String,
-    #[serde(deserialize_with = "text")]
-    pub uri: String,
-    #[serde(deserialize_with = "text")]
-    pub expires_at: String,
-}
-
 /// Payload of `peer.connected` and `peer.disconnected`.
 #[derive(Debug, Clone, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct PeerEventData {
     #[serde(deserialize_with = "text")]
     pub device_id: String,
-}
-
-/// Payload of `pair.succeeded` and `pair.failed`.
-#[derive(Debug, Clone, Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-pub struct PairEventData {
-    #[serde(deserialize_with = "text")]
-    pub session_id: String,
-    #[serde(deserialize_with = "text")]
-    pub device_id: String,
-    #[serde(deserialize_with = "text")]
-    pub name: String,
-    #[serde(deserialize_with = "text")]
-    pub reason: String,
-    #[serde(rename = "final")]
-    pub final_: bool,
 }
 
 /// A `v1.event` notification.
@@ -164,9 +132,6 @@ impl Event {
         serde_json::from_value(self.data.clone()).ok()
     }
     pub fn peer(&self) -> Option<PeerEventData> {
-        serde_json::from_value(self.data.clone()).ok()
-    }
-    pub fn pair(&self) -> Option<PairEventData> {
         serde_json::from_value(self.data.clone()).ok()
     }
 }

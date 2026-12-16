@@ -4,6 +4,7 @@
 Rust monorepo for official Lapis extensions.
 - `extensions/lapis-meta-steam/` — Steam metadata & achievement schema provider implementing `lapis-core`'s `MetadataProvider` / `describe` contract (`6j`).
 - `extensions/lapis-p2p/` — Peer-to-peer game transfer extension.
+- `extensions/lapis-p2p-sync/` — Device-group Remote (kind `Remote`, `remote:p2p-group`): sidecar wire over `lapis_p2p::group`; separate package from `lapis-p2p`, launcher-owned pairing and roles.
 - `extensions/lapis-remote-store/` — Cloud remote store (OpenDAL 0.57; S3/Drive/OneDrive/Dropbox/WebDAV) with client-side encryption; Remote extension (sidecar binary, protocol v1 on core beta.9).
 - `shared/` — Reserved for shared Rust helper crates; currently empty (no crate yet).
 - `fixtures/` — Committed offline fixtures (`steam/`, `p2p/`, `core/` = vendored lapis-core protocol fixtures) for deterministic tests; `mock_dumps/` is gitignored local raw dumps that no test reads.

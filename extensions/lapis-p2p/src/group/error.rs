@@ -14,31 +14,27 @@ pub enum GroupErrorCode {
     BadRequest,
     DaemonUnavailable,
     DaemonError,
-    NotMember,
     PeerOffline,
     Pending,
     NotFound,
     Integrity,
     TooLarge,
     Config,
-    PairFailed,
     Io,
 }
 
 impl GroupErrorCode {
     /// Every code, in documentation order.
-    pub const ALL: [GroupErrorCode; 12] = [
+    pub const ALL: [GroupErrorCode; 10] = [
         GroupErrorCode::BadRequest,
         GroupErrorCode::DaemonUnavailable,
         GroupErrorCode::DaemonError,
-        GroupErrorCode::NotMember,
         GroupErrorCode::PeerOffline,
         GroupErrorCode::Pending,
         GroupErrorCode::NotFound,
         GroupErrorCode::Integrity,
         GroupErrorCode::TooLarge,
         GroupErrorCode::Config,
-        GroupErrorCode::PairFailed,
         GroupErrorCode::Io,
     ];
 
@@ -47,14 +43,12 @@ impl GroupErrorCode {
             GroupErrorCode::BadRequest => "group.bad-request",
             GroupErrorCode::DaemonUnavailable => "group.daemon-unavailable",
             GroupErrorCode::DaemonError => "group.daemon-error",
-            GroupErrorCode::NotMember => "group.not-member",
             GroupErrorCode::PeerOffline => "group.peer-offline",
             GroupErrorCode::Pending => "group.pending",
             GroupErrorCode::NotFound => "group.not-found",
             GroupErrorCode::Integrity => "group.integrity",
             GroupErrorCode::TooLarge => "group.too-large",
             GroupErrorCode::Config => "group.config",
-            GroupErrorCode::PairFailed => "group.pair-failed",
             GroupErrorCode::Io => "group.io",
         }
     }
@@ -105,14 +99,12 @@ impl GroupError {
         bad_request => BadRequest,
         daemon_unavailable => DaemonUnavailable,
         daemon_error => DaemonError,
-        not_member => NotMember,
         peer_offline => PeerOffline,
         pending => Pending,
         not_found => NotFound,
         integrity => Integrity,
         too_large => TooLarge,
         config => Config,
-        pair_failed => PairFailed,
         io => Io,
     }
 }
@@ -123,10 +115,6 @@ impl From<RpcError> for GroupError {
             RpcError::Unavailable(_) | RpcError::Rpc { code: -32003, .. } => {
                 GroupErrorCode::DaemonUnavailable
             }
-            RpcError::Rpc {
-                code: -32004 | -32002,
-                ..
-            } => GroupErrorCode::PairFailed,
             RpcError::Rpc { .. } => GroupErrorCode::DaemonError,
         };
         GroupError::new(code, err.to_string())
@@ -199,8 +187,8 @@ mod tests {
         let lost = GroupError::from(RpcError::Unavailable("gone".into()));
         assert_eq!(lost.code, GroupErrorCode::DaemonUnavailable);
         assert_eq!(rpc(-32003), GroupErrorCode::DaemonUnavailable);
-        assert_eq!(rpc(-32004), GroupErrorCode::PairFailed);
-        assert_eq!(rpc(-32002), GroupErrorCode::PairFailed);
+        assert_eq!(rpc(-32004), GroupErrorCode::DaemonError);
+        assert_eq!(rpc(-32002), GroupErrorCode::DaemonError);
         assert_eq!(rpc(-32602), GroupErrorCode::DaemonError);
         let kept = GroupError::from(RpcError::Rpc {
             code: -32005,

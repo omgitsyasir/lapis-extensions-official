@@ -27,10 +27,28 @@ pub fn open(
     types: &[&str],
     timeout: Duration,
 ) -> Result<(DaemonClient, Receiver<DaemonInput>), RpcError> {
+    let (client, received, device_id) =
+        open_address(&info.control_address, connector, types, timeout)?;
+    if device_id != info.device_id {
+        return Err(RpcError::Unavailable(
+            "the daemon is a different device than daemon.json names".to_owned(),
+        ));
+    }
+    Ok((client, received))
+}
+
+/// Opens both connections to the daemon at `address`, subscribes to `types` and returns the
+/// daemon's own device id from `v1.status`. Every failure is [`RpcError::Unavailable`].
+pub fn open_address(
+    address: &str,
+    connector: &dyn Connector,
+    types: &[&str],
+    timeout: Duration,
+) -> Result<(DaemonClient, Receiver<DaemonInput>, String), RpcError> {
     let unavailable = |m: String| RpcError::Unavailable(m);
     let connect = || {
         connector
-            .connect(&info.control_address)
+            .connect(address)
             .map_err(|e| unavailable(format!("cannot connect to the daemon: {e}")))
     };
     let request_conn = connect()?;
@@ -54,16 +72,21 @@ pub fn open(
     let status = client
         .call("v1.status", json!({}))
         .map_err(|e| unavailable(e.to_string()))?;
-    if !same_device(&status, &info.device_id) {
-        return Err(unavailable(
-            "the daemon is a different device than daemon.json names".to_owned(),
-        ));
+    match device_of(&status) {
+        Some(id) => Ok((client, received, id)),
+        None => Err(unavailable(
+            "the daemon reported no valid device id".to_owned(),
+        )),
     }
-    Ok((client, received))
 }
 
-fn same_device(status: &Value, device_id: &str) -> bool {
-    status.get("deviceId").and_then(Value::as_str) == Some(device_id)
+/// `deviceId` of a `v1.status` answer, when it is a valid daemon device id.
+fn device_of(status: &Value) -> Option<String> {
+    status
+        .get("deviceId")
+        .and_then(Value::as_str)
+        .filter(|id| crate::group::ids::valid_device_id(id))
+        .map(str::to_owned)
 }
 
 #[cfg(test)]
@@ -72,8 +95,12 @@ mod tests {
 
     #[test]
     fn device_check() {
-        assert!(same_device(&json!({"deviceId":"AB-CD"}), "AB-CD"));
-        assert!(!same_device(&json!({"deviceId":"AB-CE"}), "AB-CD"));
-        assert!(!same_device(&json!({}), "AB-CD"));
+        assert_eq!(
+            device_of(&json!({"deviceId":"AB-CD"})).as_deref(),
+            Some("AB-CD")
+        );
+        assert_eq!(device_of(&json!({"deviceId":"ab-cd"})), None);
+        assert_eq!(device_of(&json!({"deviceId":""})), None);
+        assert_eq!(device_of(&json!({})), None);
     }
 }

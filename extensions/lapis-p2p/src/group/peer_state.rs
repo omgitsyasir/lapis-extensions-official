@@ -104,6 +104,12 @@ pub struct PeerState {
     /// or bad falls back to the next newest hint instead of dropping them all.
     #[serde(default)]
     pub hints: BTreeSet<u64>,
+    /// Wall-clock Unix millis of the last verified file admitted from this member.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_pull_at_ms: Option<u64>,
+    /// The valid `engineDeviceId` of its newest verified head.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub engine_device_id: Option<String>,
 }
 
 /// Hinted seqs kept per peer.
@@ -123,6 +129,8 @@ impl PeerState {
             pending: Vec::new(),
             arrived: BTreeSet::new(),
             hints: BTreeSet::new(),
+            last_pull_at_ms: None,
+            engine_device_id: None,
         }
     }
 
@@ -211,5 +219,12 @@ mod tests {
         );
         assert_eq!(kind.basename(), "00000000000000000002.json");
         assert!(PeerState::load(&dirs, "DEVB-BBBB").is_ok());
+        // A state file written before 02b (no lastPullAtMs, no engineDeviceId) still loads.
+        let old = r#"{"v":1,"deviceId":"DEVC-CCCC","hintMax":0,"knownHead":0,"pages":0,
+            "blobIndexFetched":0,"fetchedSeq":0,"pending":[]}"#;
+        std::fs::create_dir_all(dirs.peer("DEVC-CCCC")).unwrap();
+        std::fs::write(dirs.peer_state("DEVC-CCCC"), old).unwrap();
+        let st = PeerState::load(&dirs, "DEVC-CCCC").unwrap();
+        assert_eq!((st.last_pull_at_ms, st.engine_device_id), (None, None));
     }
 }

@@ -66,13 +66,14 @@ impl World {
         world
     }
 
-    /// `n` devices, all linked, trusting each other and mutual members.
+    /// `n` devices, all linked and paired with role `full` on both sides (as the launcher
+    /// leaves them), so every device is a member of every other's group.
     pub fn new(n: usize, limits: Limits) -> World {
         let mut world = World::bare(n, limits);
         let ids = &IDS[..n];
         for a in ids {
             for b in ids.iter().filter(|b| *b != a) {
-                world.mesh.trust(a, b, "restricted");
+                world.mesh.trust(a, b, "full");
             }
         }
         for (i, a) in ids.iter().enumerate() {
@@ -80,10 +81,8 @@ impl World {
                 world.mesh.link(a, b, true);
             }
         }
-        for (i, a) in ids.iter().enumerate() {
-            for b in ids.iter().filter(|b| *b != a) {
-                world.store(i).promote(b, None).unwrap();
-            }
+        for i in 0..n {
+            world.store(i).pass().unwrap();
         }
         world
     }
@@ -109,6 +108,7 @@ impl World {
             data_dir: self.data(i),
             self_id: self.devs[i].id.clone(),
             self_name: format!("device {i}"),
+            engine_device_id: Some(engine_id(i)),
             limits: self.limits,
         }
     }
@@ -168,6 +168,11 @@ fn walk(root: &Path, dir: &Path, out: &mut BTreeMap<String, (u64, SystemTime, St
             out.insert(rel, (meta.len(), meta.modified().unwrap(), hash));
         }
     }
+}
+
+/// The engine device id device `i` publishes in its heads.
+pub fn engine_id(i: usize) -> String {
+    format!("9e2a0000-0000-4000-8000-00000000000{}", i + 1)
 }
 
 /// BLAKE3 hex of bytes (the library's helper).

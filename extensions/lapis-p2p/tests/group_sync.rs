@@ -3,7 +3,7 @@
 mod support;
 
 use lapis_p2p::group::ids::parse_hint_name;
-use lapis_p2p::group::Limits;
+use lapis_p2p::group::{Limits, MemberState};
 use support::group_world::{test_limits, World, IDS};
 
 const A: &str = IDS[0];
@@ -85,7 +85,7 @@ fn an_offline_member_catches_up_after_connecting() {
     assert!(hints_sent(&w, A, C).is_empty());
     assert!(w.store(2).pull_ops(None).unwrap().batches.is_empty());
     let st = w.store(0).status();
-    let c_view = st.peers.iter().find(|p| p.device_id == C).unwrap();
+    let c_view = st.members.iter().find(|p| p.device_id == C).unwrap();
     assert!(!c_view.online);
 
     w.mesh.link(A, C, true);
@@ -96,7 +96,7 @@ fn an_offline_member_catches_up_after_connecting() {
     assert!(w
         .store(0)
         .status()
-        .peers
+        .members
         .iter()
         .all(|p| p.online || p.device_id == B));
 }
@@ -161,11 +161,11 @@ fn status_follows_links() {
     let st = w.store(0).status();
     assert_eq!(st.state, "ok");
     assert_eq!(st.transfer_directory, Some(true));
-    assert!(st.peers[0].online && st.peers[0].role == "full");
+    assert!(st.members[0].online && st.members[0].role == "full");
     w.mesh.link(A, B, false);
-    assert!(!w.store(0).status().peers[0].online);
+    assert!(!w.store(0).status().members[0].online);
     w.mesh.link(A, B, true);
-    assert!(w.store(0).status().peers[0].online);
+    assert!(w.store(0).status().members[0].online);
 }
 
 #[test]
@@ -206,18 +206,18 @@ fn a_reopen_after_push_keeps_hinting() {
 }
 
 #[test]
-fn a_stuck_hint_marks_the_member_degraded() {
+fn a_stuck_hint_marks_the_member_stuck() {
     let mut w = World::new(2, test_limits());
     w.mesh.trust(B, A, "restricted"); // B no longer auto-accepts A's pushes
     w.store(0).push_ops("b1", b"one").unwrap();
-    assert!(!w.store(0).status().peers[0].degraded);
+    assert_ne!(w.store(0).status().members[0].state, MemberState::Stuck);
     w.clock.advance(std::time::Duration::from_secs(6));
     let st = w.store(0).status();
-    assert!(st.peers[0].degraded);
+    assert!(st.members[0].state == MemberState::Stuck);
     assert!(st.notes.iter().any(|n| n.contains(B)), "{:?}", st.notes);
     w.reopen(0); // still offered: stays in flight across a reopen
     w.clock.advance(std::time::Duration::from_secs(6));
-    assert!(w.store(0).status().peers[0].degraded);
+    assert!(w.store(0).status().members[0].state == MemberState::Stuck);
 }
 
 #[test]

@@ -41,7 +41,7 @@ of sending `null`.
 `{"jsonrpc":"2.0","id":1,"result":{"deviceId":"<device id>",...}}`
 
 **Notes** Called once per acquire, right after the event subscription, to check the daemon is
-the one `daemon.json` names. Device group: `daemon::events::open` sends it on the request connection after subscribing and requires `deviceId` to equal `daemon.json`'s; otherwise every failure is `RpcError::Unavailable`.
+the one `daemon.json` names. Device group: `daemon::events::open_address` sends it on the request connection after subscribing and returns `deviceId` (it must be a valid device id) as this device's group id (`lapis-p2p-sync` keys its group folder by it); `daemon::events::open` also requires it to equal `daemon.json`'s. Every failure is `RpcError::Unavailable`.
 
 ### `v1.events.subscribe`
 
@@ -60,7 +60,7 @@ timed out").
 **Example** `{"jsonrpc":"2.0","id":1,"method":"v1.events.subscribe","params":{"types":["transfer.*","events.dropped"]}}`
 
 **Notes** Sent first, on the events connection, before any request. If the events connection
-later ends, the acquire fails with `p2p.daemon-unavailable` after saving `driverState`. Device group: `daemon::events::open` subscribes with `{"types":["peer.*","pair.*","transfer.*","events.dropped"]}` (`group::EVENT_TYPES`) and delivers events as `DaemonInput::Event`, then `DaemonInput::Lost` when the connection ends ([`group.daemon-unavailable`](group.md#groupdaemon-unavailable)).
+later ends, the acquire fails with `p2p.daemon-unavailable` after saving `driverState`. Device group: `daemon::events::open` subscribes with `{"types":["peer.*","transfer.*","events.dropped"]}` (`group::EVENT_TYPES`) and delivers events as `DaemonInput::Event`, then `DaemonInput::Lost` when the connection ends ([`group.daemon-unavailable`](group.md#groupdaemon-unavailable)).
 
 ### `v1.transfer.list`
 
@@ -149,14 +149,15 @@ whose `data.id` is this transfer's id are used.
 **Example** `{"jsonrpc":"2.0","method":"v1.event","params":{"type":"transfer.progress","data":{"id":"<transfer id>","bytesTotal":2097152,"bytesDone":1048576}}}`
 
 **Notes** The daemon may send more members (the daemon docs name `seq` and `time`); unknown
-members are ignored. Device group: reads `peer.connected`/`peer.disconnected` (`deviceId`), `pair.succeeded`/`pair.failed` (`sessionId`, `deviceId`, `name`, `reason`, `final`), `transfer.accepted`/`transfer.progress` (`id`), `transfer.completed` (`id`, `direction`, `deviceId`, `name`), `transfer.failed` (`id`, `state`, `reason`) and `events.dropped`.
+members are ignored. Device group: reads `peer.connected`/`peer.disconnected` (`deviceId`), `transfer.accepted`/`transfer.progress` (`id`), `transfer.completed` (`id`, `direction`, `deviceId`, `name`), `transfer.failed` (`id`, `state`, `reason`) and `events.dropped`.
 
 ## Device group calls
 
-Sent only by the device-group library ([group.md](group.md)). Errors map to `group.*` codes:
-unavailable or `-32003` is [`group.daemon-unavailable`](group.md#groupdaemon-unavailable),
-`-32004` or `-32002` is [`group.pair-failed`](group.md#grouppair-failed), and anything else
-(including an unreadable answer, `-32603`) is [`group.daemon-error`](group.md#groupdaemon-error).
+Sent only by the device-group library ([group.md](group.md)). Pairing, roles
+(`v1.peer.role`), renames and peer removal are the host's (the launcher's) calls; this code
+never sends them. Errors map to `group.*` codes: unavailable or `-32003` is
+[`group.daemon-unavailable`](group.md#groupdaemon-unavailable), and anything else (including
+an unreadable answer, `-32603`) is [`group.daemon-error`](group.md#groupdaemon-error).
 
 ### `v1.peers.list`
 
@@ -174,56 +175,8 @@ when `state` is `connected-lan`, `connected-wan` or `relayed`.
 
 **Example** `{"jsonrpc":"2.0","id":4,"method":"v1.peers.list","params":{}}`
 
-**Notes** Called once per `pass`, `status` and blob lookup to learn who is online.
-
-### `v1.peers.remove`
-
-**Since** Unreleased (P5-ext-02a library)
-
-**Params** `{"deviceId": <id>}`
-
-**Result** Ignored.
-
-**Errors** See the section intro.
-
-**Events** n/a
-
-**Example** `{"jsonrpc":"2.0","id":5,"method":"v1.peers.remove","params":{"deviceId":"DEVB-BBBB"}}`
-
-**Notes** Sent by `remove_device` after its pulls are cancelled.
-
-### `v1.peer.role`
-
-**Since** Unreleased (P5-ext-02a library)
-
-**Params** `{"peer": <id>, "role": "full"}` (the wrapper also knows `restricted` and `admin`).
-
-**Result** `peers.Status` as in [`v1.peers.list`](#v1peerslist).
-
-**Errors** See the section intro; an unknown peer is a `group.daemon-error`.
-
-**Events** n/a
-
-**Example** `{"jsonrpc":"2.0","id":6,"method":"v1.peer.role","params":{"peer":"DEVA-AAAA","role":"full"}}`
-
-**Notes** Pairing leaves new peers `restricted`; each side promotes the other (`accept_invite`,
-`promote`, and `pair.succeeded` for the inviter).
-
-### `v1.peer.set`
-
-**Since** Unreleased (P5-ext-02a library)
-
-**Params** `{"peer": <id>, "name": <name>}`; no other member is sent.
-
-**Result** `peers.Status`.
-
-**Errors** See the section intro.
-
-**Events** n/a
-
-**Example** `{"jsonrpc":"2.0","id":7,"method":"v1.peer.set","params":{"peer":"DEVB-BBBB","name":"Laptop"}}`
-
-**Notes** Only when `promote` or `pair.succeeded` has a non-empty name.
+**Notes** Called on `open` and once per `pass`, `status` and blob lookup: the members are the
+entries with role `full` or `admin`, and the same answer says who is online.
 
 ### `v1.config.get`
 
@@ -235,21 +188,22 @@ RFC 6901 form).
 
 **Result** The value at the path.
 
-**Errors** `-32602` with "config path not found" means absent (an empty member list, or no
+**Errors** `-32602` with "config path not found" means absent (no legacy record, or no
 receive folder); other errors as in the section intro.
 
 **Events** n/a
 
 **Example** `{"jsonrpc":"2.0","id":8,"method":"v1.config.get","params":{"path":"/extensions/dev.lapis.sync"}}`
 
-**Notes** Read on `open` and after every member-list write to verify it.
+**Notes** Read on `open` (`shares`, `transfer.directory`, and the legacy record so it can be
+deleted).
 
 ### `v1.config.set`
 
 **Since** Unreleased (P5-ext-02a library)
 
 **Params** `{"path": "shares.-", "value": {"name":"lapis-sync","path":<abs>,"allow":[]}}` to
-add the share, or `{"path": "/extensions/dev.lapis.sync", "value": {"v":1,"members":[...]}}`.
+add the share (the only config write).
 
 **Result** Ignored.
 
@@ -276,56 +230,8 @@ add the share, or `{"path": "/extensions/dev.lapis.sync", "value": {"v":1,"membe
 
 **Example** `{"jsonrpc":"2.0","id":10,"method":"v1.config.unset","params":{"path":"/extensions/dev.lapis.sync"}}`
 
-**Notes** A wrapper only (`src/daemon/api.rs`); the store does not call it in 02a.
-
-### `v1.pair.start`
-
-**Since** Unreleased (P5-ext-02a library)
-
-**Params** `{"mode": "invite"}` plus `"ttlSeconds"` (0 to 604800) only when given.
-
-**Result** `pairing.Info`; fields read: `sessionId`, `mode`, `code`, `uri`, `expiresAt`.
-
-**Errors** `-32003` (no network or addresses) is `group.daemon-unavailable`.
-
-**Events** Later `pair.succeeded` / `pair.failed` with this `sessionId` (see [`v1.event`](#v1event)).
-
-**Example** `{"jsonrpc":"2.0","id":11,"method":"v1.pair.start","params":{"mode":"invite","ttlSeconds":600}}`
-
-**Notes** The session id is kept in memory only, like the daemon's session.
-
-### `v1.pair.accept`
-
-**Since** Unreleased (P5-ext-02a library)
-
-**Params** `{"code": <invite URI or code>}` plus `"name"` only when given.
-
-**Result** `peers.Status` of the inviting device.
-
-**Errors** `-32004` (wrong or unknown code) and `-32002` (already paired) are
-[`group.pair-failed`](group.md#grouppair-failed).
-
-**Events** `pair.succeeded` on both devices.
-
-**Example** `{"jsonrpc":"2.0","id":12,"method":"v1.pair.accept","params":{"code":"lapis://pair?..."}}`
-
-**Notes** Followed by `v1.peer.role {role:"full"}` and a member-list write.
-
-### `v1.pair.cancel`
-
-**Since** Unreleased (P5-ext-02a library)
-
-**Params** `{"sessionId": <id>}`
-
-**Result** Ignored.
-
-**Errors** See the section intro.
-
-**Events** n/a
-
-**Example** `{"jsonrpc":"2.0","id":13,"method":"v1.pair.cancel","params":{"sessionId":"<id>"}}`
-
-**Notes** Sent by `cancel_invite`.
+**Notes** `open` deletes a membership record P5-ext-02a left at `/extensions/dev.lapis.sync`
+(best effort; a failure is a `status` note). Nothing else is unset.
 
 ### `v1.transfer.send`
 

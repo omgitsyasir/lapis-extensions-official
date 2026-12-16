@@ -24,6 +24,15 @@ pub fn valid_hash(s: &str) -> bool {
     crate::share::is_hex64(s)
 }
 
+/// An engine device id: a lowercase UUID (36 chars, hex digits and dashes at 8, 13, 18, 23).
+pub fn valid_engine_device_id(s: &str) -> bool {
+    s.len() == 36
+        && s.bytes().enumerate().all(|(i, b)| match i {
+            8 | 13 | 18 | 23 => b == b'-',
+            _ => b.is_ascii_digit() || (b'a'..=b'f').contains(&b),
+        })
+}
+
 /// A lapis-p2p share name (a DNS label).
 pub fn valid_share_name(s: &str) -> bool {
     let b = s.as_bytes();
@@ -135,6 +144,22 @@ mod tests {
         assert!(valid_share_name(super::super::SHARE_NAME));
         assert!(!valid_share_name(&"a".repeat(64)));
         assert!(check_batch_id("a/b").is_err());
+    }
+
+    #[test]
+    fn engine_device_ids() {
+        assert!(valid_engine_device_id(
+            "9e2a0000-0000-4000-8000-000000000001"
+        ));
+        for bad in [
+            "",
+            "9E2A0000-0000-4000-8000-000000000001",
+            "9e2a0000-0000-4000-8000-00000000000",
+            "9e2a0000x0000-4000-8000-000000000001",
+            "9e2a0000-0000-4000-8000-00000000000g",
+        ] {
+            assert!(!valid_engine_device_id(bad), "{bad}");
+        }
     }
 
     #[test]

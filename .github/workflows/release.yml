@@ -4,7 +4,7 @@ name: release
 
 on:
   push:
-    tags: ['lapis-meta-steam-v*', 'lapis-p2p-v*', 'lapis-remote-store-v*']
+    tags: ['lapis-meta-steam-v*', 'lapis-p2p-v*', 'lapis-p2p-sync-v*', 'lapis-remote-store-v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -47,6 +47,8 @@ jobs:
           fi
           case "$RELEASE_TAG" in
             lapis-meta-steam-v*) ext=lapis-meta-steam ;;
+            # Before lapis-p2p-v*: the more specific prefix first.
+            lapis-p2p-sync-v*) ext=lapis-p2p-sync ;;
             lapis-p2p-v*) ext=lapis-p2p ;;
             lapis-remote-store-v*) ext=lapis-remote-store ;;
             *) echo "::error::tag $RELEASE_TAG has no known extension prefix"; exit 1 ;;
