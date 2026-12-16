@@ -3,8 +3,8 @@
 Reference for every public surface of this repo: the methods, notifications, error codes,
 manifest fields, settings, environment variables and data folders of each extension, and the
 lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend on.
-`lapis-remote-store` is a library crate without a wire layer yet, so its only surfaces are its
-error codes. Building, testing and the pinned
+`lapis-remote-store` and `lapis-discord` are library crates without a wire layer yet, so their
+only surfaces are their error codes. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
@@ -74,6 +74,22 @@ surface (extension, category, token, source file) without checking the docs;
 the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 
 ## Index
+
+### lapis-discord (8 surfaces)
+
+| Category | Surface | Doc |
+| :--- | :--- | :--- |
+| error-code | `discord.not-running` | [errors.md](lapis-discord/errors.md#discordnot-running) |
+| error-code | `discord.handshake` | [errors.md](lapis-discord/errors.md#discordhandshake) |
+| error-code | `discord.protocol` | [errors.md](lapis-discord/errors.md#discordprotocol) |
+| error-code | `discord.closed` | [errors.md](lapis-discord/errors.md#discordclosed) |
+| error-code | `discord.rejected` | [errors.md](lapis-discord/errors.md#discordrejected) |
+| error-code | `discord.invalid-setting` | [errors.md](lapis-discord/errors.md#discordinvalid-setting) |
+| error-code | `discord.application-id-missing` | [errors.md](lapis-discord/errors.md#discordapplication-id-missing) |
+| error-code | `discord.io` | [errors.md](lapis-discord/errors.md#discordio) |
+
+Overview, settings, templates, privacy and the IPC client: [lapis-discord/README.md](lapis-discord/README.md).
+`lapis-discord` is library-only until core v0.1.0-beta.10: no wire, manifest or package yet.
 
 ### lapis-meta-steam (23 surfaces)
 
@@ -197,6 +213,9 @@ Overview, layout, crypto, secrets, OAuth setup and the config draft: [lapis-remo
 - The `lapis-p2p` device-group Remote (`src/group/`) is a library without a wire layer,
   entry point or manifest `provides` until P5-ext-02b; only its `group.*` codes and daemon
   calls are surfaces.
+- `lapis-discord` has no wire layer, manifest or package until core v0.1.0-beta.10 (P8 contract);
+  its planned host param `discordApplicationId` and `service.events` subscription are not
+  surfaces yet.
 - `shared/` holds no crate yet, so it has no surface.
 - `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
   written in another style (for example a method name built at run time) would not be seen.

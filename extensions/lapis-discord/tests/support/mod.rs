@@ -1,0 +1,175 @@
+//! Shared offline helpers: a fake Discord on `tokio::io::duplex`, never a real Discord.
+#![allow(dead_code)]
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use lapis_discord::ipc::frame::{read_frame, write_frame, Opcode};
+use lapis_discord::presence::{Art, Links, RunParty};
+use lapis_discord::{Connector, DiscordError, GameFacts, IpcClient, RunState};
+use serde_json::{json, Value};
+use tokio::io::DuplexStream;
+use tokio::sync::Notify;
+use tokio::time::Instant;
+
+pub const APP: &str = "123456789012345678";
+pub const APP2: &str = "223456789012345678";
+pub const NOW: u64 = 1_700_000_600_000;
+pub const STARTED: u64 = 1_700_000_000_000;
+
+/// What the fake Discord saw.
+#[derive(Debug, Default)]
+pub struct World {
+    pub up: bool,
+    pub attempts: Vec<(String, Instant)>,
+    pub handshakes: Vec<String>,
+    /// `(application id, activity JSON)` per SET_ACTIVITY.
+    pub activities: Vec<(String, Value)>,
+    /// Answer SET_ACTIVITY with an ERROR event.
+    pub reject: bool,
+}
+
+#[derive(Clone, Default)]
+pub struct Fake {
+    pub world: Arc<Mutex<World>>,
+    pub kill: Arc<Notify>,
+}
+
+impl Fake {
+    pub fn set_up(&self, up: bool) {
+        self.world.lock().unwrap().up = up;
+    }
+    pub fn attempts(&self) -> usize {
+        self.world.lock().unwrap().attempts.len()
+    }
+    pub fn activities(&self) -> Vec<(String, Value)> {
+        self.world.lock().unwrap().activities.clone()
+    }
+    /// Discord quits: every open session ends.
+    pub fn crash(&self) {
+        self.set_up(false);
+        self.kill.notify_waiters();
+    }
+}
+
+/// Serves one session: handshake, READY, then SET_ACTIVITY replies.
+pub async fn serve(mut stream: DuplexStream, world: Arc<Mutex<World>>, kill: Arc<Notify>) {
+    let killed = kill.notified();
+    tokio::pin!(killed);
+    let Ok(hello) = read_frame(&mut stream).await else {
+        return;
+    };
+    let id = hello.payload["client_id"].as_str().unwrap_or("").to_owned();
+    world.lock().unwrap().handshakes.push(id.clone());
+    let ready = json!({"cmd": "DISPATCH", "evt": "READY", "data": {"v": 1}});
+    if write_frame(&mut stream, Opcode::Frame, &ready)
+        .await
+        .is_err()
+    {
+        return;
+    }
+    loop {
+        let frame = tokio::select! {
+            f = read_frame(&mut stream) => f,
+            _ = &mut killed => return,
+        };
+        let Ok(frame) = frame else { return };
+        if frame.opcode == Opcode::Close {
+            return;
+        }
+        if frame.payload["cmd"] != "SET_ACTIVITY" {
+            continue;
+        }
+        let activity = frame.payload["args"]["activity"].clone();
+        let reject = {
+            let mut w = world.lock().unwrap();
+            w.activities.push((id.clone(), activity.clone()));
+            w.reject
+        };
+        let nonce = frame.payload["nonce"].clone();
+        let reply = if reject {
+            json!({"cmd": "SET_ACTIVITY", "evt": "ERROR", "nonce": nonce,
+                   "data": {"code": 4000, "message": "bad activity"}})
+        } else {
+            json!({"cmd": "SET_ACTIVITY", "evt": null, "nonce": nonce, "data": activity})
+        };
+        if write_frame(&mut stream, Opcode::Frame, &reply)
+            .await
+            .is_err()
+        {
+            return;
+        }
+    }
+}
+
+impl Connector for Fake {
+    type Stream = DuplexStream;
+
+    async fn connect(
+        &mut self,
+        application_id: &str,
+    ) -> lapis_discord::Result<IpcClient<DuplexStream>> {
+        let up = {
+            let mut w = self.world.lock().unwrap();
+            w.attempts.push((application_id.to_owned(), Instant::now()));
+            w.up
+        };
+        if !up {
+            return Err(DiscordError::not_running("fake Discord is down"));
+        }
+        let (client, server) = tokio::io::duplex(1 << 16);
+        tokio::spawn(serve(server, self.world.clone(), self.kill.clone()));
+        IpcClient::handshake(client, application_id).await
+    }
+}
+
+/// Waits (in paused time) until `cond` holds; panics after a simulated hour.
+pub async fn until(mut cond: impl FnMut() -> bool) {
+    for _ in 0..360_000 {
+        if cond() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("condition never held");
+}
+
+pub fn facts() -> GameFacts {
+    GameFacts {
+        title: "Hollow Knight".to_owned(),
+        tags: vec!["Metroidvania".to_owned()],
+        collections: vec!["Favorites".to_owned()],
+        art: Art {
+            cover: Some("https://cdn.example.com/hk/cover.jpg".to_owned()),
+            hero: Some("https://cdn.example.com/hk/hero.jpg".to_owned()),
+            icon: None,
+            logo: None,
+        },
+        links: Links {
+            store: Some("https://store.steampowered.com/app/367520".to_owned()),
+            website: Some("https://www.hollowknight.com".to_owned()),
+            pcgamingwiki: None,
+        },
+        steam_app_id: Some(367520),
+        platform: Some("Steam".to_owned()),
+        total_playtime_seconds: 34 * 3600 + 120,
+        achievements: Some(lapis_discord::presence::Achievements {
+            unlocked: 12,
+            total: 40,
+        }),
+    }
+}
+
+pub fn run() -> RunState {
+    RunState {
+        started_at_unix_ms: STARTED,
+        device: Some("Desk PC".to_owned()),
+        rich_presence: BTreeMap::from([("status".to_owned(), "Exploring Greenpath".to_owned())]),
+        party: Some(RunParty {
+            size: Some(1),
+            max: Some(4),
+        }),
+        ..RunState::default()
+    }
+}

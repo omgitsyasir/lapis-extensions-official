@@ -1616,6 +1616,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "lapis-discord"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "lapis-domain"
 version = "0.1.0-beta.8"
 source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.8#a75455feafa3362ec31e41f67e536c6ce9946d76"

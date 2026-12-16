@@ -1,0 +1,21 @@
+{
+  "name": "Hollow Knight",
+  "type": 0,
+  "status_display_type": 2,
+  "details": "Hollow Knight",
+  "details_url": "https://store.steampowered.com/app/367520",
+  "state": "Exploring Greenpath · 12/40",
+  "timestamps": { "start": 1700000000 },
+  "assets": {
+    "large_image": "https://cdn.example.com/hk/cover.jpg",
+    "large_text": "Hollow Knight",
+    "large_url": "https://store.steampowered.com/app/367520",
+    "small_image": "lapis",
+    "small_text": "Lapis"
+  },
+  "party": { "size": [1, 4] },
+  "buttons": [
+    { "label": "Store page", "url": "https://store.steampowered.com/app/367520" },
+    { "label": "PCGamingWiki", "url": "https://www.pcgamingwiki.com/api/appid.php?appid=367520" }
+  ]
+}
