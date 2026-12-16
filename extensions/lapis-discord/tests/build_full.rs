@@ -42,9 +42,13 @@ fn payload_matches_the_fixture() {
 fn default_full_shape() {
     let a = full(&Settings::default(), &facts(), &run());
     assert_eq!(a.name.as_deref(), Some("Hollow Knight"));
-    assert_eq!(a.details.as_deref(), Some("Hollow Knight"));
-    assert_eq!(a.state.as_deref(), Some("Exploring Greenpath"));
-    assert_eq!(a.status_display_type, Some(2));
+    assert_eq!(a.details.as_deref(), Some("Exploring Greenpath"));
+    assert!(a.state.is_none(), "line 2 is empty by default");
+    assert_eq!(
+        a.status_display_type,
+        Some(0),
+        "member list shows the title"
+    );
     assert_eq!(a.timestamps.unwrap().start, Some(STARTED / 1000));
     assert_eq!(a.party.unwrap().size, [1, 4]);
     assert_eq!(a.buttons.len(), 1);
@@ -58,6 +62,30 @@ fn default_full_shape() {
 }
 
 #[test]
+fn a_line_equal_to_the_name_is_dropped() {
+    let mut s = Settings::default();
+    s.line1 = "{title}".to_owned();
+    s.line2 = "{status}".to_owned();
+    s.clickable_title = true;
+    let a = full(&s, &facts(), &run());
+    assert_eq!(a.name.as_deref(), Some("Hollow Knight"));
+    assert!(a.details.is_none() && a.details_url.is_none());
+    assert_eq!(a.state.as_deref(), Some("Exploring Greenpath"));
+
+    s.line1 = "{status}".to_owned();
+    s.line2 = " {title} ".to_owned();
+    let a = full(&s, &facts(), &run());
+    assert_eq!(a.details.as_deref(), Some("Exploring Greenpath"));
+    assert!(a.state.is_none());
+
+    s.status_text_source = lapis_discord::presence::StatusTextSource::AppName;
+    s.line1 = "{title}".to_owned();
+    let a = full(&s, &facts(), &run());
+    assert!(a.name.is_none(), "app name: the title is not the name");
+    assert_eq!(a.details.as_deref(), Some("Hollow Knight"));
+}
+
+#[test]
 fn achievement_flash_window() {
     let mut s = Settings::default();
     let mut r = run();
@@ -65,20 +93,14 @@ fn achievement_flash_window() {
         name: "Falsehood".to_owned(),
         unlocked_at_unix_ms: NOW - 9_000,
     });
-    assert_eq!(
-        full(&s, &facts(), &r).state.as_deref(),
-        Some("Exploring Greenpath")
-    );
+    assert!(full(&s, &facts(), &r).state.is_none());
     s.achievement_flash_seconds = Some(10);
     assert_eq!(
         full(&s, &facts(), &r).state.as_deref(),
         Some("Achievement unlocked: Falsehood")
     );
     r.last_achievement.as_mut().unwrap().unlocked_at_unix_ms = NOW - 11_000;
-    assert_eq!(
-        full(&s, &facts(), &r).state.as_deref(),
-        Some("Exploring Greenpath")
-    );
+    assert!(full(&s, &facts(), &r).state.is_none());
 }
 
 #[test]
@@ -87,19 +109,22 @@ fn timer_modes() {
     s.timer = Timer::None;
     let a = full(&s, &facts(), &run());
     assert!(a.timestamps.is_none());
-    assert_eq!(a.state.as_deref(), Some("Exploring Greenpath"));
+    assert!(a.state.is_none());
 
     s.timer = Timer::TotalPlaytime;
     let a = full(&s, &facts(), &run());
     assert!(a.timestamps.is_none());
     assert_eq!(
         a.state.as_deref(),
-        Some("Exploring Greenpath · 34 h played")
+        Some("34 h played"),
+        "empty line 2 becomes it"
     );
 
-    let mut r = run();
-    r.rich_presence.clear();
-    assert_eq!(full(&s, &facts(), &r).state.as_deref(), Some("34 h played"));
+    s.line2 = "{status}".to_owned();
+    assert_eq!(
+        full(&s, &facts(), &run()).state.as_deref(),
+        Some("Exploring Greenpath · 34 h played")
+    );
 }
 
 #[test]
@@ -147,6 +172,7 @@ fn clickable_links_are_https_and_at_most_256_chars() {
     s.clickable_title = true;
     s.clickable_line2 = true;
     s.clickable_art = true;
+    s.line2 = "{achievements}".to_owned();
     let store = "https://store.steampowered.com/app/367520";
     let a = full(&s, &facts(), &run());
     assert_eq!(a.details_url.as_deref(), Some(store));
@@ -170,12 +196,20 @@ fn text_limits() {
     let mut f = facts();
     f.title = "T".repeat(200);
     let mut r = run();
-    r.rich_presence.insert("status".to_owned(), "x".to_owned());
-    let a = full(&Settings::default(), &f, &r);
+    r.rich_presence.insert("status".to_owned(), "S".repeat(200));
+    let mut s = Settings::default();
+    s.line2 = "x".to_owned();
+    let a = full(&s, &f, &r);
     let details = a.details.unwrap();
     assert_eq!(details.chars().count(), 128);
     assert!(details.ends_with('…'));
     assert_eq!(a.name.unwrap().chars().count(), 128);
+    s.line1 = "{title}".to_owned();
+    let a = full(&s, &f, &r);
+    assert!(
+        a.details.is_none(),
+        "a truncated title line equals the truncated name"
+    );
     assert!(a.state.is_none(), "one-character strings are dropped");
 
     let mut s = Settings::default();

@@ -20,8 +20,8 @@ fn defaults_are_the_roadmap_defaults() {
     assert!(!s.hide_when_unfocused);
     assert_eq!(s.hide_after_idle_minutes, None);
     assert_eq!(s.status_text_source, StatusTextSource::GameTitle);
-    assert_eq!(s.line1, "{title}");
-    assert_eq!(s.line2, "{status}");
+    assert_eq!(s.line1, "{status}");
+    assert_eq!(s.line2, "", "line 2 is empty by default");
     assert_eq!(s.steam_fields, SteamFields::StatusOnly);
     assert_eq!(s.unresolved_token, UnresolvedToken::Fallback);
     assert_eq!(s.fallback_text, "In game");
@@ -89,7 +89,7 @@ fn overrides_merge_and_reset() {
     let e = effective(&defaults, Some(&o));
     assert_eq!(e.privacy, Privacy::Generic);
     assert_eq!(e.line2, "{field:score}");
-    assert_eq!(e.line1, "{title}");
+    assert_eq!(e.line1, "{status}");
     assert_eq!(e.achievement_flash_seconds, None, "null overrides to off");
     assert_eq!(e.hide_after_idle_minutes, Some(5));
     assert!(o.validate().is_ok());

@@ -53,8 +53,11 @@ fn game_only_shows_the_title_and_nothing_else() {
     let mut s = with_privacy(Privacy::GameOnly);
     s.achievement_flash_seconds = Some(60);
     let a = activity(&s, &facts());
-    assert_eq!(a.details.as_deref(), Some("Hollow Knight"));
     assert_eq!(a.name.as_deref(), Some("Hollow Knight"));
+    assert!(
+        a.details.is_none(),
+        "the title line equals the name and is dropped"
+    );
     assert!(a.state.is_none() && a.party.is_none() && a.buttons.is_empty());
     assert!(a.details_url.is_none());
     assert!(a.timestamps.is_some());
@@ -138,6 +141,7 @@ fn status_text_source_mapping() {
         let s = Settings {
             status_text_source: source,
             name,
+            line2: "{achievements}".to_owned(),
             ..Settings::default()
         };
         let a = activity(&s, &facts());
@@ -147,7 +151,7 @@ fn status_text_source_mapping() {
     use StatusTextSource as T;
     assert_eq!(
         header(T::GameTitle, NameChoice::GameIfPossible),
-        (title(), Some(2))
+        (title(), Some(0))
     );
     assert_eq!(
         header(T::Line1, NameChoice::GameIfPossible),
@@ -163,9 +167,9 @@ fn status_text_source_mapping() {
     );
     assert_eq!(header(T::GameTitle, NameChoice::Lapis), (None, None));
 
-    // Line 1 without the title: the name carries it.
+    // Line 2 source with an empty line 2: the name carries the title.
     let s = Settings {
-        line1: "{status}".to_owned(),
+        status_text_source: T::Line2,
         ..Settings::default()
     };
     let a = activity(&s, &facts());

@@ -138,9 +138,11 @@ pub fn with_playtime(line2: &str, seconds: u64) -> String {
 /// - `title` is `None` (Generic) or `name` is `lapis`: both omitted, Discord shows the
 ///   application's name.
 /// - `appName`: name omitted (the application's name), type 0.
-/// - `gameTitle`: name = title; type 2 (details) when line 1 shows the title, else 0.
+/// - Otherwise name = title, and a line whose text equals the name is dropped (with its
+///   link), so the card never shows the title twice.
+/// - `gameTitle`: type 0 (the name, which is the title).
 /// - `line1`: type 2 when there are details, else 0.
-/// - `line2`: type 1 when there is a state, else as `gameTitle`.
+/// - `line2`: type 1 when there is a state, else 0.
 pub fn header_fields(activity: &mut Activity, settings: &Settings, title: Option<&str>) {
     activity.name = None;
     activity.status_display_type = None;
@@ -150,25 +152,22 @@ pub fn header_fields(activity: &mut Activity, settings: &Settings, title: Option
     if settings.name == NameChoice::Lapis {
         return;
     }
-    let details_show_title = activity
-        .details
-        .as_deref()
-        .is_some_and(|d| d.contains(title.as_str()));
-    let title_type = if details_show_title {
-        DISPLAY_DETAILS
-    } else {
-        DISPLAY_NAME
-    };
+    if settings.status_text_source == StatusTextSource::AppName {
+        activity.status_display_type = Some(DISPLAY_NAME);
+        return;
+    }
+    if activity.details.as_deref().map(str::trim) == Some(title.as_str()) {
+        activity.details = None;
+        activity.details_url = None;
+    }
+    if activity.state.as_deref().map(str::trim) == Some(title.as_str()) {
+        activity.state = None;
+        activity.state_url = None;
+    }
     let kind = match settings.status_text_source {
-        StatusTextSource::AppName => {
-            activity.status_display_type = Some(DISPLAY_NAME);
-            return;
-        }
-        StatusTextSource::GameTitle => title_type,
         StatusTextSource::Line1 if activity.details.is_some() => DISPLAY_DETAILS,
-        StatusTextSource::Line1 => DISPLAY_NAME,
         StatusTextSource::Line2 if activity.state.is_some() => DISPLAY_STATE,
-        StatusTextSource::Line2 => title_type,
+        _ => DISPLAY_NAME,
     };
     activity.name = Some(title);
     activity.status_display_type = Some(kind);

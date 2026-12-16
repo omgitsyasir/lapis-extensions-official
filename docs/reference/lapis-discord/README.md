@@ -73,8 +73,8 @@ and `GameOverrides::reset` is "Reset to default").
 | `hideWhenUnfocused` | bool | `false` | yes |
 | `hideAfterIdleMinutes` | number of at least 1, or `null` (off) | `null` | yes (`null` turns it off) |
 | `statusTextSource` | `gameTitle` \| `line1` \| `line2` \| `appName` | `gameTitle` | yes |
-| `line1` | template, at most 512 bytes | `{title}` | yes |
-| `line2` | template, at most 512 bytes | `{status}` | yes |
+| `line1` | template, at most 512 bytes | `{status}` | yes |
+| `line2` | template, at most 512 bytes | empty | yes |
 | `steamFields` | `none` \| `statusOnly` \| `{keys: [...]}` | `statusOnly` | yes |
 | `unresolvedToken` | `hide` \| `fallback` \| `raw` | `fallback` | yes |
 | `fallbackText` | text, at most 512 bytes | `In game` | yes |
@@ -128,7 +128,7 @@ ignoring case with Unicode lowercase, collections exactly). `full < gameOnly < g
 | Level | Shows |
 | :--- | :--- |
 | `full` | Lines 1 and 2, art, timer, party, buttons, clickable links, achievement flash. |
-| `gameOnly` | The title (line 1 and name), the large image, the small image (Lapis logo or platform icon; never the device) and the session timer. No line 2, fields, party, buttons, links, playtime or flash. |
+| `gameOnly` | The title (as the name, where a line equal to it is dropped; with `name: lapis` or `statusTextSource: appName`, in line 1), the large image, the small image (Lapis logo or platform icon; never the device) and the session timer. No line 2, fields, party, buttons, links, playtime or flash. |
 | `generic` | "Playing a game", the Lapis logo asset, the session timer. Never the title (not in name or image text), no art, party or buttons. Always the host's application id, never the per-game one (a per-game application would make Discord show the game's name); without a host id there is no presence (`discord.application-id-missing`). |
 
 Before building, `presence::redact` removes every input the level may not show (one central
@@ -189,10 +189,13 @@ label and URL. A button without a link is skipped; at most 2 are sent. Labels ar
 
 TODO (research result applied, to be confirmed in the client): Discord honors `activity.name`
 over IPC, so with `name: gameIfPossible` the card says "Playing ‹title›" (`activity.name`, 1 to
-128 characters). `statusTextSource` sets `status_display_type`: `appName` 0 (name left out, so
-Discord shows the application's name), `line2` 1 (state), `gameTitle` and `line1` 2 (details);
-`gameTitle` uses 0 (the name, which carries the title) when line 1 does not show the title.
-`name: lapis` and `generic` leave both out. This mapping lives in one function
+128 characters). `statusTextSource` sets `status_display_type`: `gameTitle` 0 (the name, which is the title),
+`line1` 2 (details) when line 1 is not empty, `line2` 1 (state) when line 2 is not empty,
+otherwise 0; `appName` 0 with the name left out, so Discord shows the application's name.
+`name: lapis` and `generic` leave both out. When the name is the title, a rendered line 1 or
+line 2 whose text equals it is dropped (with its clickable link), so the card never shows the
+title twice; this is why the defaults are line 1 `{status}` and an empty line 2 (since
+2026-12-16). This mapping lives in one function
 (`header_fields`) in case Discord changes it.
 
 No Discord application id is compiled in. The id in effect is the per-game

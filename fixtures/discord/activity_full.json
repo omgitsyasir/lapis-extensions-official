@@ -1,8 +1,8 @@
 {
   "name": "Hollow Knight",
   "type": 0,
-  "status_display_type": 2,
-  "details": "Hollow Knight",
+  "status_display_type": 0,
+  "details": "Exploring Greenpath",
   "details_url": "https://store.steampowered.com/app/367520",
   "state": "Exploring Greenpath · 12/40",
   "timestamps": { "start": 1700000000 },
