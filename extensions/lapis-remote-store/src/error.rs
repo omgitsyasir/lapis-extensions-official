@@ -12,6 +12,8 @@ const MAX_MESSAGE: usize = 2048;
 pub enum ErrorCode {
     AuthRequired,
     Locked,
+    NotInitialized,
+    SecretStoreUnavailable,
     WrongPassphrase,
     Offline,
     NotFound,
@@ -28,9 +30,11 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every code, in documentation order.
-    pub const ALL: [ErrorCode; 14] = [
+    pub const ALL: [ErrorCode; 16] = [
         ErrorCode::AuthRequired,
         ErrorCode::Locked,
+        ErrorCode::NotInitialized,
+        ErrorCode::SecretStoreUnavailable,
         ErrorCode::WrongPassphrase,
         ErrorCode::Offline,
         ErrorCode::NotFound,
@@ -49,6 +53,8 @@ impl ErrorCode {
         match self {
             ErrorCode::AuthRequired => "store.auth-required",
             ErrorCode::Locked => "store.locked",
+            ErrorCode::NotInitialized => "store.not-initialized",
+            ErrorCode::SecretStoreUnavailable => "store.secret-store-unavailable",
             ErrorCode::WrongPassphrase => "store.wrong-passphrase",
             ErrorCode::Offline => "store.offline",
             ErrorCode::NotFound => "store.not-found",
@@ -104,6 +110,8 @@ impl StoreError {
     constructors! {
         auth_required => AuthRequired,
         locked => Locked,
+        not_initialized => NotInitialized,
+        secret_store_unavailable => SecretStoreUnavailable,
         wrong_passphrase => WrongPassphrase,
         offline => Offline,
         not_found => NotFound,
@@ -177,6 +185,15 @@ mod tests {
         assert_eq!(err.to_string(), "store.locked: passphrase needed");
         let long = StoreError::backend("é".repeat(MAX_MESSAGE));
         assert!(long.message.len() <= MAX_MESSAGE);
+        assert_eq!(ErrorCode::ALL.len(), 16);
+        assert_eq!(
+            StoreError::not_initialized("x").code.as_str(),
+            "store.not-initialized"
+        );
+        assert_eq!(
+            StoreError::secret_store_unavailable("x").code.as_str(),
+            "store.secret-store-unavailable"
+        );
     }
 
     #[test]

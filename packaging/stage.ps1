@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('lapis-meta-steam', 'lapis-p2p')][string]$Extension,
+    [Parameter(Mandatory)][ValidateSet('lapis-meta-steam', 'lapis-p2p', 'lapis-remote-store')][string]$Extension,
     [Parameter(Mandatory)][ValidateSet('windows', 'linux')][string]$Platform,
     [string]$Out
 )
@@ -60,12 +60,15 @@ function Get-DaemonBinary {
 Push-Location $root
 try {
     $daemon = $null
-    if ($Extension -eq 'lapis-p2p') {
-        # Fetch and verify first, so a failed stage never leaves a tree behind.
-        $daemon = Get-DaemonBinary
-        $bins = @('lapis-p2p-acquire')
+    switch ($Extension) {
+        'lapis-p2p' {
+            # Fetch and verify first, so a failed stage never leaves a tree behind.
+            $daemon = Get-DaemonBinary
+            $bins = @('lapis-p2p-acquire')
+        }
+        'lapis-meta-steam' { $bins = @('lapis-meta-steam') }
+        'lapis-remote-store' { $bins = @('lapis-remote-store') }
     }
-    else { $bins = @('lapis-meta-steam') }
 
     cargo build --release --locked -p $Extension --bin $bins[0]
     if ($LASTEXITCODE -ne 0) { throw "cargo build failed ($LASTEXITCODE)" }

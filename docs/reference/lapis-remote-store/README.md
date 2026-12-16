@@ -6,38 +6,64 @@ Apache OpenDAL 0.57, with client-side encryption on by default.
 
 ## Status
 
-Foundation (P5-ext-01a), library only: `extensions/lapis-remote-store` is a Rust library crate.
-There is no manifest, no sidecar binary, no package and no release yet.
-The library part of P5-ext-01b's host-supplied OAuth client (ROADMAP D10) is done; see
-[OAuth setup](#oauth-setup).
+0.1.0-beta.1: a `Remote` extension (manifest kind `Remote`, provides `remote:store`) for
+lapis-core `v0.1.0-beta.9`. The binary `lapis-remote-store` is one long-lived sidecar for every
+instance (`remoteId`) of the extension; it speaks the Remote protocol v1 of
+[lapis-sync.md section 6][sync] over JSON-RPC lines on stdin/stdout.
 
-What waits for core's Remote contract (P4-core-06), see the 2026-12-15 request from ext in the
-lapis-program core requests log (`requests/core.md`), "what the Remote kind contract must
-allow":
+- Methods and notifications: [methods.md](methods.md).
+- Error codes (`store.*` of the library, `remote.*` of the wire, and how they map):
+  [errors.md](errors.md).
+- Manifest, the `remote` section and the per-instance config: [manifest.md](manifest.md).
 
-- the Remote sidecar methods (`pushOps`, `pullOps`, `hasBlobs`, `putBlob`, `getBlob`, `status`)
-  and the setup calls (`configure`, `authorize`, `test`, `unlock`);
-- the manifest (`schemaVersion` 2, kind `Remote`, provides `remote:store`);
-- the per-instance config location;
-- the JSON-RPC error envelope.
+## The sidecar
 
-These names are planned, not surfaces yet; P5-ext-01b adds the wire layer and documents them.
+- The host starts it once with `LAPIS_EXTENSION_KIND=Remote`, sends `initialize` (device id and
+  host params), then `configure` for each instance. Every other call names its `remoteId`.
+- Up to 8 requests run at once and are answered in completion order; `$/cancel` gives one up
+  (it is never answered, and a cancelled `getBlob` never writes its destination). `shutdown` or
+  the end of stdin stops the process; host params changes arrive as `hostParamsChanged`.
+- Secrets are split. The engine keeps the user's secrets of the instance config
+  (`/secretAccessKey`, `/password`, `/clientSecret`) in its own keychain and sends them in
+  `configure.secrets`; the sidecar holds them in memory only. The sidecar keeps what it makes
+  itself in the OS keychain ([Secrets](#secrets)): the derived key, the refresh token and the
+  client id the token belongs to.
+- `status` answers `{state, code?, action?, message?}`; the action tells the host what the user
+  can do (`authorize`, `unlock`, `create`, `editConfig`). The table is in
+  [methods.md](methods.md#status).
+
+### Wire limits
+
+| Limit | Value |
+| :--- | :--- |
+| Op JSON per `pushOps` | 6 MiB |
+| Op JSON per `pullOps` page | 6 MiB (the first batch of a page always fits) |
+| Ops per `pullOps` page | `limit`, default 2000 |
+| Stored batch `pullOps` will send | 7 MiB (larger ones are skipped with a `log` line) |
+| Hashes per `hasBlobs` | 1000 (16 checked at once) |
+| Blob size (`maxBlobBytes`) | 256 MiB |
+| Incoming line | 64 MiB |
+| Outgoing line | 8 MiB |
+| `authorize` waits for the browser | 10 minutes |
 
 ## Library API
 
-| `Store` method | Future Remote method | What it does |
+| `Store` method | Remote method | What it does |
 | :--- | :--- | :--- |
-| `init(passphrase, kdf)` | `configure` | Creates `format.json` (or joins an existing remote) and keeps the derived key. |
+| `init(passphrase, kdf)` | `unlock` with `create: true` | Creates `format.json` (or joins an existing remote) and keeps the derived key. |
 | `unlock(passphrase)` | `unlock` | Checks the passphrase against the remote's verifier and keeps the derived key. |
-| `lock()` | n/a | Deletes the stored key. |
+| `lock()` | `lock` | Deletes the stored key. |
 | `push_ops(device, batchId, bytes)` | `pushOps` | Appends one op batch; returns its seq. Idempotent per `batchId`. |
-| `pull_ops(cursor)` | `pullOps` | Batches after an opaque cursor, at most 256 per call, plus `more`. |
+| `pull_ops(cursor)` | n/a | Batches after an opaque cursor, at most 256 per call, plus `more`. |
+| `pull_ops_page(cursor, accept)` | `pullOps` | The same, stopping before the first batch `accept` refuses (not consumed, `more` true). |
 | `has_blobs(hashes)` | `hasBlobs` | The subset of BLAKE3 hashes already on the remote. |
 | `put_blob(hash, path)` | `putBlob` | Uploads a local file whose BLAKE3 must equal `hash`. |
-| `get_blob(hash, dest)` | `getBlob` | Downloads, verifies and atomically writes a blob to an absolute path. |
+| `get_blob(hash, dest)` | n/a | Downloads, verifies and atomically writes a blob to an absolute path. |
+| `get_blob_cancellable(hash, dest, flag)` | `getBlob` | The same; a set flag before the rename leaves no file. |
 | `status()` | `status` | `ok`, `offline`, `authRequired`, `locked` or `error` (with `code` and `message`). |
 
-`Store::from_config(config, secrets)` builds the backend from a [config](#config-draft) and
+`Store::from_config(config, secrets)` builds the backend from a `RemoteConfig` (the wire builds
+it from the [instance config](manifest.md#instance-config)) and
 the [secrets](#secrets); `Store::from_config_with_clients(config, secrets, clients)` also takes
 the host's OAuth clients ([OAuth setup](#oauth-setup)). The `oauth` module has the [authorization flow](#oauth-setup) helpers.
 
@@ -82,7 +108,7 @@ Rules:
   only in OpenDAL 0.57) and always filtering by seq. Batches come ordered by device id, then
   seq. The cursor is base64url of `{"v":1,"heads":{"<deviceId>":<lastSeq>}}`; treat it as
   opaque.
-- A missing `format.json` is `store.not-found` for everything but `init` and `status`.
+- A missing `format.json` is `store.not-initialized` for everything but `init` and `status`.
 
 ## Crypto
 
@@ -113,13 +139,19 @@ account `<remoteId>/<name>`.
 | `key` | The derived master key (base64), while unlocked. |
 | `refresh-token` | Google Drive, OneDrive, Dropbox. |
 | `oauth-client-id` | Google Drive, OneDrive, Dropbox: the client id the refresh token was issued to (not secret). |
-| `client-secret` | Only with the user's `backend.clientId` override (optional): that client's secret. The host's secret is never stored. |
+| `client-secret` | Only with the user's `clientId` override (optional): that client's secret. The host's secret is never stored. |
 | `s3-secret-key` | S3. |
 | `webdav-password` | WebDAV. |
 
 Windows uses the Credential Manager, macOS the Keychain, Linux the Secret Service over D-Bus
-(a running GNOME Keyring or KWallet is needed). Secrets are never in the config or in logs; a
-missing keychain is `store.locked`.
+(a running GNOME Keyring or KWallet is needed). Secrets are never in the config or in logs; an
+unreachable keychain is `store.secret-store-unavailable`. `forget` deletes every name of the
+remote.
+
+Through the wire, `client-secret`, `s3-secret-key` and `webdav-password` are never written: the
+engine holds them and sends them in `configure.secrets` (`/clientSecret`, `/secretAccessKey`,
+`/password`). Without the S3 secret key or WebDAV password `status` is `authRequired` with
+action `editConfig`.
 
 ## OAuth setup
 
@@ -130,11 +162,11 @@ the refresh token is kept; OpenDAL refreshes access tokens itself.
 ### Where the OAuth client comes from
 
 - The host supplies one OAuth client per provider, as a map keyed by provider id (`gdrive`,
-  `onedrive`, `dropbox`) that lists only the providers the host has ids for. The planned wire
-  member is `oauthClients`, top-level in the `configure`/`authorize` params, added by core's
-  `set_remote_host_params` and possibly re-sent (P5-ext-01b wire, after core v0.1.0-beta.9;
-  planned, not a surface yet). Unknown provider keys and unknown fields are ignored; only the
-  entry for the remote's provider is validated. In the library it is `HostOauthClients`,
+  `onedrive`, `dropbox`) that lists only the providers the host has ids for. On the wire it is
+  `hostParams.oauthClients` of `initialize` and `hostParamsChanged`, or a top-level
+  `oauthClients` in the `configure`/`authorize` params, which wins (the engine merges the host
+  params in). A malformed map reads as absent. Unknown provider keys and unknown fields are
+  ignored; only the entry for the remote's provider is validated. In the library it is `HostOauthClients`,
   passed to `Store::from_config_with_clients(config, secrets, clients)`:
 
   ```
@@ -142,11 +174,11 @@ the refresh token is kept; OpenDAL refreshes access tokens itself.
   ```
 - The Lapis launcher ships Lapis's registered client ids; other hosts bring their own. Nothing
   is compiled into the extension.
-- Advanced override: `backend.clientId` (with the `client-secret` secret, if the client has
+- Advanced override: the instance config's `clientId` (with `/clientSecret`, if the client has
   one) wins over the host when set. A blank `clientId` counts as unset. The host's secret is
   never combined with the user's id, or the other way round.
-- Neither: `store.oauth-client-missing` (the Remote wire will report it as
-  `remote.oauth-client-missing`).
+- Neither: `store.oauth-client-missing` (on the wire `remote.oauth-client-missing`, status
+  action `editConfig`).
 - Installed-app client secrets are not confidential. The host's secret is never written to the
   keychain.
 - The refresh token is bound to the client it was issued to: `oauth-client-id` is stored next
@@ -169,7 +201,7 @@ the refresh token is kept; OpenDAL refreshes access tokens itself.
 
 ### For host developers and the advanced override
 
-The registration steps for a host's own client, or for a user's `backend.clientId` override.
+The registration steps for a host's own client, or for a user's `clientId` override.
 Google Drive and Dropbox need a client secret (OpenDAL 0.57 refreshes with it); for OneDrive it
 is optional.
 
@@ -203,64 +235,15 @@ Dropbox:
    fixed for Dropbox, so it must be free during authorization).
 4. The app key is the client id; the app secret is required.
 
-## Config draft
+## Instance config
 
-Not yet a `config.schema.json`: the final shape and location come after P4-core-06.
-
-| Field | Type | Notes |
-| :--- | :--- | :--- |
-| `remoteId` | string | 1 to 64 of `[A-Za-z0-9_-]`; names the secrets. |
-| `encryption` | string | `xchacha20poly1305-argon2id` (default) or `none`. |
-| `backend.type` | string | `s3`, `gdrive`, `onedrive`, `dropbox`, `webdav` or `fs` (`memory` for tests). |
-| `backend.root` | string | Optional; defaults `/` (S3, Dropbox, WebDAV), `/Lapis` (Drive), `/Apps/Lapis` (OneDrive). No `..`. Required for `fs`. |
-| `backend.bucket`, `backend.region`, `backend.accessKeyId` | string | S3, required. Region `auto` for Cloudflare R2, `us-east-1` for MinIO. |
-| `backend.endpoint` | string | S3 (optional, http or https) and WebDAV (required; https, or http only for localhost). |
-| `backend.virtualHostStyle` | bool | S3; default false (path style). |
-| `backend.clientId` | string | Drive, OneDrive, Dropbox; optional advanced override of the host's OAuth client. |
-| `backend.username` | string | WebDAV. |
-
-S3 never reads `AWS_*` variables, `~/.aws` files or the EC2 metadata endpoint. Examples (secrets
-are set separately):
-
-```json
-{"remoteId":"aws","backend":{"type":"s3","bucket":"my-lapis","region":"eu-central-1","accessKeyId":"AKIAEXAMPLE"}}
-```
-
-```json
-{"remoteId":"minio","backend":{"type":"s3","bucket":"lapis","region":"us-east-1","endpoint":"http://127.0.0.1:9000","accessKeyId":"minio-user"}}
-```
-
-```json
-{"remoteId":"r2","backend":{"type":"s3","bucket":"lapis","region":"auto","endpoint":"https://ACCOUNT_ID.r2.cloudflarestorage.com","accessKeyId":"r2-key-id"}}
-```
-
-```json
-{"remoteId":"drive","backend":{"type":"gdrive"}}
-```
-
-With the advanced override (placeholder id):
-
-```json
-{"remoteId":"drive-own","backend":{"type":"gdrive","clientId":"YOUR_CLIENT_ID.apps.googleusercontent.com"}}
-```
-
-```json
-{"remoteId":"onedrive","backend":{"type":"onedrive"}}
-```
-
-```json
-{"remoteId":"dropbox","backend":{"type":"dropbox"}}
-```
-
-```json
-{"remoteId":"nextcloud","backend":{"type":"webdav","endpoint":"https://cloud.example.com/remote.php/dav/files/me","username":"me","root":"/Lapis"}}
-```
-
-```json
-{"remoteId":"nas","encryption":"none","backend":{"type":"fs","root":"/mnt/nas/lapis"}}
-```
+The per-instance config is the manifest's flat `remote.instanceSchema`, documented field by
+field in [manifest.md](manifest.md#instance-config) with one example per storage. S3 never
+reads `AWS_*` variables, `~/.aws` files or the EC2 metadata endpoint.
 
 ## Limits
+
+Library defaults (the wire's tighter limits are in [Wire limits](#wire-limits)):
 
 | Limit | Default |
 | :--- | :--- |
@@ -271,15 +254,26 @@ With the advanced override (placeholder id):
 
 ## Errors
 
-Every failure is a `store.*` code: see [errors.md](errors.md).
+Every library failure is a `store.*` code and every wire error a `remote.*` code: see
+[errors.md](errors.md).
 
 ## Known limits
 
 - No retry, timeout or logging layer: core's scheduler retries `store.offline`.
-- `status` reports no used bytes or quota (OpenDAL 0.57 exposes none).
+- `status` reports no used bytes or quota (OpenDAL 0.57 exposes none), and the sidecar never
+  sends `remote.quota-exceeded`.
+- The sidecar never sends `remoteChanged` or `statusChanged`: it does not watch the remote; the
+  engine polls with `pullOps` and `status`.
+- An unencrypted remote is set up by its first `status` (`unlock` ignores the passphrase there).
+- `forget` cannot sweep keychain entries of remotes the host no longer lists (the keychain
+  cannot be listed by prefix); entries of forgotten remotes are deleted by `forget` itself.
+- The device record's name is the device id (the host sends no device name).
+- No compaction: cursors never expire, and the wire does not offer `compact` (`-32601`).
 - OpenDAL 0.57's Google Drive backend refreshes tokens with the refresh token and client secret
   in the token URL's query string (HTTPS to `oauth2.googleapis.com`). Nothing is logged locally.
 - Blobs are read and written whole, not streamed or resumed. Downloads go to a uniquely named
   temp file next to the destination, then are renamed over it.
 - Derived keys are wiped from memory on drop (`zeroize`); copies made inside the AEAD, HKDF and
   keychain libraries are outside its reach.
+
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06

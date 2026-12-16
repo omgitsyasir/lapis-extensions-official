@@ -3,6 +3,8 @@
 use std::fs;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 use crate::{Result, StoreError};
 
@@ -49,8 +51,13 @@ fn temp_path(dest: &Path) -> Result<PathBuf> {
 
 /// Writes `bytes` to a fresh temp file next to `dest`, syncs it, then renames it over
 /// `dest`. The temp file is created with `create_new` (never an existing file or link) and
-/// removed on any error.
-pub(crate) async fn write_atomic(dest: PathBuf, bytes: Vec<u8>) -> Result<u64> {
+/// removed on any error. When `cancel` is set right before the rename, the temp file is
+/// removed, `dest` is left untouched and `store.io` ("cancelled") is returned.
+pub(crate) async fn write_atomic(
+    dest: PathBuf,
+    bytes: Vec<u8>,
+    cancel: Option<Arc<AtomicBool>>,
+) -> Result<u64> {
     check_dest(&dest)?;
     blocking(move || {
         let tmp = temp_path(&dest)?;
@@ -64,12 +71,18 @@ pub(crate) async fn write_atomic(dest: PathBuf, bytes: Vec<u8>) -> Result<u64> {
             file.write_all(&bytes)?;
             file.sync_all()?;
             drop(file);
+            if cancel.as_ref().is_some_and(|c| c.load(Ordering::SeqCst)) {
+                return Err(std::io::Error::other("cancelled"));
+            }
             fs::rename(&tmp, &dest)
         })();
         match result {
             Ok(()) => Ok(bytes.len() as u64),
             Err(e) => {
                 let _ = fs::remove_file(&tmp);
+                if cancel.as_ref().is_some_and(|c| c.load(Ordering::SeqCst)) {
+                    return Err(StoreError::io("cancelled"));
+                }
                 Err(io_err(e))
             }
         }
@@ -105,8 +118,8 @@ mod tests {
             "{name}"
         );
         let (x, y) = tokio::join!(
-            write_atomic(dest.clone(), vec![1; 4096]),
-            write_atomic(dest.clone(), vec![2; 4096])
+            write_atomic(dest.clone(), vec![1; 4096], None),
+            write_atomic(dest.clone(), vec![2; 4096], None)
         );
         // Both normally succeed; a platform may refuse one rename, never both.
         assert!(x.is_ok() || y.is_ok());
@@ -123,7 +136,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let dest = dir.path().join("out.bin");
         assert_eq!(
-            write_atomic(dest.clone(), b"abc".to_vec()).await.unwrap(),
+            write_atomic(dest.clone(), b"abc".to_vec(), None)
+                .await
+                .unwrap(),
             3
         );
         assert_eq!(read_capped(dest.clone(), 3).await.unwrap(), b"abc");
@@ -135,7 +150,7 @@ mod tests {
         let blocked = dir.path().join("blocked");
         fs::create_dir(&blocked).unwrap();
         fs::write(blocked.join("x"), b"x").unwrap();
-        let err = write_atomic(blocked.clone(), b"abc".to_vec())
+        let err = write_atomic(blocked.clone(), b"abc".to_vec(), None)
             .await
             .unwrap_err();
         assert_eq!(err.code, ErrorCode::Io);
@@ -145,11 +160,24 @@ mod tests {
             .collect();
         assert!(names.iter().all(|n| !n.ends_with(".lrs-tmp")), "{names:?}");
         assert_eq!(
-            write_atomic(PathBuf::from("rel.bin"), vec![])
+            write_atomic(PathBuf::from("rel.bin"), vec![], None)
                 .await
                 .unwrap_err()
                 .code,
             ErrorCode::BadRequest
         );
+    }
+
+    #[tokio::test]
+    async fn a_set_cancel_flag_leaves_no_dest_and_no_temp() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("out.bin");
+        let flag = Arc::new(AtomicBool::new(true));
+        let err = write_atomic(dest.clone(), b"abc".to_vec(), Some(flag))
+            .await
+            .unwrap_err();
+        assert_eq!(err, StoreError::io("cancelled"));
+        assert!(!dest.exists());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
     }
 }

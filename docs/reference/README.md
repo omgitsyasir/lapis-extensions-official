@@ -3,8 +3,9 @@
 Reference for every public surface of this repo: the methods, notifications, error codes,
 manifest fields, settings, environment variables and data folders of each extension, and the
 lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend on.
-`lapis-remote-store` and `lapis-discord` are library crates without a wire layer yet, so their
-only surfaces are their error codes. Building, testing and the pinned
+`lapis-remote-store` is a `Remote` extension (a long-lived sidecar, since 0.1.0-beta.1);
+`lapis-discord` is a library crate without a wire layer yet, so its only surfaces are its error
+codes. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
@@ -18,6 +19,8 @@ Cross-repo protocols are linked, never copied. They live in `lapis-core` at the 
   BLAKE3; no signatures).
 - [lapis-extension-releases.md][releases]: release assets and how a launcher finds them.
 - [lapis-tree-v1.md][tree]: the tree hash an `acquire` result names.
+- [lapis-sync.md][sync] section 6: the `Remote` sidecar protocol `lapis-remote-store` speaks
+  (long-lived process, `initialize`, `configure`, ops and blobs, `remote.*` codes).
 
 ## Doc standard
 
@@ -47,13 +50,14 @@ files and everything after `#[cfg(test)]`) and comment lines are skipped:
 | Category | Source |
 | :--- | :--- |
 | `method` | the `METHODS` const in `src/wire.rs` (a missing or empty `METHODS` is an error, except in a library crate: no `src/wire.rs` and no `lapis-extension.*.json`, which has no method, notification or wire rpc-code surfaces) |
-| `notification-in` | `cancel`, when `src/main.rs` has the literal `"cancel"` |
+| `notification-in` | `cancel`, when `src/main.rs` has the literal `"cancel"`, and the names in the `NOTIFICATIONS_IN` const of `src/wire.rs` (long-lived sidecars) |
 | `notification-out` | every `notify("X"` in `src/wire.rs` |
 | `rpc-code` | `const NAME: i64 = N;` in `src/wire.rs` and `src/error.rs`, for N from -32768 to -32000 |
 | `error-code` | string literals shaped like `ns.name-part` in `src/error.rs` and any nested `src/**/error.rs` |
 | `daemon-rpc` | string literals shaped like `v1.name` in `src/**/*.rs` |
 | `env` | `var("X")` and `var_os("X")` in `src/**/*.rs` |
 | `config` | the top-level `properties` of a manifest template's `configSchema`, or of `config.schema.json` if present |
+| `instance-config` | the top-level `properties` of a manifest template's `remote.instanceSchema` (`Remote` extensions) |
 | `kind`, `capability`, `permission`, `entry-point` | `kind`, `provides`, `permissions` and `entryPoints` (without `.exe`) of every `lapis-extension.*.json` |
 
 What it reports, one line each, then `docs-check: <n> surfaces, <m> problems`:
@@ -182,34 +186,95 @@ Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-
 Overview, data folders and environment: [lapis-p2p/README.md](lapis-p2p/README.md).
 Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 
-### lapis-remote-store (13 surfaces)
+### lapis-remote-store (75 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
+| method | `authorize` | [methods.md](lapis-remote-store/methods.md#authorize) |
+| method | `configure` | [methods.md](lapis-remote-store/methods.md#configure) |
+| method | `forget` | [methods.md](lapis-remote-store/methods.md#forget) |
+| method | `getBlob` | [methods.md](lapis-remote-store/methods.md#getblob) |
+| method | `hasBlobs` | [methods.md](lapis-remote-store/methods.md#hasblobs) |
+| method | `initialize` | [methods.md](lapis-remote-store/methods.md#initialize) |
+| method | `lock` | [methods.md](lapis-remote-store/methods.md#lock) |
+| method | `pullOps` | [methods.md](lapis-remote-store/methods.md#pullops) |
+| method | `pushOps` | [methods.md](lapis-remote-store/methods.md#pushops) |
+| method | `putBlob` | [methods.md](lapis-remote-store/methods.md#putblob) |
+| method | `status` | [methods.md](lapis-remote-store/methods.md#status) |
+| method | `test` | [methods.md](lapis-remote-store/methods.md#test) |
+| method | `unlock` | [methods.md](lapis-remote-store/methods.md#unlock) |
+| notification-in | `$/cancel` | [methods.md](lapis-remote-store/methods.md#cancel) |
+| notification-in | `hostParamsChanged` | [methods.md](lapis-remote-store/methods.md#hostparamschanged) |
+| notification-in | `shutdown` | [methods.md](lapis-remote-store/methods.md#shutdown) |
+| notification-out | `authorized` | [methods.md](lapis-remote-store/methods.md#authorized) |
+| notification-out | `log` | [methods.md](lapis-remote-store/methods.md#log) |
+| notification-out | `progress` | [methods.md](lapis-remote-store/methods.md#progress) |
+| rpc-code | `-32000` | [errors.md](lapis-remote-store/errors.md#-32000) |
+| rpc-code | `-32601` | [errors.md](lapis-remote-store/errors.md#-32601) |
+| error-code | `remote.already-initialized` | [errors.md](lapis-remote-store/errors.md#remotealready-initialized) |
+| error-code | `remote.auth-required` | [errors.md](lapis-remote-store/errors.md#remoteauth-required) |
+| error-code | `remote.bad-request` | [errors.md](lapis-remote-store/errors.md#remotebad-request) |
+| error-code | `remote.blob-not-found` | [errors.md](lapis-remote-store/errors.md#remoteblob-not-found) |
+| error-code | `remote.cursor-expired` | [errors.md](lapis-remote-store/errors.md#remotecursor-expired) |
+| error-code | `remote.failed` | [errors.md](lapis-remote-store/errors.md#remotefailed) |
+| error-code | `remote.format-mismatch` | [errors.md](lapis-remote-store/errors.md#remoteformat-mismatch) |
+| error-code | `remote.integrity` | [errors.md](lapis-remote-store/errors.md#remoteintegrity) |
+| error-code | `remote.invalid-config` | [errors.md](lapis-remote-store/errors.md#remoteinvalid-config) |
+| error-code | `remote.io` | [errors.md](lapis-remote-store/errors.md#remoteio) |
+| error-code | `remote.locked` | [errors.md](lapis-remote-store/errors.md#remotelocked) |
+| error-code | `remote.not-found` | [errors.md](lapis-remote-store/errors.md#remotenot-found) |
+| error-code | `remote.not-initialized` | [errors.md](lapis-remote-store/errors.md#remotenot-initialized) |
+| error-code | `remote.oauth` | [errors.md](lapis-remote-store/errors.md#remoteoauth) |
+| error-code | `remote.oauth-client-missing` | [errors.md](lapis-remote-store/errors.md#remoteoauth-client-missing) |
+| error-code | `remote.offline` | [errors.md](lapis-remote-store/errors.md#remoteoffline) |
+| error-code | `remote.secret-store-unavailable` | [errors.md](lapis-remote-store/errors.md#remotesecret-store-unavailable) |
+| error-code | `remote.too-large` | [errors.md](lapis-remote-store/errors.md#remotetoo-large) |
+| error-code | `remote.unknown-instance` | [errors.md](lapis-remote-store/errors.md#remoteunknown-instance) |
+| error-code | `remote.wrong-passphrase` | [errors.md](lapis-remote-store/errors.md#remotewrong-passphrase) |
 | error-code | `store.auth-required` | [errors.md](lapis-remote-store/errors.md#storeauth-required) |
-| error-code | `store.locked` | [errors.md](lapis-remote-store/errors.md#storelocked) |
-| error-code | `store.wrong-passphrase` | [errors.md](lapis-remote-store/errors.md#storewrong-passphrase) |
-| error-code | `store.offline` | [errors.md](lapis-remote-store/errors.md#storeoffline) |
-| error-code | `store.not-found` | [errors.md](lapis-remote-store/errors.md#storenot-found) |
-| error-code | `store.integrity` | [errors.md](lapis-remote-store/errors.md#storeintegrity) |
-| error-code | `store.too-large` | [errors.md](lapis-remote-store/errors.md#storetoo-large) |
+| error-code | `store.backend` | [errors.md](lapis-remote-store/errors.md#storebackend) |
+| error-code | `store.bad-request` | [errors.md](lapis-remote-store/errors.md#storebad-request) |
 | error-code | `store.config` | [errors.md](lapis-remote-store/errors.md#storeconfig) |
 | error-code | `store.format-mismatch` | [errors.md](lapis-remote-store/errors.md#storeformat-mismatch) |
-| error-code | `store.bad-request` | [errors.md](lapis-remote-store/errors.md#storebad-request) |
+| error-code | `store.integrity` | [errors.md](lapis-remote-store/errors.md#storeintegrity) |
+| error-code | `store.io` | [errors.md](lapis-remote-store/errors.md#storeio) |
+| error-code | `store.locked` | [errors.md](lapis-remote-store/errors.md#storelocked) |
+| error-code | `store.not-found` | [errors.md](lapis-remote-store/errors.md#storenot-found) |
+| error-code | `store.not-initialized` | [errors.md](lapis-remote-store/errors.md#storenot-initialized) |
 | error-code | `store.oauth` | [errors.md](lapis-remote-store/errors.md#storeoauth) |
 | error-code | `store.oauth-client-missing` | [errors.md](lapis-remote-store/errors.md#storeoauth-client-missing) |
-| error-code | `store.io` | [errors.md](lapis-remote-store/errors.md#storeio) |
-| error-code | `store.backend` | [errors.md](lapis-remote-store/errors.md#storebackend) |
+| error-code | `store.offline` | [errors.md](lapis-remote-store/errors.md#storeoffline) |
+| error-code | `store.secret-store-unavailable` | [errors.md](lapis-remote-store/errors.md#storesecret-store-unavailable) |
+| error-code | `store.too-large` | [errors.md](lapis-remote-store/errors.md#storetoo-large) |
+| error-code | `store.wrong-passphrase` | [errors.md](lapis-remote-store/errors.md#storewrong-passphrase) |
+| env | `LAPIS_EXTENSION_KIND` | [manifest.md](lapis-remote-store/manifest.md#lapis_extension_kind) |
+| kind | `Remote` | [manifest.md](lapis-remote-store/manifest.md#remote) |
+| capability | `remote:store` | [manifest.md](lapis-remote-store/manifest.md#remotestore) |
+| permission | `network` | [manifest.md](lapis-remote-store/manifest.md#network) |
+| entry-point | `bin/lapis-remote-store` | [manifest.md](lapis-remote-store/manifest.md#binlapis-remote-store) |
+| instance-config | `accessKeyId` | [manifest.md](lapis-remote-store/manifest.md#accesskeyid) |
+| instance-config | `backend` | [manifest.md](lapis-remote-store/manifest.md#backend) |
+| instance-config | `bucket` | [manifest.md](lapis-remote-store/manifest.md#bucket) |
+| instance-config | `clientId` | [manifest.md](lapis-remote-store/manifest.md#clientid) |
+| instance-config | `clientSecret` | [manifest.md](lapis-remote-store/manifest.md#clientsecret) |
+| instance-config | `encryption` | [manifest.md](lapis-remote-store/manifest.md#encryption) |
+| instance-config | `endpoint` | [manifest.md](lapis-remote-store/manifest.md#endpoint) |
+| instance-config | `password` | [manifest.md](lapis-remote-store/manifest.md#password) |
+| instance-config | `region` | [manifest.md](lapis-remote-store/manifest.md#region) |
+| instance-config | `root` | [manifest.md](lapis-remote-store/manifest.md#root) |
+| instance-config | `secretAccessKey` | [manifest.md](lapis-remote-store/manifest.md#secretaccesskey) |
+| instance-config | `username` | [manifest.md](lapis-remote-store/manifest.md#username) |
+| instance-config | `virtualHostStyle` | [manifest.md](lapis-remote-store/manifest.md#virtualhoststyle) |
 
-Overview, layout, crypto, secrets, OAuth setup and the config draft: [lapis-remote-store/README.md](lapis-remote-store/README.md).
+Overview, layout, crypto, secrets, OAuth setup, instance config and known limits: [lapis-remote-store/README.md](lapis-remote-store/README.md).
 
 ## Known gaps
 
 - The lapis-p2p daemon's own API (methods the sidecar does not call, event schema, CLI,
   config) is documented in the read-only
   [lapis-p2p repo](https://github.com/omgitsyasir/lapis-p2p/tree/v0.1.0), not here.
-- `lapis-remote-store` has no wire layer, manifest or package until P5-ext-01b (after core
-  P4-core-06), so its methods, config and manifest fields are not surfaces yet.
+- `lapis-remote-store` never sends `remoteChanged` or `statusChanged` and reports no usage or
+  quota (see its README, "Known limits"); those protocol members are not surfaces of it.
 - The `lapis-p2p` device-group Remote (`src/group/`) is a library without a wire layer,
   entry point or manifest `provides` until P5-ext-02b; only its `group.*` codes and daemon
   calls are surfaces.
@@ -226,3 +291,4 @@ Overview, layout, crypto, secrets, OAuth setup and the config draft: [lapis-remo
 [package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-package.md
 [releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-releases.md
 [tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-tree-v1.md
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06

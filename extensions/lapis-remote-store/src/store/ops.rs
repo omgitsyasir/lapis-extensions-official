@@ -137,6 +137,18 @@ impl Store {
     /// Batches after `cursor`, ordered by device id then seq, at most
     /// `max_pull_batches` per call (`more` says whether to call again).
     pub async fn pull_ops(&self, cursor: Option<&str>) -> Result<PullResult> {
+        self.pull_ops_page(cursor, |_| true).await
+    }
+
+    /// [`Store::pull_ops`] with a page budget: each read batch is passed to `accept` before
+    /// it joins the page. `false` ends the page with `more = true` and leaves the cursor before
+    /// that batch, so the next call reads it again. To skip a batch, accept it and drop its
+    /// content: the cursor then moves past it.
+    pub async fn pull_ops_page(
+        &self,
+        cursor: Option<&str>,
+        mut accept: impl FnMut(&OpBatch) -> bool,
+    ) -> Result<PullResult> {
         let mut cursor = Cursor::decode(cursor)?;
         let s = self.session().await?;
         let entries = self.list_dir(s.layout.devices_dir(), None).await?;
@@ -159,13 +171,18 @@ impl Store {
                 let key = s.layout.op_key(&dev, seq, &batch_id);
                 let raw = self.op.read(&key).await?.to_vec();
                 let bytes = s.open_obj(&key, raw)?;
-                cursor.heads.insert(dev.clone(), seq);
-                batches.push(OpBatch {
+                let batch = OpBatch {
                     device_id: dev.clone(),
                     seq,
                     batch_id,
                     bytes,
-                });
+                };
+                if !accept(&batch) {
+                    more = true;
+                    break 'devices;
+                }
+                cursor.heads.insert(dev.clone(), seq);
+                batches.push(batch);
             }
         }
         Ok(PullResult {

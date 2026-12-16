@@ -163,3 +163,50 @@ async fn bad_requests_and_missing_blobs() {
         assert_eq!(err.code, ErrorCode::BadRequest, "{name}");
     }
 }
+
+#[tokio::test]
+async fn has_blobs_checks_many_concurrently_in_input_order() {
+    let (store, _) = store(memory_op(), EncryptionMode::None).await;
+    let tmp = tempfile::tempdir().unwrap();
+    let mut asked = Vec::new();
+    let mut want = Vec::new();
+    for i in 0..40u32 {
+        let content = format!("blob {i}").into_bytes();
+        let hash = blake3_hex(&content);
+        if i % 3 == 0 {
+            let src = write_file(tmp.path(), &format!("{i}.bin"), &content);
+            store.put_blob(&hash, &src).await.unwrap();
+            want.push(hash.clone());
+        }
+        asked.push(hash);
+    }
+    asked.reverse();
+    want.reverse();
+    let mut with_dups = asked.clone();
+    with_dups.extend(asked.iter().take(5).cloned());
+    assert_eq!(store.has_blobs(&with_dups).await.unwrap(), want);
+}
+
+#[tokio::test]
+async fn get_blob_cancellable_with_a_set_flag_never_writes() {
+    let (store, _) = store(memory_op(), EncryptionMode::None).await;
+    let tmp = tempfile::tempdir().unwrap();
+    let content = b"cancel me".to_vec();
+    let hash = blake3_hex(&content);
+    let src = write_file(tmp.path(), "src.bin", &content);
+    store.put_blob(&hash, &src).await.unwrap();
+    let dest = tmp.path().join("out.bin");
+    let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let err = store
+        .get_blob_cancellable(&hash, &dest, flag)
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Io);
+    assert!(!dest.exists());
+    let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let n = store
+        .get_blob_cancellable(&hash, &dest, flag)
+        .await
+        .unwrap();
+    assert_eq!(n, content.len() as u64);
+}

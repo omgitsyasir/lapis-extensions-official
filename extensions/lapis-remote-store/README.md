@@ -7,13 +7,14 @@ on by default.
 
 ## Status
 
-Foundation (P5-ext-01a), library only. It is not a runnable or packaged extension: the sidecar
-wire layer, the manifest and packaging come with P5-ext-01b, after core's Remote contract
-(P4-core-06) is stamped.
+0.1.0-beta.1: a `Remote` extension for lapis-core v0.1.0-beta.9. The binary
+`lapis-remote-store` is one long-lived sidecar for every instance of the extension and speaks
+the Remote protocol v1 (JSON-RPC lines on stdin/stdout). Manifest templates:
+`lapis-extension.windows.json` and `lapis-extension.linux.json`.
 
 Drive backends take their OAuth client from the host (`HostOauthClients`, a map keyed by provider; the
 Lapis launcher ships Lapis's registered ids) or from the user's optional `backend.clientId`
-override. No client id or secret is compiled into the extension.
+override (`clientId` in the instance config). No client id or secret is compiled into the extension.
 
 ## Modules
 
@@ -29,11 +30,20 @@ override. No client id or secret is compiled into the extension.
 | `oauth` | Host-supplied OAuth clients, PKCE, authorization URLs, loopback listener, token exchange |
 | `store` | `Store`: `init`, `unlock`, `lock`, `push_ops`, `pull_ops`, `has_blobs`, `put_blob`, `get_blob`, `status` |
 | `error` | The `store.*` error codes |
+| `wire` | The sidecar: framing, dispatch, instances, `remote.*` codes (`serve`, `Deps`) |
+
+## Build and run
+
+`cargo build -p lapis-remote-store` builds the sidecar; `just stage lapis-remote-store <platform>`
+stages it and `just package lapis-remote-store <platform>` packs it (needs a `lapis-extpack` of
+v0.1.0-beta.9 or later). Running it by hand: [development.md](../../docs/reference/development.md#running-the-remote-store-sidecar-by-hand).
 
 ## Tests
 
 `cargo test -p lapis-remote-store` runs offline: the memory and fs backends, and localhost TCP
-for the OAuth listener. The real-keychain test is ignored; run it with
+for the OAuth listener and a fake token endpoint. The wire tests replay core's sidecar fixtures
+(`fixtures/core/sidecar/`) and drive the real binary over stdin/stdout. The real-keychain test is ignored; run it with
 `cargo test -p lapis-remote-store --test keychain -- --ignored`.
 
-Reference: [docs/reference/lapis-remote-store/README.md](../../docs/reference/lapis-remote-store/README.md).
+Reference: [docs/reference/lapis-remote-store/README.md](../../docs/reference/lapis-remote-store/README.md)
+(methods, errors and manifest next to it).

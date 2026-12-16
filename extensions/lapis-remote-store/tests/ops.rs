@@ -206,3 +206,32 @@ async fn encrypted_objects_hide_the_payload() {
         assert_eq!(err.code, ErrorCode::Integrity, "{name}");
     }
 }
+
+#[tokio::test]
+async fn pull_ops_page_stops_before_a_rejected_batch_without_consuming_it() {
+    for (name, store, _dir) in each_store().await {
+        for n in 1..=3u64 {
+            store
+                .push_ops(&device("a"), &format!("p{n}"), &payload("a", n))
+                .await
+                .unwrap();
+        }
+        let mut seen = 0;
+        let first = store
+            .pull_ops_page(None, |_| {
+                seen += 1;
+                seen <= 1
+            })
+            .await
+            .unwrap();
+        assert_eq!(first.batches.len(), 1, "{name}");
+        assert!(first.more, "{name}");
+        let rest = store
+            .pull_ops_page(Some(&first.cursor), |_| true)
+            .await
+            .unwrap();
+        let seqs: Vec<u64> = rest.batches.iter().map(|b| b.seq).collect();
+        assert_eq!(seqs, [2, 3], "{name}");
+        assert!(!rest.more, "{name}");
+    }
+}

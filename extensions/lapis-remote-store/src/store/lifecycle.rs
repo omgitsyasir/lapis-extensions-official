@@ -1,4 +1,4 @@
-//! `init`, `unlock` and `lock`.
+//! `init`, `unlock`, `lock`, `is_initialized` and `probe`.
 //!
 //! Concurrent `init` on one remote: where the backend supports conditional writes
 //! (memory, fs, S3 in OpenDAL 0.57) `format.json` is created with "if not exists", so exactly
@@ -10,6 +10,7 @@
 //! does not match this remote") on its next operation and has to unlock with the winner's
 //! passphrase. Run the first `init` from one device to avoid it.
 
+use opendal::ErrorKind;
 use zeroize::Zeroizing;
 
 use super::Store;
@@ -21,6 +22,31 @@ use crate::secrets::KEY;
 use crate::{ErrorCode, Result, StoreError};
 
 impl Store {
+    /// Whether `format.json` exists (no key needed).
+    pub async fn is_initialized(&self) -> Result<bool> {
+        Ok(self.read_optional(format_key()).await?.is_some())
+    }
+
+    /// Checks reachability and credentials with a non-recursive list of the root (no key
+    /// needed). A missing root counts as reachable (it is created on the first write), except
+    /// on S3, where it means the bucket does not exist. A root that is a file fails.
+    pub async fn probe(&self) -> Result<()> {
+        let s3 = self.op.info().scheme() == "s3";
+        match self.op.list_with("/").recursive(false).await {
+            Ok(_) => {}
+            Err(e) if e.kind() == ErrorKind::NotFound && !s3 => {}
+            Err(e) => return Err(e.into()),
+        }
+        // OpenDAL lists a file as an empty folder: check a local root directly.
+        let info = self.op.info();
+        if info.scheme() == "fs" && std::fs::metadata(info.root()).is_ok_and(|m| !m.is_dir()) {
+            return Err(StoreError::config(
+                "the storage folder is a file, not a folder",
+            ));
+        }
+        Ok(())
+    }
+
     /// Creates `format.json` (and the key) or joins an existing remote.
     pub async fn init(&self, passphrase: Option<&str>, kdf: KdfParams) -> Result<()> {
         let passphrase = match (self.mode.is_encrypted(), passphrase) {

@@ -41,6 +41,36 @@ pub fn literal_at(code: &str, start: usize) -> Option<(String, usize)> {
 }
 
 /// Every double-quoted string literal in `code`, in order. Raw strings and the
+/// The string literals of `const <NAME>: &[&str] = &[...];` (optionally `pub` or
+/// `pub(crate)`); `None` when there is no such const.
+pub fn const_names(wire: &str, name: &str) -> Option<Vec<String>> {
+    let code = code_of(wire);
+    let head = format!("const {name}");
+    let mut offset = 0;
+    for line in code.lines() {
+        let trimmed = line.trim_start();
+        let bare = trimmed
+            .strip_prefix("pub(crate) ")
+            .or_else(|| trimmed.strip_prefix("pub "))
+            .unwrap_or(trimmed);
+        let named = bare
+            .strip_prefix(&head)
+            .is_some_and(|rest| rest.starts_with(':') || rest.starts_with(' '));
+        if named {
+            let rest = &code[offset..];
+            let statement = rest.find("];").map_or(rest, |end| &rest[..end]);
+            return Some(
+                statement
+                    .find('=')
+                    .map(|eq| string_literals(&statement[eq..]))
+                    .unwrap_or_default(),
+            );
+        }
+        offset += line.len() + 1;
+    }
+    None
+}
+
 /// character literal `'"'` are skipped.
 pub fn string_literals(code: &str) -> Vec<String> {
     let bytes = code.as_bytes();

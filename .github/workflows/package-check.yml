@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        extension: [lapis-meta-steam, lapis-p2p]
+        extension: [lapis-meta-steam, lapis-p2p, lapis-remote-store]
         platform: [windows, linux]
     runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 45

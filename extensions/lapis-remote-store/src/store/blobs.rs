@@ -2,14 +2,20 @@
 //! in plaintext mode and its HMAC under the name key when encrypted.
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 use opendal::ErrorKind;
+use tokio::task::JoinSet;
 
 use super::{PutOutcome, Session, Store};
 use crate::crypto::{blake3_hex, blob_name, OVERHEAD};
 use crate::layout::is_hash;
 use crate::localfs::{check_dest, read_capped, write_atomic};
 use crate::{Result, StoreError};
+
+/// How many `exists` checks `has_blobs` runs at once.
+const HAS_BLOBS_CONCURRENCY: usize = 16;
 
 fn check_hash(hash: &str) -> Result<()> {
     if is_hash(hash) {
@@ -39,13 +45,33 @@ impl Store {
         }
         hashes.iter().try_for_each(|h| check_hash(h))?;
         let s = self.session().await?;
-        let mut found: Vec<String> = Vec::new();
+        let mut unique: Vec<&String> = Vec::new();
         for hash in hashes {
-            if !found.contains(hash) && self.op.exists(&key_of(&s, hash)).await? {
-                found.push(hash.clone());
+            if !unique.contains(&hash) {
+                unique.push(hash);
             }
         }
-        Ok(found)
+        let mut present = vec![false; unique.len()];
+        let mut tasks = JoinSet::new();
+        let mut next = 0;
+        while next < unique.len() || !tasks.is_empty() {
+            while next < unique.len() && tasks.len() < HAS_BLOBS_CONCURRENCY {
+                let (op, key, index) = (self.op.clone(), key_of(&s, unique[next]), next);
+                tasks.spawn(async move { (index, op.exists(&key).await) });
+                next += 1;
+            }
+            if let Some(joined) = tasks.join_next().await {
+                let (index, exists) =
+                    joined.map_err(|_| StoreError::io("blob check task failed"))?;
+                present[index] = exists?;
+            }
+        }
+        Ok(unique
+            .into_iter()
+            .zip(present)
+            .filter(|(_, p)| *p)
+            .map(|(h, _)| h.clone())
+            .collect())
     }
 
     /// Uploads the file at `path`, whose BLAKE3 must be `hash`.
@@ -68,6 +94,27 @@ impl Store {
     /// Downloads, verifies and atomically writes the blob to `dest` (absolute path);
     /// returns its size.
     pub async fn get_blob(&self, hash: &str, dest: &Path) -> Result<u64> {
+        self.get_blob_inner(hash, dest, None).await
+    }
+
+    /// [`Store::get_blob`] that never touches `dest` once `cancel` is set: the flag is
+    /// checked after the download and right before the final rename (a cancelled call
+    /// removes its temp file and returns `store.io`).
+    pub async fn get_blob_cancellable(
+        &self,
+        hash: &str,
+        dest: &Path,
+        cancel: Arc<AtomicBool>,
+    ) -> Result<u64> {
+        self.get_blob_inner(hash, dest, Some(cancel)).await
+    }
+
+    async fn get_blob_inner(
+        &self,
+        hash: &str,
+        dest: &Path,
+        cancel: Option<Arc<AtomicBool>>,
+    ) -> Result<u64> {
         check_hash(hash)?;
         check_dest(dest)?;
         let s = self.session().await?;
@@ -99,6 +146,9 @@ impl Store {
                 "blob {hash} does not match its hash"
             )));
         }
-        write_atomic(dest.to_path_buf(), plain).await
+        if cancel.as_ref().is_some_and(|c| c.load(Ordering::SeqCst)) {
+            return Err(StoreError::io("cancelled"));
+        }
+        write_atomic(dest.to_path_buf(), plain, cancel).await
     }
 }

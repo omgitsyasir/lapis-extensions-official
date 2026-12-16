@@ -1,6 +1,9 @@
 //! Shared offline helpers: memory and temp-dir operators only, never the network.
 #![allow(dead_code)]
 
+pub mod fixture;
+pub mod wire;
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

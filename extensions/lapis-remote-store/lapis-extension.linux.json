@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 2,
+  "id": "lapis-remote-store",
+  "version": "0.1.0-beta.1",
+  "kind": "Remote",
+  "displayName": "Cloud remote store",
+  "provides": ["remote:store"],
+  "permissions": ["network"],
+  "platforms": ["linux"],
+  "entryPoints": ["bin/lapis-remote-store"],
+  "remote": {
+    "protocol": 1,
+    "maxBlobBytes": 268435456,
+    "instanceSchema": {
+      "type": "object",
+      "required": ["backend"],
+      "properties": {
+        "backend": {
+          "type": "string",
+          "enum": ["s3", "gdrive", "onedrive", "dropbox", "webdav", "fs"],
+          "title": "Storage",
+          "description": "Where the data lives: s3 (Amazon S3 or an S3-compatible store), gdrive, onedrive, dropbox, webdav, or fs (a local or network folder)."
+        },
+        "encryption": {
+          "type": "string",
+          "enum": ["xchacha20poly1305-argon2id", "none"],
+          "default": "xchacha20poly1305-argon2id",
+          "title": "Encryption",
+          "description": "Client-side encryption with a passphrase (default). none stores plaintext."
+        },
+        "root": {
+          "type": "string",
+          "title": "Folder",
+          "description": "Optional folder in the storage; required for fs."
+        },
+        "bucket": {
+          "type": "string",
+          "title": "Bucket",
+          "description": "S3 only."
+        },
+        "region": {
+          "type": "string",
+          "title": "Region",
+          "description": "S3 only; auto for Cloudflare R2, us-east-1 for MinIO."
+        },
+        "endpoint": {
+          "type": "string",
+          "title": "Endpoint",
+          "description": "S3 (optional) and WebDAV (required): an https URL (http only for localhost)."
+        },
+        "virtualHostStyle": {
+          "type": "boolean",
+          "default": false,
+          "title": "Virtual-host style",
+          "description": "S3 only."
+        },
+        "accessKeyId": {
+          "type": "string",
+          "title": "Access key id",
+          "description": "S3 only."
+        },
+        "secretAccessKey": {
+          "type": "string",
+          "format": "secret",
+          "title": "Secret access key",
+          "description": "S3 only."
+        },
+        "username": {
+          "type": "string",
+          "title": "User name",
+          "description": "WebDAV only."
+        },
+        "password": {
+          "type": "string",
+          "format": "secret",
+          "title": "Password",
+          "description": "WebDAV only."
+        },
+        "clientId": {
+          "type": "string",
+          "maxLength": 256,
+          "title": "OAuth client id (advanced)",
+          "description": "Google Drive, OneDrive, Dropbox: overrides the host's client. Leave empty normally."
+        },
+        "clientSecret": {
+          "type": "string",
+          "format": "secret",
+          "maxLength": 512,
+          "title": "OAuth client secret (advanced)",
+          "description": "Only with your own client id."
+        }
+      }
+    }
+  }
+}

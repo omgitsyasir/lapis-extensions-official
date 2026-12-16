@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::scan::{code_of, is_daemon_rpc, is_error_code, is_ident, literal_at, string_literals};
+use crate::scan::{
+    code_of, const_names, is_daemon_rpc, is_error_code, is_ident, literal_at, string_literals,
+};
 
 /// One documentable thing the code exposes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,29 +22,17 @@ pub struct Surface {
 
 /// The names in `const METHODS: &[&str] = &[...];` (optionally `pub` or `pub(crate)`).
 pub fn methods(wire: &str) -> Result<Vec<String>, String> {
-    let code = code_of(wire);
-    let mut offset = 0;
-    for line in code.lines() {
-        let trimmed = line.trim_start();
-        let bare = trimmed
-            .strip_prefix("pub(crate) ")
-            .or_else(|| trimmed.strip_prefix("pub "))
-            .unwrap_or(trimmed);
-        if bare.starts_with("const METHODS") {
-            let rest = &code[offset..];
-            let statement = rest.find("];").map_or(rest, |end| &rest[..end]);
-            let names = statement
-                .find('=')
-                .map(|eq| string_literals(&statement[eq..]))
-                .unwrap_or_default();
-            if names.is_empty() {
-                return Err("the METHODS const lists no method".to_owned());
-            }
-            return Ok(names);
-        }
-        offset += line.len() + 1;
+    match const_names(wire, "METHODS") {
+        None => Err("no `const METHODS` found".to_owned()),
+        Some(names) if names.is_empty() => Err("the METHODS const lists no method".to_owned()),
+        Some(names) => Ok(names),
     }
-    Err("no `const METHODS` found".to_owned())
+}
+
+/// The names in `const NOTIFICATIONS_IN: &[&str] = &[...];`, the notifications a long-lived
+/// sidecar takes from the host; none when the const is absent.
+pub fn notifications_in(wire: &str) -> Vec<String> {
+    const_names(wire, "NOTIFICATIONS_IN").unwrap_or_default()
 }
 
 /// `X` of every `notify("X"`.
@@ -122,7 +112,8 @@ fn property_keys(schema: &Value) -> Vec<String> {
 }
 
 /// `(category, token)` pairs of one `lapis-extension.*.json` template, `config` keys from
-/// the top-level `properties` of its `configSchema` included.
+/// the top-level `properties` of its `configSchema` and `instance-config` keys from those of
+/// its `remote.instanceSchema` included.
 pub fn manifest(json: &str) -> Result<Vec<(&'static str, String)>, String> {
     let value: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let mut found = Vec::new();
@@ -143,6 +134,13 @@ pub fn manifest(json: &str) -> Result<Vec<(&'static str, String)>, String> {
     }
     if let Some(schema) = value.get("configSchema") {
         found.extend(property_keys(schema).into_iter().map(|k| ("config", k)));
+    }
+    if let Some(schema) = value.get("remote").and_then(|r| r.get("instanceSchema")) {
+        found.extend(
+            property_keys(schema)
+                .into_iter()
+                .map(|k| ("instance-config", k)),
+        );
     }
     Ok(found)
 }
@@ -227,6 +225,9 @@ pub fn extension(root: &Path, dir_name: &str) -> Result<Vec<Surface>, String> {
     {
         add("notification-in", "cancel".to_owned(), &rel(&main_path));
     }
+    notifications_in(&wire)
+        .into_iter()
+        .for_each(|n| add("notification-in", n, &wire_rel));
     notifications_out(&wire)
         .into_iter()
         .for_each(|n| add("notification-out", n, &wire_rel));

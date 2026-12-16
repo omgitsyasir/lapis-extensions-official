@@ -7,7 +7,7 @@ is an added extension.
 
 - `extensions/lapis-meta-steam/`: Steam metadata and achievement schema provider.
 - `extensions/lapis-p2p/`: peer-to-peer game transfer (sidecar plus the pinned `lapis-p2p` daemon).
-- `extensions/lapis-remote-store/`: cloud remote store for sync (S3, Google Drive, OneDrive, Dropbox, WebDAV via OpenDAL; client-side encryption). Library foundation only: not packaged or released until the core Remote contract is stamped.
+- `extensions/lapis-remote-store/`: cloud remote store for sync (S3, Google Drive, OneDrive, Dropbox, WebDAV via OpenDAL; client-side encryption): a `Remote` extension, one long-lived sidecar speaking the core Remote protocol v1 (lapis-core v0.1.0-beta.9).
 - `shared/`: reserved for shared Rust helper crates; currently empty.
 - `fixtures/`: committed offline fixtures for deterministic tests (`steam/`, `p2p/`, `core/`:
   copies of lapis-core protocol fixtures);
@@ -37,6 +37,11 @@ lapis-p2p:
   LICENSE-APACHE
   LICENSES/lapis-p2p-MPL-2.0.txt
   LICENSES/lapis-p2p-NOTICE
+
+lapis-remote-store:
+  bin/lapis-remote-store[.exe]
+  LICENSE-MIT
+  LICENSE-APACHE
 ```
 
 - `just stage <ext> <platform>` builds and stages that tree (host platform only).
@@ -51,7 +56,7 @@ lapis-p2p:
   `packaging/lapis-p2p/daemon.sha256` and the release's `SHA256SUMS`; staging fails on any mismatch.
   Its licence files in `packaging/lapis-p2p/` are vendored from `lapis-p2p` v0.1.0 (commit
   `654897a5`).
-- The `package-check` workflow packs and verifies both extensions on both platforms on every push
+- The `package-check` workflow packs and verifies every packaged extension (`lapis-meta-steam`, `lapis-p2p`, `lapis-remote-store`) on both platforms on every push
   and pull request. The repo variable `LAPIS_CORE_REF` selects the `lapis-core` ref used to build
   `lapis-extpack` (default `v0.1.0-beta.9`, the same tag the crates pin).
 
@@ -59,13 +64,14 @@ lapis-p2p:
 
 1. Bump the version in the extension's `Cargo.toml` and both of its
    `lapis-extension.*.json` templates (tests enforce they match).
-2. Push the tag `lapis-meta-steam-vX.Y.Z[-pre]` or `lapis-p2p-vX.Y.Z[-pre]`; the version must
+2. Push the tag `lapis-meta-steam-vX.Y.Z[-pre]`, `lapis-p2p-vX.Y.Z[-pre]` or
+   `lapis-remote-store-vX.Y.Z[-pre]`; the version must
    equal the Cargo and template versions. The `release` workflow stages both platforms and calls
    the reusable workflow in `lapis-core`, which takes no secrets, runs in the `release`
    environment, and publishes a GitHub Release under the full tag with
    `lapis-extension-windows.zip`, `lapis-extension-linux.zip` and `SHA256SUMS`. To re-publish,
    run the workflow via `workflow_dispatch` from the tag ref.
-3. The workflow passes `tag-prefix` (`lapis-meta-steam-` or `lapis-p2p-`) to the reusable
+3. The workflow passes `tag-prefix` (`lapis-meta-steam-`, `lapis-p2p-` or `lapis-remote-store-`) to the reusable
    workflow, which marks the release a prerelease only when the version after the prefix and an
    optional `v` contains a `-` (for example `0.5.0-beta.2`). This requires `lapis-core`
    v0.1.0-beta.9.

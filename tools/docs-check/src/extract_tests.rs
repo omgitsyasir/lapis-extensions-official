@@ -126,6 +126,30 @@ fn manifest_config_schema_properties() {
     );
 }
 
+#[test]
+fn notifications_in_from_the_const() {
+    let wire = "pub(crate) const NOTIFICATIONS_IN: &[&str] = &[\"$/cancel\", \"shutdown\"];\n\
+                const NOTIFICATIONS_INX: &[&str] = &[\"no\"];\n";
+    assert_eq!(notifications_in(wire), ["$/cancel", "shutdown"]);
+    assert!(notifications_in("const METHODS: &[&str] = &[\"a\"];").is_empty());
+}
+
+#[test]
+fn manifest_instance_schema_properties() {
+    let json = r#"{"kind":"Remote","remote":{"protocol":1,"instanceSchema":{"type":"object",
+        "properties":{"bucket":{"type":"string"},"password":{"type":"string","format":"secret"}}}}}"#;
+    let mut found = manifest(json).unwrap();
+    found.sort();
+    assert_eq!(
+        found,
+        [
+            ("instance-config", "bucket".to_owned()),
+            ("instance-config", "password".to_owned()),
+            ("kind", "Remote".to_owned()),
+        ]
+    );
+}
+
 fn write(path: &Path, text: &str) {
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(path, text).unwrap();

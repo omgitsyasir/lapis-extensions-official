@@ -19,7 +19,7 @@ mod lifecycle;
 mod ops;
 mod status;
 
-pub use status::{Status, StatusState};
+pub use status::{status_from_error, Status, StatusState};
 
 /// Size and count limits; see [`Store::with_limits`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,6 +126,15 @@ impl Store {
         self
     }
 
+    /// The encryption mode this store was built with.
+    pub fn mode(&self) -> EncryptionMode {
+        self.mode
+    }
+
+    pub fn remote_id(&self) -> &str {
+        &self.remote_id
+    }
+
     /// The underlying operator (tests inspect and tamper with raw objects through it).
     pub fn operator(&self) -> &Operator {
         &self.op
@@ -148,7 +157,7 @@ impl Store {
         let bytes = self
             .read_optional(format_key())
             .await?
-            .ok_or_else(|| StoreError::not_found("remote is not initialized; run init"))?;
+            .ok_or_else(|| StoreError::not_initialized("nothing is set up here yet"))?;
         Format::parse(&bytes, self.mode)
     }
 

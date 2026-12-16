@@ -104,11 +104,11 @@ async fn format_mismatches() {
 }
 
 #[tokio::test]
-async fn uninitialized_remote_is_not_found() {
+async fn uninitialized_remote_is_not_initialized() {
     for mode in [ENC, NONE] {
         let (s, _) = fresh(&memory_op(), mode);
         let err = s.push_ops(&device("a"), "b1", b"x").await.unwrap_err();
-        assert_eq!(err.code, ErrorCode::NotFound);
+        assert_eq!(err.code, ErrorCode::NotInitialized);
     }
 }
 
@@ -171,7 +171,7 @@ async fn status_reports_each_state() {
     let st = empty.status().await;
     assert_eq!(
         (st.state, st.code),
-        (StatusState::Error, Some("store.not-found"))
+        (StatusState::Error, Some("store.not-initialized"))
     );
 }
 

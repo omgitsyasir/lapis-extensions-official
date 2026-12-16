@@ -129,7 +129,7 @@ pub fn build_operator(
             ..
         } => {
             let secret = need(&s.s3_secret_key, || {
-                StoreError::config("S3 secret key is not set")
+                StoreError::auth_required("S3 secret key is not set")
             })?;
             let mut b = services::S3::default()
                 .bucket(bucket)
@@ -180,7 +180,7 @@ pub fn build_operator(
             endpoint, username, ..
         } => {
             let pw = need(&s.webdav_password, || {
-                StoreError::config("WebDAV password is not set")
+                StoreError::auth_required("WebDAV password is not set")
             })?;
             let b = services::Webdav::default()
                 .endpoint(endpoint)

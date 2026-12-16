@@ -10,14 +10,14 @@ verify:
 docs-check:
     cargo run -q --locked -p docs-check
 
-# Stage the release tree of an extension (lapis-meta-steam|lapis-p2p) for a platform (windows|linux) under target/staging
+# Stage the release tree of an extension (lapis-meta-steam|lapis-p2p|lapis-remote-store) for a platform (windows|linux) under target/staging
 [windows]
 stage ext platform out="":
     @$a = @('-NoProfile','-ExecutionPolicy','Bypass','-File','packaging/stage.ps1','-Extension','{{ext}}','-Platform','{{platform}}'); \
     if ('{{out}}' -ne '') { $a += @('-Out','{{out}}') }; \
     powershell.exe @a; exit $LASTEXITCODE
 
-# Stage the release tree of an extension (lapis-meta-steam|lapis-p2p) for a platform (windows|linux) under target/staging
+# Stage the release tree of an extension (lapis-meta-steam|lapis-p2p|lapis-remote-store) for a platform (windows|linux) under target/staging
 [unix]
 stage ext platform out="":
     bash packaging/stage.sh {{ext}} {{platform}} {{out}}
@@ -25,7 +25,7 @@ stage ext platform out="":
 # Stage, pack, and verify dist/<ext>/lapis-extension-<platform>.zip (LAPIS_EXTPACK or lapis-extpack on PATH; no key needed)
 [windows]
 package ext platform:
-    @if (@('lapis-meta-steam','lapis-p2p') -notcontains '{{ext}}') { Write-Error "unknown extension '{{ext}}'"; exit 1 }; \
+    @if (@('lapis-meta-steam','lapis-p2p','lapis-remote-store') -notcontains '{{ext}}') { Write-Error "unknown extension '{{ext}}'"; exit 1 }; \
     if (@('windows','linux') -notcontains '{{platform}}') { Write-Error "unknown platform '{{platform}}'"; exit 1 }; \
     $tool = $env:LAPIS_EXTPACK; \
     if (-not $tool) { $c = Get-Command lapis-extpack -ErrorAction SilentlyContinue; if ($c) { $tool = $c.Source } }; \
@@ -40,7 +40,7 @@ package ext platform:
 package ext platform:
     #!/usr/bin/env bash
     set -euo pipefail
-    case "{{ext}}" in lapis-meta-steam | lapis-p2p) ;; *) echo "unknown extension '{{ext}}'" >&2; exit 1 ;; esac
+    case "{{ext}}" in lapis-meta-steam | lapis-p2p | lapis-remote-store) ;; *) echo "unknown extension '{{ext}}'" >&2; exit 1 ;; esac
     case "{{platform}}" in windows | linux) ;; *) echo "unknown platform '{{platform}}'" >&2; exit 1 ;; esac
     tool="${LAPIS_EXTPACK:-$(command -v lapis-extpack || true)}"
     [ -n "$tool" ] || { echo "lapis-extpack not found: set LAPIS_EXTPACK or put it on PATH" >&2; exit 1; }

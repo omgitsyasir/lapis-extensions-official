@@ -19,6 +19,25 @@ pub const OAUTH_CLIENT_ID: &str = "oauth-client-id";
 pub const S3_SECRET_KEY: &str = "s3-secret-key";
 pub const WEBDAV_PASSWORD: &str = "webdav-password";
 
+/// Every name this extension has stored for a remote, current and legacy; [`forget_remote`]
+/// deletes them all.
+pub const NAMES: [&str; 6] = [
+    KEY,
+    REFRESH_TOKEN,
+    CLIENT_SECRET,
+    OAUTH_CLIENT_ID,
+    S3_SECRET_KEY,
+    WEBDAV_PASSWORD,
+];
+
+/// Deletes every secret of `remote_id` listed in [`NAMES`]; missing entries are fine.
+pub fn forget_remote(store: &dyn SecretStore, remote_id: &str) -> Result<()> {
+    for name in NAMES {
+        store.delete(remote_id, name)?;
+    }
+    Ok(())
+}
+
 /// Per-remote named secrets.
 pub trait SecretStore: Send + Sync {
     fn get(&self, remote_id: &str, name: &str) -> Result<Option<String>>;
@@ -41,7 +60,7 @@ pub struct KeychainSecretStore;
 fn keychain_error(err: keyring::Error) -> StoreError {
     match err {
         keyring::Error::NoStorageAccess(_) | keyring::Error::PlatformFailure(_) => {
-            StoreError::locked("the OS keychain is not available")
+            StoreError::secret_store_unavailable("the OS keychain is not available")
         }
         // Fixed messages: never format the keyring error itself.
         keyring::Error::BadEncoding(_) => StoreError::backend("keychain entry is not UTF-8"),
@@ -146,6 +165,19 @@ mod tests {
         s.delete("r1", KEY).unwrap();
         assert!(s.is_empty());
         assert!(!format!("{s:?}").contains('v'));
+    }
+
+    #[test]
+    fn forget_remote_deletes_every_name_of_that_remote_only() {
+        let s = MemorySecretStore::default();
+        for name in NAMES {
+            s.set("r1", name, "v").unwrap();
+        }
+        s.set("r2", KEY, "v").unwrap();
+        forget_remote(&s, "r1").unwrap();
+        forget_remote(&s, "r1").unwrap();
+        assert_eq!(s.len(), 1);
+        assert!(s.contains("r2/key"));
     }
 
     #[test]

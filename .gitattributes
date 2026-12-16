@@ -1,2 +1,3 @@
 *.sh text eol=lf
 packaging/lapis-p2p/daemon.sha256 text eol=lf
+fixtures/core/** -text

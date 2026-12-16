@@ -5,6 +5,7 @@ use lapis_remote_store::oauth::{ClientSource, Provider, ResolvedClient};
 use lapis_remote_store::secrets::{
     CLIENT_SECRET, OAUTH_CLIENT_ID, REFRESH_TOKEN, S3_SECRET_KEY, WEBDAV_PASSWORD,
 };
+use lapis_remote_store::wire::config::config_problems;
 use lapis_remote_store::{BackendConfig, ErrorCode, MemorySecretStore, RemoteConfig, SecretStore};
 
 fn all_secrets() -> BackendSecrets {
@@ -118,7 +119,10 @@ fn s3_failures() {
         s3_secret_key: None,
         ..all_secrets()
     };
-    assert_eq!(code(&s3("b", "auto", None), &no_secret), ErrorCode::Config);
+    assert_eq!(
+        code(&s3("b", "auto", None), &no_secret),
+        ErrorCode::AuthRequired
+    );
 }
 
 #[test]
@@ -167,7 +171,7 @@ fn webdav_and_root_failures() {
     };
     assert_eq!(
         code(&webdav("https://dav.example.com"), &no_pw),
-        ErrorCode::Config
+        ErrorCode::AuthRequired
     );
     assert_eq!(
         code(&drive("dropbox", Some("/a/../b")), &s),
@@ -179,42 +183,39 @@ fn webdav_and_root_failures() {
     assert_eq!(code(&fs_dotdot, &s), ErrorCode::Config);
 }
 
-/// The `json` blocks of the reference README that are whole remote configs.
+/// The instance config examples of the reference manifest.md (one JSON object per line of
+/// its `json` blocks) are valid for the wire, one or more per storage.
 #[test]
 fn documented_examples_parse() {
-    let readme = concat!(
+    let doc = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../docs/reference/lapis-remote-store/README.md"
+        "/../../docs/reference/lapis-remote-store/manifest.md"
     );
-    let text = std::fs::read_to_string(readme).unwrap();
-    let mut blocks = Vec::new();
-    let mut current: Option<String> = None;
-    for line in text.lines() {
-        match (&mut current, line.trim()) {
-            (None, "```json") => current = Some(String::new()),
-            (Some(block), "```") => {
-                blocks.push(std::mem::take(block));
-                current = None;
-            }
-            (Some(block), _) => {
-                block.push_str(line);
-                block.push('\n');
+    let text = std::fs::read_to_string(doc).unwrap();
+    let mut examples = Vec::new();
+    let mut in_json = false;
+    for line in text.lines().map(str::trim) {
+        match (in_json, line) {
+            (false, "```json") => in_json = true,
+            (true, "```") => in_json = false,
+            (true, l) if !l.is_empty() => {
+                let v: serde_json::Value =
+                    serde_json::from_str(l).unwrap_or_else(|e| panic!("{e}: {l}"));
+                examples.push(v);
             }
             _ => {}
         }
     }
-    let configs: Vec<RemoteConfig> = blocks
+    let kinds: Vec<&str> = examples
         .iter()
-        .filter(|b| b.contains("\"remoteId\""))
-        .map(|b| serde_json::from_str(b).unwrap_or_else(|e| panic!("{e}: {b}")))
+        .map(|e| e["backend"].as_str().unwrap())
         .collect();
-    let kinds: Vec<&str> = configs.iter().map(|c| c.backend.kind()).collect();
     assert_eq!(
         kinds,
-        ["s3", "s3", "s3", "gdrive", "gdrive", "onedrive", "dropbox", "webdav", "fs"]
+        ["s3", "s3", "s3", "gdrive", "onedrive", "dropbox", "webdav", "fs"]
     );
-    for c in &configs {
-        c.backend.validate().unwrap();
+    for e in &examples {
+        assert!(config_problems(e).is_empty(), "{e}");
     }
     let unknown = r#"{"remoteId":"r","backend":{"type":"ftp"}}"#;
     assert!(serde_json::from_str::<RemoteConfig>(unknown).is_err());

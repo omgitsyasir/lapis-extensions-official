@@ -25,20 +25,23 @@ Everything that uses `lapis-core` pins the tag `v0.1.0-beta.9`:
 - `extensions/lapis-meta-steam/Cargo.toml`: dev-dependencies `lapis-domain` and
   `lapis-extensions`.
 - `extensions/lapis-p2p/Cargo.toml`: dev-dependencies `lapis-domain` and `lapis-fs`.
+- `extensions/lapis-remote-store/Cargo.toml`: dev-dependency `lapis-domain` (its
+  `tests/manifest.rs` checks the manifest templates and `instanceSchema` with core's types).
 - `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
   the same name overrides it), used to build `lapis-extpack`.
 - `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.9` and
   `core-ref: 'v0.1.0-beta.9'`.
 
-`extensions/lapis-remote-store` has no `lapis-core` dependency. It pins two lines for Rust 1.90:
+`extensions/lapis-remote-store` uses `lapis-core` only in tests. It pins two lines for Rust 1.90:
 OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stage` and
-`just package` do not accept `lapis-remote-store` yet: it is a library without a manifest.
+`just package` accept it (`lapis-remote-store <windows|linux>`); its kind `Remote` needs a
+`lapis-extpack` of `v0.1.0-beta.9` or later.
 
 `Cargo.lock` holds five crates from the `lapis-core` git source: `lapis-domain`,
 `lapis-extensions`, `lapis-fs`, and the transitive `lapis-store` and `lapis-transfers`. A bump
 changes all of the places above together, in one commit, with the updated `Cargo.lock`.
-It also refreshes `fixtures/core/too-wide.json` from the new tag (byte-for-byte, with its
-`fixtures/core/README.md` note) and the "mirror of lapis-core" comments in
+It also refreshes `fixtures/core/too-wide.json` and `fixtures/core/sidecar/` from the new tag
+(byte-for-byte, with their `fixtures/core/README.md` note) and the "mirror of lapis-core" comments in
 `extensions/lapis-meta-steam/src/map/{save_rules,config_rules,wide_anchor,save_paths}.rs`.
 
 ## Building against an unreleased local lapis-core
@@ -64,7 +67,8 @@ CI and `just verify` always use the pinned tag.
 - Tests read committed fixtures only: `fixtures/steam/` (Steam answers and expected outputs for
   `lapis-meta-steam`) and `fixtures/p2p/` (fake-daemon scenarios and a small game tree for
   `lapis-p2p`) and `fixtures/core/` (copies of lapis-core protocol fixtures at the pinned tag,
-  read by `lapis-meta-steam`'s `tests/too_wide.rs`).
+  read by `lapis-meta-steam`'s `tests/too_wide.rs` and, for `sidecar/`, by
+  `lapis-remote-store`'s `tests/conformance_*.rs`).
 - `fixtures/mock_dumps/` is gitignored: raw local Steam dumps that some fixtures were trimmed
   from. No test or build step reads it; the tests behave the same without it.
 - `shared/` is reserved for shared Rust helper crates and is empty for now.
@@ -80,7 +84,24 @@ These are `#[ignore]` and never run in `just verify`:
 | `lapis-remote-store` real OS keychain | `cargo test -p lapis-remote-store --test keychain -- --ignored` | an OS keychain (Linux: a running Secret Service) |
 | `lapis-p2p` two-daemon loopback tests | `cargo test -p lapis-p2p --test loopback -- --ignored` | `LAPIS_P2P_BIN`, the path to a lapis-p2p v0.1.0 daemon binary |
 
-Keys are never hardcoded, logged or committed.
+Keys are never hardcoded, logged or committed. `lapis-remote-store` has no live cloud test:
+its wire tests use the memory and fs backends, a fake token endpoint and 127.0.0.1 sockets.
+
+## Running the remote-store sidecar by hand
+
+`cargo build -p lapis-remote-store` builds `target/debug/lapis-remote-store(.exe)`. It reads one
+JSON-RPC object per line on stdin and answers on stdout; for example, with an unencrypted
+folder remote (no keychain needed):
+
+```text
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"kind":"Remote","deviceId":"dev-1","engineVersion":"manual","remoteIds":["r1"],"hostParams":{}}}
+{"jsonrpc":"2.0","id":2,"method":"configure","params":{"remoteId":"r1","config":{"backend":"fs","root":"/tmp/lapis-remote","encryption":"none"},"secrets":{}}}
+{"jsonrpc":"2.0","id":3,"method":"status","params":{"remoteId":"r1"}}
+{"jsonrpc":"2.0","method":"shutdown"}
+```
+
+Diagnostics go to stderr. The methods are in
+[lapis-remote-store/methods.md](lapis-remote-store/methods.md).
 
 ## Packaging
 

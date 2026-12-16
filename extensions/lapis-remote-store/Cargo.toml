@@ -1,7 +1,7 @@
 [package]
 name = "lapis-remote-store"
 description = "Cloud remote store for Lapis sync (OpenDAL backends, client-side encryption)"
-version = "0.1.0"
+version = "0.1.0-beta.1"
 publish = false
 edition.workspace = true
 rust-version.workspace = true
@@ -12,6 +12,10 @@ workspace = true
 
 [lib]
 name = "lapis_remote_store"
+
+[[bin]]
+name = "lapis-remote-store"
+path = "src/main.rs"
 
 [dependencies]
 argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
@@ -29,13 +33,15 @@ keyring = { version = "3.6", default-features = false, features = ["windows-nati
 opendal = { version = "0.57", default-features = false, features = ["reqwest-rustls-tls", "services-s3", "services-gdrive", "services-onedrive", "services-dropbox", "services-webdav", "services-memory", "services-fs"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 sha2 = "0.10"
 thiserror = "2"
-tokio = { version = "1.47", default-features = false, features = ["rt", "net", "io-util", "time"] }
+tokio = { version = "1.47", default-features = false, features = ["rt", "net", "io-util", "io-std", "time", "sync", "macros"] }
 url = "2.5"
 zeroize = "1.8"
 
 [dev-dependencies]
+# The host's own types, used only to cross-check the manifest templates and instanceSchema.
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.9" }
 tempfile = "3"
 tokio = { version = "1.47", default-features = false, features = ["rt", "net", "io-util", "time", "macros"] }

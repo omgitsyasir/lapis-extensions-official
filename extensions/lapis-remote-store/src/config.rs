@@ -149,8 +149,18 @@ impl BackendConfig {
         }
     }
 
-    /// Checks the fields without any I/O.
+    /// Checks the fields without any I/O: the first of [`BackendConfig::problems`].
     pub fn validate(&self) -> Result<()> {
+        match self.problems().into_iter().next() {
+            Some((_, message)) => Err(StoreError::config(message)),
+            None => Ok(()),
+        }
+    }
+
+    /// Every field problem, without any I/O: the camelCase field name (`bucket`, `region`,
+    /// `accessKeyId`, `endpoint`, `username`, `root`, `clientId`) and a message.
+    pub fn problems(&self) -> Vec<(&'static str, String)> {
+        let mut out = Vec::new();
         match self {
             BackendConfig::S3 {
                 bucket,
@@ -159,68 +169,80 @@ impl BackendConfig {
                 access_key_id,
                 ..
             } => {
-                non_empty("bucket", bucket)?;
-                non_empty("region", region)?;
-                non_empty("accessKeyId", access_key_id)?;
+                non_empty(&mut out, "bucket", bucket);
+                non_empty(&mut out, "region", region);
+                non_empty(&mut out, "accessKeyId", access_key_id);
                 if let Some(endpoint) = endpoint {
-                    http_url("endpoint", endpoint)?;
+                    http_url(&mut out, "endpoint", endpoint);
                 }
             }
             BackendConfig::Gdrive { client_id, .. }
             | BackendConfig::Onedrive { client_id, .. }
             | BackendConfig::Dropbox { client_id, .. } => {
                 if let Some(id) = client_id.as_deref().filter(|v| !v.trim().is_empty()) {
-                    client_id_shape(id)?;
+                    client_id_shape(&mut out, id);
                 }
             }
             BackendConfig::Webdav {
                 endpoint, username, ..
             } => {
-                non_empty("endpoint", endpoint)?;
-                non_empty("username", username)?;
-                let url = http_url("endpoint", endpoint)?;
-                let local = matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
-                if url.scheme() == "http" && !local {
-                    return Err(StoreError::config(
-                        "WebDAV endpoint must use https (plain http only for localhost)",
-                    ));
+                let empty = endpoint.trim().is_empty();
+                non_empty(&mut out, "endpoint", endpoint);
+                non_empty(&mut out, "username", username);
+                if !empty {
+                    if let Some(url) = http_url(&mut out, "endpoint", endpoint) {
+                        let local =
+                            matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
+                        if url.scheme() == "http" && !local {
+                            out.push((
+                                "endpoint",
+                                "WebDAV endpoint must use https (plain http only for localhost)"
+                                    .to_owned(),
+                            ));
+                        }
+                    }
                 }
             }
-            BackendConfig::Fs { root } => non_empty("root", root)?,
+            BackendConfig::Fs { root } => non_empty(&mut out, "root", root),
             BackendConfig::Memory => {}
         }
         let root = self.effective_root();
         if root.split(['/', '\\']).any(|segment| segment == "..") {
-            return Err(StoreError::config("root must not contain '..'"));
+            out.push(("root", "root must not contain '..'".to_owned()));
         }
-        Ok(())
+        out
     }
 }
 
-fn non_empty(field: &str, value: &str) -> Result<()> {
+type Problems = Vec<(&'static str, String)>;
+
+fn non_empty(out: &mut Problems, field: &'static str, value: &str) {
     if value.trim().is_empty() {
-        return Err(StoreError::config(format!("{field} is empty")));
+        out.push((field, format!("{field} is empty")));
     }
-    Ok(())
 }
 
-fn client_id_shape(value: &str) -> Result<()> {
+fn client_id_shape(out: &mut Problems, value: &str) {
     let value = value.trim();
     if value.len() > 256 {
-        return Err(StoreError::config("clientId is longer than 256 bytes"));
-    }
-    if value.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        return Err(StoreError::config(
-            "clientId contains whitespace or control characters",
+        out.push(("clientId", "clientId is longer than 256 bytes".to_owned()));
+    } else if value.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        out.push((
+            "clientId",
+            "clientId contains whitespace or control characters".to_owned(),
         ));
     }
-    Ok(())
 }
 
-fn http_url(field: &str, value: &str) -> Result<url::Url> {
+fn http_url(out: &mut Problems, field: &'static str, value: &str) -> Option<url::Url> {
     match url::Url::parse(value) {
-        Ok(url) if matches!(url.scheme(), "http" | "https") && url.host_str().is_some() => Ok(url),
-        _ => Err(StoreError::config(format!("{field} is not an http(s) URL"))),
+        Ok(url) if matches!(url.scheme(), "http" | "https") && url.host_str().is_some() => {
+            Some(url)
+        }
+        _ => {
+            out.push((field, format!("{field} is not an http(s) URL")));
+            None
+        }
     }
 }
 
@@ -244,43 +266,5 @@ pub fn validate_remote_id(id: &str) -> Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn encryption_defaults_to_on() {
-        let cfg: RemoteConfig =
-            serde_json::from_str(r#"{"remoteId":"r","backend":{"type":"memory"}}"#).unwrap();
-        assert_eq!(cfg.encryption, EncryptionMode::XChaCha20Poly1305Argon2id);
-        let json = serde_json::to_value(&cfg).unwrap();
-        assert_eq!(json["encryption"], "xchacha20poly1305-argon2id");
-    }
-
-    #[test]
-    fn every_variant_round_trips() {
-        let all = [
-            r#"{"type":"s3","bucket":"b","region":"auto","endpoint":"https://x.example","root":"/l","virtualHostStyle":true,"accessKeyId":"k"}"#,
-            r#"{"type":"gdrive","root":null,"clientId":"c"}"#,
-            r#"{"type":"gdrive","root":null}"#,
-            r#"{"type":"onedrive","root":"/Apps/Lapis","clientId":"c"}"#,
-            r#"{"type":"dropbox","root":null,"clientId":"c"}"#,
-            r#"{"type":"webdav","endpoint":"https://dav.example","username":"u","root":null}"#,
-            r#"{"type":"fs","root":"/mnt/nas"}"#,
-            r#"{"type":"memory"}"#,
-        ];
-        for text in all {
-            let cfg: BackendConfig = serde_json::from_str(text).unwrap();
-            let back: serde_json::Value = serde_json::to_value(&cfg).unwrap();
-            let want: serde_json::Value = serde_json::from_str(text).unwrap();
-            assert_eq!(back, want, "{text}");
-        }
-    }
-
-    #[test]
-    fn ids() {
-        assert!(validate_id("device", "a-B_9").is_ok());
-        for bad in ["", "../x", "a b", &"x".repeat(65)] {
-            assert!(validate_id("device", bad).is_err(), "{bad}");
-        }
-    }
-}
+#[path = "config_tests.rs"]
+mod tests;
