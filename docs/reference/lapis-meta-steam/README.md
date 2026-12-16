@@ -74,18 +74,20 @@ third-party public mirror of Steam's PICS app info, not Valve) to `savePaths`:
 | `LinuxXdgConfigHome` | `$XDG_CONFIG_HOME` | linux |
 
 `{64BitSteamID}` becomes `{StoreUserId}` and `{Steam3AccountID}` `{StoreAccountId}`, with
-`store: "steam"`. The tokens are those `lapis-saves` expands in lapis-core v0.1.0-beta.8:
+`store: "steam"`. The tokens are those `lapis-saves` expands in lapis-core v0.1.0-beta.9:
 `{InstallDir}` everywhere; `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, `%LOCALLOW%`,
 `%DOCUMENTS%`, `%SAVEDGAMES%`, `%PROGRAMDATA%`, `%PUBLIC%` for Windows games (also under Wine or
 Proton); `~`, `$HOME`, `$XDG_DATA_HOME`, `$XDG_CONFIG_HOME`, `$XDG_STATE_HOME` for native Linux
 games; `{StoreUserId}` and `{StoreAccountId}` from the player's store identity. It expands no
 home folder for native macOS games, so the macOS roots (`MacHome`, `MacAppSupport`,
-`MacDocuments`) are left out. Every other rule, the network endpoint and the `saveHints` switch:
+`MacDocuments`) are left out. Rules the host would find too wide are left out; the check is held
+to lapis-core's published `protocol/v1/fixtures/rules/too-wide.json` (vendored as
+`fixtures/core/too-wide.json`) by `tests/too_wide.rs`. Every other rule, the network endpoint and the `saveHints` switch:
 crate README, [Save path hints](../../../extensions/lapis-meta-steam/README.md#save-path-hints).
 
 The same rules also give `configPathHints` (since 0.6.0-beta.1): the config-like files among them,
 for the OS the program runs on, as suggestions `[{"rule": {"path", "snapshot": false},
-"reason"}]` as the [sidecar protocol][sidecar] has them (lapis-core v0.1.0-beta.8), at most 32;
+"reason"}]` as the [sidecar protocol][sidecar] has them (lapis-core v0.1.0-beta.9), at most 32;
 the files stay in `savePaths` as well.
 Classification, what is left out and why `snapshot` is false: crate README,
 [Config path hints](../../../extensions/lapis-meta-steam/README.md#config-path-hints).
@@ -188,5 +190,5 @@ key comes from the legacy `config.json` if it has one. The variable's contents a
 from the OS keychain at each start; a host without a usable keychain starts the sidecar without
 it. Never logged. See [Config](#config).
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md
-[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md#process-model
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md
+[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md#process-model

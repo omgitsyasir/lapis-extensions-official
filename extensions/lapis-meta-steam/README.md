@@ -77,7 +77,7 @@ sources only leave out what they would have added.
 
 `describe` reads the game's UFS rules (`ufs.savefiles` and `ufs.rootoverrides`) from
 api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save engine
-(`lapis-saves`, lapis-core v0.1.0-beta.8) expands:
+(`lapis-saves`, lapis-core v0.1.0-beta.9) expands:
 
 | UFS root | Path starts with | `os` |
 | :--- | :--- | :--- |
@@ -106,6 +106,8 @@ api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save en
   every rule the host's Rules would refuse or find too wide (for example `%APPDATA%` alone or,
   since lapis-core v0.1.0-beta.8, which judges an anchor by the folder it stands for,
   `%DOCUMENTS%/My Games`, `%SAVEDGAMES%`, `%PUBLIC%/Documents` or `$XDG_CONFIG_HOME` alone).
+  The too-wide check is held to lapis-core's `protocol/v1/fixtures/rules/too-wide.json`
+  (vendored as `fixtures/core/too-wide.json`, checked by `tests/too_wide.rs`).
   At most 256 rules are sent. `kind`, `workingDir` and `isRegex` are never sent.
 - The source is optional: one attempt of at most 10 seconds; when it fails (an error, a limit,
   an unreadable answer), only `savePaths` is left out, with a warning on stderr. An app it
@@ -115,7 +117,7 @@ api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save en
 ## Config path hints
 
 From the same UFS rules, `describe` also sends `configPathHints` (since 0.6.0-beta.1), per the
-sidecar protocol (lapis-core v0.1.0-beta.8): `[{"rule": {"path", "snapshot"}, "reason"}]`, the
+sidecar protocol (lapis-core v0.1.0-beta.9): `[{"rule": {"path", "snapshot"}, "reason"}]`, the
 rule exactly as `set_config_paths` takes it (lapis-core's `ConfigPathRule`). Hosts before
 beta.8 ignore it. The host stores hints as suggestions and never applies them by itself.
 

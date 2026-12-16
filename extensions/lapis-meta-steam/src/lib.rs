@@ -63,6 +63,14 @@ pub fn serve(
     output.flush()
 }
 
+/// Whether lapis-core's Rules would find a save rule too wide (`rules.tooWide`), as this
+/// sidecar judges it before sending: `path`, its `workingDir` and its `include` patterns.
+/// For tests against core's published fixture; not part of the program's surface.
+#[doc(hidden)]
+pub fn too_wide_for_tests(path: &str, working_dir: Option<&str>, include: &[String]) -> bool {
+    map::save_rules::too_wide_placed(path, working_dir, include.is_empty())
+}
+
 fn describe(
     request: &DescribeRequest,
     clock: &(dyn Clock + Sync),

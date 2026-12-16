@@ -1,9 +1,11 @@
 //! The host's Rules for one save path, so that a hint never gets a description refused.
 //!
-//! A mirror of lapis-core v0.1.0-beta.8: `crates/lapis-engine/src/editing.rs`
+//! A mirror of lapis-core v0.1.0-beta.9: `crates/lapis-engine/src/editing.rs`
 //! (`check_save_paths`, `check_new_save_paths`), `refresh_check.rs` (`check_rules`),
-//! `refresh_wide.rs` (`too_wide`, with `wide_anchor.rs` for the anchors) and
+//! `refresh_wide.rs` (`too_wide` and `placed`, with `wide_anchor.rs` for the anchors) and
 //! `lapis-domain/src/save_path.rs` (`include_is_valid`). Keep them in step at a core bump.
+
+use std::borrow::Cow;
 
 use crate::description::SavePath;
 
@@ -97,6 +99,24 @@ pub(crate) fn too_wide_path(path: &str, include_empty: bool) -> bool {
         return include_empty;
     }
     TOO_WIDE.contains(&below.as_str())
+}
+
+/// Whether lapis-core's `too_wide` finds a rule too wide that has a `workingDir`, which this
+/// sidecar never sends: the hook `tests/too_wide.rs` holds against core's published cases.
+pub(crate) fn too_wide_placed(path: &str, working_dir: Option<&str>, include_empty: bool) -> bool {
+    too_wide_path(&placed(path, working_dir), include_empty)
+}
+
+/// The rule's path in its `workingDir` when it has no anchor of its own.
+fn placed<'a>(path: &'a str, working_dir: Option<&str>) -> Cow<'a, str> {
+    let first = path.split(['/', '\\']).next().unwrap_or_default();
+    let anchored = first.eq_ignore_ascii_case("{InstallDir}")
+        || first.starts_with(['~', '$'])
+        || (first.starts_with('%') && first.matches('%').count() > 1);
+    match working_dir {
+        Some(dir) if !anchored && !dir.is_empty() => format!("{dir}/{path}").into(),
+        _ => path.into(),
+    }
 }
 
 /// Whether Windows could read `segment` as the 8.3 form of another name.
@@ -235,6 +255,21 @@ mod tests {
         for bad in ["", "sub/x", "sub\\x", "{StoreUserId}.sav"] {
             assert!(!acceptable(&rule("%APPDATA%/Game", &[bad])), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_working_dir_places_an_unanchored_path() {
+        assert!(too_wide_placed(
+            "My Games",
+            Some("%USERPROFILE%/Documents"),
+            true
+        ));
+        assert!(!too_wide_placed(
+            "%APPDATA%/Game",
+            Some("%USERPROFILE%"),
+            true
+        ));
+        assert!(!too_wide_placed("Game", Some(""), true));
     }
 
     #[test]

@@ -20,15 +20,15 @@ Every non-trivial change follows the Planner → Worker → Auditor flow in
 
 ## Pinned lapis-core
 
-Everything that uses `lapis-core` pins the tag `v0.1.0-beta.8`:
+Everything that uses `lapis-core` pins the tag `v0.1.0-beta.9`:
 
 - `extensions/lapis-meta-steam/Cargo.toml`: dev-dependencies `lapis-domain` and
   `lapis-extensions`.
 - `extensions/lapis-p2p/Cargo.toml`: dev-dependencies `lapis-domain` and `lapis-fs`.
 - `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
   the same name overrides it), used to build `lapis-extpack`.
-- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.8` and
-  `core-ref: 'v0.1.0-beta.8'`.
+- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.9` and
+  `core-ref: 'v0.1.0-beta.9'`.
 
 `extensions/lapis-remote-store` has no `lapis-core` dependency. It pins two lines for Rust 1.90:
 OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stage` and
@@ -37,6 +37,9 @@ OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stag
 `Cargo.lock` holds five crates from the `lapis-core` git source: `lapis-domain`,
 `lapis-extensions`, `lapis-fs`, and the transitive `lapis-store` and `lapis-transfers`. A bump
 changes all of the places above together, in one commit, with the updated `Cargo.lock`.
+It also refreshes `fixtures/core/too-wide.json` from the new tag (byte-for-byte, with its
+`fixtures/core/README.md` note) and the "mirror of lapis-core" comments in
+`extensions/lapis-meta-steam/src/map/{save_rules,config_rules,wide_anchor,save_paths}.rs`.
 
 ## Building against an unreleased local lapis-core
 
@@ -60,7 +63,8 @@ CI and `just verify` always use the pinned tag.
 
 - Tests read committed fixtures only: `fixtures/steam/` (Steam answers and expected outputs for
   `lapis-meta-steam`) and `fixtures/p2p/` (fake-daemon scenarios and a small game tree for
-  `lapis-p2p`).
+  `lapis-p2p`) and `fixtures/core/` (copies of lapis-core protocol fixtures at the pinned tag,
+  read by `lapis-meta-steam`'s `tests/too_wide.rs`).
 - `fixtures/mock_dumps/` is gitignored: raw local Steam dumps that some fixtures were trimmed
   from. No test or build step reads it; the tests behave the same without it.
 - `shared/` is reserved for shared Rust helper crates and is empty for now.

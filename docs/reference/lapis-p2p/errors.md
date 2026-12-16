@@ -248,4 +248,4 @@ cancelled it with `v1.transfer.cancel`.
 `.lapis-vanilla` entry at its root (any case), so the sender had an overlay applied. Nothing is
 moved into `<stagingDir>`.
 
-[host-codes]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-sidecar.md#codes-the-host-produces
+[host-codes]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md#codes-the-host-produces

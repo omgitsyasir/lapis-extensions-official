@@ -9,7 +9,8 @@ is an added extension.
 - `extensions/lapis-p2p/`: peer-to-peer game transfer (sidecar plus the pinned `lapis-p2p` daemon).
 - `extensions/lapis-remote-store/`: cloud remote store for sync (S3, Google Drive, OneDrive, Dropbox, WebDAV via OpenDAL; client-side encryption). Library foundation only: not packaged or released until the core Remote contract is stamped.
 - `shared/`: reserved for shared Rust helper crates; currently empty.
-- `fixtures/`: committed offline fixtures for deterministic tests (`steam/`, `p2p/`);
+- `fixtures/`: committed offline fixtures for deterministic tests (`steam/`, `p2p/`, `core/`:
+  copies of lapis-core protocol fixtures);
   `fixtures/mock_dumps/` is gitignored local raw dumps, not read by any test.
 - `tools/docs-check/`: the `just docs-check` tool (not shipped).
 - `docs/reference/`: reference for every public surface ([index](docs/reference/README.md),
@@ -42,17 +43,17 @@ lapis-p2p:
 - `just package <ext> <platform>` stages, then packs and verifies
   `dist/<ext>/lapis-extension-<platform>.zip` from `extensions/<ext>/lapis-extension.<platform>.json`.
   It needs only `LAPIS_EXTPACK` (path to a `lapis-extpack` binary) or `lapis-extpack` on `PATH`.
-  Build the tool with `cargo build --release -p lapis-extpack` in `lapis-core` at v0.1.0-beta.8.
+  Build the tool with `cargo build --release -p lapis-extpack` in `lapis-core` at v0.1.0-beta.9.
 - Packages are not signed: the packed manifest lists every file's size and BLAKE3 hash, which a
   host checks for integrity (see `lapis-core`
-  [`protocol/v1/lapis-extension-package.md`](https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.8/protocol/v1/lapis-extension-package.md)).
+  [`protocol/v1/lapis-extension-package.md`](https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-package.md)).
 - The `lapis-p2p` daemon is downloaded from the `lapis-p2p` release `v0.1.0` and checked against
   `packaging/lapis-p2p/daemon.sha256` and the release's `SHA256SUMS`; staging fails on any mismatch.
   Its licence files in `packaging/lapis-p2p/` are vendored from `lapis-p2p` v0.1.0 (commit
   `654897a5`).
 - The `package-check` workflow packs and verifies both extensions on both platforms on every push
   and pull request. The repo variable `LAPIS_CORE_REF` selects the `lapis-core` ref used to build
-  `lapis-extpack` (default `v0.1.0-beta.8`, the same tag the crates pin).
+  `lapis-extpack` (default `v0.1.0-beta.9`, the same tag the crates pin).
 
 ### Release flow
 
@@ -67,7 +68,7 @@ lapis-p2p:
 3. The workflow passes `tag-prefix` (`lapis-meta-steam-` or `lapis-p2p-`) to the reusable
    workflow, which marks the release a prerelease only when the version after the prefix and an
    optional `v` contains a `-` (for example `0.5.0-beta.2`). This requires `lapis-core`
-   v0.1.0-beta.8.
+   v0.1.0-beta.9.
 
 The Lapis launcher bundles pinned release zips of these extensions.
 

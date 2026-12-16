@@ -1,6 +1,6 @@
 //! The host's checks for one config path rule, so that a hint is never sent only to be dropped.
 //!
-//! A mirror of lapis-core v0.1.0-beta.8: `crates/lapis-engine/src/config_rules.rs`
+//! A mirror of lapis-core v0.1.0-beta.9: `crates/lapis-engine/src/config_rules.rs`
 //! (`check_config_paths`), `rule_pattern.rs` (`check_pattern`, `is_anchor`), `refresh_wide.rs`
 //! (`too_wide`, shared with the save half in `save_rules.rs`, anchors judged by the folder they
 //! stand for as in `wide_anchor.rs`), `refresh_hints.rs` (the relative-path rule of a hint) and
