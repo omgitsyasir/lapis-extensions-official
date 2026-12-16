@@ -6,7 +6,8 @@ overrides of every option, privacy levels and rules.
 
 ## Status
 
-Part A, library only: `extensions/lapis-discord` is a Rust library crate (`publish = false`).
+Part B phase 1 (the stored settings format and its two schemas; the wire comes in Phase 2),
+library only: `extensions/lapis-discord` is a Rust library crate (`publish = false`).
 There is no manifest, no sidecar binary, no package and no release yet. It will ship as a
 bundled `Service` extension once core v0.1.0-beta.10 delivers the P8 contract:
 
@@ -19,7 +20,8 @@ bundled `Service` extension once core v0.1.0-beta.10 delivers the P8 contract:
 
 Only the device actually playing posts: the wire will act only on this device's run events.
 The planned wire (methods, notifications, config location, error envelope) is TODO; none of
-it is a surface yet, so the only surfaces are the [error codes](errors.md).
+it is a surface yet, so the only surfaces are the [error codes](errors.md) and the config keys
+of `config.schema.json` ([settings.md](settings.md)).
 
 ## What the library does
 
@@ -29,10 +31,11 @@ it is a surface yet, so the only surfaces are the [error codes](errors.md).
 | `ipc::endpoint` | Endpoint discovery and `connect()`. |
 | `ipc::client` | `IpcClient`: handshake `{v: 1, client_id}` then `READY`; `SET_ACTIVITY` with a UUID v4 nonce, matched to its reply; PING answered with PONG. Handshake and command timeouts are 10 s. |
 | `ipc::supervisor` | `Supervisor`: keeps the desired presence on Discord, reconnecting as needed. |
-| `presence::settings` | `Settings` (defaults) and `GameOverrides` (per game); `settings_merge::effective` merges them. |
-| `presence::host` | `HostParams` (planned host params). |
+| `presence::settings` | The internal model: `Settings` (defaults) and `GameOverrides` (per game); `settings_merge::effective` merges them. |
+| `presence::settings_wire` | The stored format (the launcher's keys) to `Settings`: `parse_layers(config, game)` gives `EffectiveSettings` (settings plus the game's `applicationId`). |
+| `presence::host` | `HostParams` (planned host params; reads `applicationId`). |
 | `presence::input` | `GameFacts`, `RunState`, `Localization`: what the wire will fill from core. |
-| `presence::privacy`, `template`, `steam`, `activity`, `build` | The mapping from settings and inputs to a Discord activity. |
+| `presence::privacy`, `template`, `steam`, `activity`, `build` | The mapping from settings and inputs to a Discord activity (`build_effective`; `build` merges the model first). |
 
 ## IPC endpoints and reconnect
 
@@ -60,42 +63,18 @@ The `Supervisor` task takes `set(Some(PresencePlan))` or `set(None)`:
 
 ## Settings
 
-Every option of ROADMAP P8 with its default. JSON keys are camelCase; unknown keys are
-ignored. Every option can be overridden per game (`GameOverrides`: absent means "Use default",
-and `GameOverrides::reset` is "Reset to default").
+The stored settings are the launcher's `DiscordSettings` keys: the extension config holds the
+defaults for all games (`extensions/lapis-discord/config.schema.json`), each game's settings
+hold its own values (`extensions/lapis-discord/game-settings.schema.json`; `{}` inherits
+everything). `parse_layers` reads them key by key: unknown keys are ignored and an unparseable
+value counts as unset, so a game value wins, else the config value, else the default. Every
+key, its shape, default and internal field: [settings.md](settings.md) and
+[settings-card.md](settings-card.md).
 
-| Name | Type | Default | Per-game override |
-| :--- | :--- | :--- | :--- |
-| `enabled` | bool | `true` | yes |
-| `privacy` | `full` \| `gameOnly` \| `generic` \| `off` | `full` | yes |
-| `rules` | list of `{match: {tag} \| {collection}, privacy}`, at most 64 | empty | yes |
-| `hideNsfw` | bool: hide games tagged `nsfw` or `adult` | `false` | yes |
-| `hideWhenUnfocused` | bool | `false` | yes |
-| `hideAfterIdleMinutes` | number of at least 1, or `null` (off) | `null` | yes (`null` turns it off) |
-| `statusTextSource` | `gameTitle` \| `line1` \| `line2` \| `appName` | `gameTitle` | yes |
-| `line1` | template, at most 512 bytes | `{status}` | yes |
-| `line2` | template, at most 512 bytes | empty | yes |
-| `steamFields` | `none` \| `statusOnly` \| `{keys: [...]}` | `statusOnly` | yes |
-| `unresolvedToken` | `hide` \| `fallback` \| `raw` | `fallback` | yes |
-| `fallbackText` | text, at most 512 bytes | `In game` | yes |
-| `achievementFlashSeconds` | number or `null` (off) | `null` | yes (`null` turns it off) |
-| `showParty` | bool | `true` | yes |
-| `timer` | `sessionElapsed` \| `none` \| `totalPlaytime` | `sessionElapsed` | yes |
-| `largeImage` | `cover` \| `hero` \| `icon` \| `logo` | `cover` | yes |
-| `smallImage` | `lapisLogo` \| `platformIcon` \| `device` \| `none` | `lapisLogo` | yes |
-| `largeImageText` | template | `{title}` | yes |
-| `smallImageText` | template | `Lapis` | yes |
-| `clickableTitle` | bool | `false` | yes |
-| `clickableLine2` | bool | `false` | yes |
-| `clickableArt` | bool | `false` | yes |
-| `buttons` | list of `storePage` \| `website` \| `pcGamingWiki` \| `{custom: {label, url}}`, at most 2 | `[storePage]` | yes |
-| `name` | `gameIfPossible` \| `lapis` | `gameIfPossible` | yes |
-| `browsingLibrary` | bool: "Browsing library" presence while the launcher is idle | `false` | yes |
-| `discordApplicationId` | 17 to 20 digits | none | per game only |
-
-Validation (`discord.invalid-setting`): templates at most 512 bytes, at most 2 buttons, a
-custom label 1 to 32 characters, a custom URL https and at most 512 bytes, at most 64 rules,
-`hideAfterIdleMinutes` at least 1, an application id of 17 to 20 digits.
+Validation of the internal model (`discord.invalid-setting`): templates at most 512
+characters, at most 2 buttons, a custom label 1 to 32 characters, a custom URL https and at
+most 512 bytes, at most 64 rules, idle minutes at least 1, an application id of 17 to 20
+digits. `parse_layers` never produces a model that fails it.
 
 ## Templates
 
@@ -120,15 +99,17 @@ left out; a longer one is cut to 128 characters with `…`.
 ## Privacy
 
 The privacy in effect is `off` when presence is disabled, the run is played privately or hidden
-from the HUD (run attributes), `hideNsfw` is on and the game has a `nsfw` or `adult` tag
-(trimmed, Unicode lowercase), `hideWhenUnfocused` is on and the game is not focused, or the idle limit
-is reached. Otherwise it is the most private of `privacy` and every matching rule (tags match
+from the HUD (run attributes), `hideAdult` is on and the game has a `nsfw` or `adult` tag
+(trimmed, Unicode lowercase), `hideUnfocused` is on and the game is known to be unfocused, or the
+idle limit (`idleHideMinutes`) is reached. Unknown focus (no game process known, or focus cannot
+be read) never hides; only processes Lapis started count, so a game started through a store
+client (Steam, Epic, ...) is never seen as focused and `hideUnfocused` cannot hide it reliably. Otherwise it is the most private of `privacy` and every matching rule (tags match
 ignoring case with Unicode lowercase, collections exactly). `full < gameOnly < generic < off`.
 
 | Level | Shows |
 | :--- | :--- |
 | `full` | Lines 1 and 2, art, timer, party, buttons, clickable links, achievement flash. |
-| `gameOnly` | The title (as the name, where a line equal to it is dropped; with `name: lapis` or `statusTextSource: appName`, in line 1), the large image, the small image (Lapis logo or platform icon; never the device) and the session timer. No line 2, fields, party, buttons, links, playtime or flash. |
+| `gameOnly` | The title (as the name, where a line equal to it is dropped; with `name: lapis` or `memberList: appName`, in line 1), the large image, the small image (Lapis logo or platform icon; never the device) and the session timer. No line 2, fields, party, buttons, links, playtime or flash. |
 | `generic` | "Playing a game", the Lapis logo asset, the session timer. Never the title (not in name or image text), no art, party or buttons. Always the host's application id, never the per-game one (a per-game application would make Discord show the game's name); without a host id there is no presence (`discord.application-id-missing`). |
 
 Before building, `presence::redact` removes every input the level may not show (one central
@@ -138,8 +119,8 @@ input and option and checks the outgoing payload and application id.
 | `off` | Nothing (`NoPlan::PrivacyOff`). |
 
 With `full`, `achievementFlashSeconds` replaces line 2 with `Achievement unlocked: <name>`
-for that many seconds after an unlock. `timer`: `sessionElapsed` sets `timestamps.start` (Unix
-seconds) to the run start; `none` sets no timestamps; `totalPlaytime` sets none and appends
+for that many seconds after an unlock. `timer`: `session` sets `timestamps.start` (Unix
+seconds) to the run start; `none` sets no timestamps; `total` sets none and appends
 ` · <playtime> played` to line 2 (or makes it line 2 when empty).
 
 ## Steam rich presence
@@ -153,13 +134,13 @@ Formatted the way the Steam client does it:
   recursively (for example `{#Status_%gamemode%}`).
 - Token lookup ignores case and tries the user's language, then English.
 - A missing token or key, a cycle, or more than 8 nested tokens leaves the status unresolved;
-  `unresolvedToken` then hides it, shows `fallbackText`, or shows the raw `steam_display`
-  value.
+  `unresolved` then hides it (`hide`), shows `fallbackText` (`fallback`), or shows the raw
+  `steam_display` value (`raw`).
 
 Where the localization text comes from (meta-steam, emulator files) is TODO (wire part).
 
 Field filter (`steamFields`): `none` gives no Steam data at all (no `{status}` either);
-`statusOnly` gives `{status}` only; `{keys: [...]}` also allows `{field:<key>}` for those keys.
+`status` gives `{status}` only; `keys` also allows `{field:<key>}` for the keys in `steamKeys`.
 `steam_*` keys are never fields, except `steam_display`, which gives the status text.
 
 Party: the run's party size and max when both are known and `1 <= size <= max`; else
@@ -170,26 +151,25 @@ Party: the run's party size and max when both are known and `1 <= size <= max`; 
 Discord cannot show local files, so only remote `https://` URLs (at most 512 bytes) from the
 game's metadata are sent; local paths, `file:` and `http:` URLs never are. The large image
 tries the chosen art, then cover, hero, icon and logo, then the Discord application's `lapis`
-asset. Small image: `lapisLogo` is the `lapis` asset with `smallImageText`; `platformIcon` is
+asset. Small image (`smallImage`): `lapis` is the `lapis` asset with `smallImageText`; `platform` is
 the asset `platform-<platform>` (lowercase, spaces as `-`) with the platform as hover text;
 `device` is the `device` asset with the device name; `none` shows nothing. The asset keys are
 constants in `src/presence/build_parts.rs` and must exist in the Discord application.
 
 ## Buttons and links
 
-`storePage` uses the store link, `website` the website, `pcGamingWiki` the PCGamingWiki link or,
+`buttons`: `store` uses the store link, `website` the website, `pcgamingwiki` the PCGamingWiki link or,
 with a Steam app id, `https://www.pcgamingwiki.com/api/appid.php?appid=<id>`; `custom` its own
 label and URL. A button without a link is skipped; at most 2 are sent. Labels are
 `Store page`, `Website`, `PCGamingWiki`. Button URLs: https, at most 512 bytes.
 
-`clickableTitle`, `clickableLine2` and `clickableArt` set `details_url`, `state_url` and
-`large_url` to the store link (else the website), https only and at most 256 characters.
+`clickable`: `title`, `line2` or `art` sets `details_url`, `state_url` or `large_url` to the store link (else the website), https only and at most 256 characters.
 
 ## Header and application id
 
 TODO (research result applied, to be confirmed in the client): Discord honors `activity.name`
-over IPC, so with `name: gameIfPossible` the card says "Playing ‹title›" (`activity.name`, 1 to
-128 characters). `statusTextSource` sets `status_display_type`: `gameTitle` 0 (the name, which is the title),
+over IPC, so with `name: game` the card says "Playing ‹title›" (`activity.name`, 1 to
+128 characters). `memberList` sets `status_display_type`: `name` 0 (the name, which is the title),
 `line1` 2 (details) when line 1 is not empty, `line2` 1 (state) when line 2 is not empty,
 otherwise 0; `appName` 0 with the name left out, so Discord shows the application's name.
 `name: lapis` and `generic` leave both out. When the name is the title, a rendered line 1 or
@@ -198,10 +178,10 @@ title twice; this is why the defaults are line 1 `{status}` and an empty line 2 
 2026-12-16). This mapping lives in one function
 (`header_fields`) in case Discord changes it.
 
-No Discord application id is compiled in. The id in effect is the per-game
-`discordApplicationId`, else the host's `discordApplicationId` from `HostParams` (planned:
+No Discord application id is compiled in. The id in effect is the game's own
+`applicationId`, else the host param `applicationId` from `HostParams` (planned:
 `hostParams` in `initialize` and `hostParamsChanged`, core beta.10; unknown keys ignored, an
-invalid id counts as absent and `HostParams::check` reports it), else none: then `build`
+invalid id counts as absent and `HostParams::check` reports it), else none: then `build` / `build_effective`
 (at `generic` only the host's id counts)
 returns `NoPlan::ApplicationIdMissing` (`discord.application-id-missing`).
 

@@ -39,7 +39,7 @@ fn each_off_trigger() {
     assert!(off(&Settings::default(), &hud));
 
     let mut unfocused = r.clone();
-    unfocused.focused = false;
+    unfocused.focused = Some(false);
     assert!(!off(&Settings::default(), &unfocused));
     let mut s = Settings::default();
     s.hide_when_unfocused = true;
@@ -121,4 +121,19 @@ fn tags_match_with_unicode_lowercase() {
         Privacy::Generic,
     )];
     assert_eq!(effective_privacy(&s, &f, &run()), Privacy::Generic);
+}
+
+#[test]
+fn unknown_focus_never_hides() {
+    let f = facts();
+    assert_eq!(lapis_discord::RunState::default().focused, None);
+    let mut s = Settings::default();
+    s.hide_when_unfocused = true;
+    let mut r = run();
+    r.focused = None;
+    assert_eq!(effective_privacy(&s, &f, &r), Privacy::Full);
+    r.focused = Some(true);
+    assert_eq!(effective_privacy(&s, &f, &r), Privacy::Full);
+    r.focused = Some(false);
+    assert_eq!(effective_privacy(&s, &f, &r), Privacy::Off);
 }

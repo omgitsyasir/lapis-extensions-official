@@ -7,7 +7,7 @@ use super::settings::{ButtonKind, GameOverrides, Settings};
 use crate::error::DiscordError;
 use crate::Result;
 
-/// Longest template (line 1, line 2, image texts, fallback text), in bytes.
+/// Longest template (line 1, line 2, image texts, fallback text), in characters.
 pub const MAX_TEMPLATE: usize = 512;
 /// Most buttons Discord shows.
 pub const MAX_BUTTONS: usize = 2;
@@ -44,6 +44,7 @@ macro_rules! merge {
             achievement_flash_seconds: $over
                 .achievement_flash_seconds
                 .unwrap_or($defaults.achievement_flash_seconds),
+            browsing_library: $defaults.browsing_library,
         }
     };
 }
@@ -57,7 +58,7 @@ pub fn effective(defaults: &Settings, overrides: Option<&GameOverrides>) -> Sett
         enabled, privacy, rules, hide_nsfw, hide_when_unfocused, status_text_source, line1,
         line2, steam_fields, unresolved_token, fallback_text, show_party, timer, large_image,
         small_image, large_image_text, small_image_text, clickable_title, clickable_line2,
-        clickable_art, buttons, name, browsing_library,
+        clickable_art, buttons, name,
     )
 }
 
@@ -66,9 +67,9 @@ fn invalid(message: impl Into<String>) -> DiscordError {
 }
 
 fn check_template(name: &str, text: &str) -> Result<()> {
-    if text.len() > MAX_TEMPLATE {
+    if text.chars().count() > MAX_TEMPLATE {
         return Err(invalid(format!(
-            "{name} is longer than {MAX_TEMPLATE} bytes"
+            "{name} is longer than {MAX_TEMPLATE} characters"
         )));
     }
     Ok(())
@@ -118,9 +119,9 @@ impl Settings {
 impl GameOverrides {
     /// Checks every set field and the application id; see [`Settings::validate`].
     pub fn validate(&self) -> Result<()> {
-        if let Some(id) = &self.discord_application_id {
+        if let Some(id) = &self.application_id {
             if !HostParams::is_application_id(id) {
-                return Err(invalid("discordApplicationId must be 17 to 20 digits"));
+                return Err(invalid("applicationId must be 17 to 20 digits"));
             }
         }
         effective(&Settings::default(), Some(self)).validate()

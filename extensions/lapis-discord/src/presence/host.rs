@@ -1,6 +1,7 @@
 //! Host params: values the host passes to the service, planned as `hostParams` in
-//! `initialize` and the `hostParamsChanged` notification (core beta.10). Nothing is compiled
-//! in: there is no built-in Lapis Discord application id.
+//! `initialize` and the `hostParamsChanged` notification (core beta.10). The one host param
+//! read is `applicationId`. Nothing is compiled in: there is no built-in Lapis Discord
+//! application id.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -16,7 +17,7 @@ pub const APPLICATION_ID_DIGITS: std::ops::RangeInclusive<usize> = 17..=20;
 #[serde(rename_all = "camelCase", default)]
 pub struct HostParams {
     /// The Discord application the host registered for Lapis.
-    pub discord_application_id: Option<String>,
+    pub application_id: Option<String>,
 }
 
 impl HostParams {
@@ -24,8 +25,8 @@ impl HostParams {
     /// type, gives the defaults (no id): host params never stop the service.
     pub fn from_value(value: &Value) -> HostParams {
         let mut params = HostParams::default();
-        if let Some(id) = value.get("discordApplicationId").and_then(Value::as_str) {
-            params.discord_application_id = Some(id.to_owned());
+        if let Some(id) = value.get("applicationId").and_then(Value::as_str) {
+            params.application_id = Some(id.to_owned());
         }
         params
     }
@@ -37,7 +38,7 @@ impl HostParams {
 
     /// The host's application id if it is valid; an invalid id counts as absent.
     pub fn application_id(&self) -> Option<&str> {
-        self.discord_application_id
+        self.application_id
             .as_deref()
             .filter(|id| Self::is_application_id(id))
     }
@@ -45,9 +46,9 @@ impl HostParams {
     /// `discord.invalid-setting` when the host sent an id that is not valid, so the caller
     /// can surface it; the id is still treated as absent.
     pub fn check(&self) -> Result<()> {
-        match &self.discord_application_id {
+        match &self.application_id {
             Some(id) if !Self::is_application_id(id) => Err(DiscordError::invalid_setting(
-                "the host's discordApplicationId must be 17 to 20 digits",
+                "the host's applicationId must be 17 to 20 digits",
             )),
             _ => Ok(()),
         }

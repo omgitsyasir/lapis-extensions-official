@@ -30,6 +30,10 @@ Everything that uses `lapis-core` pins the tag `v0.1.0-beta.9`:
   shape with core's types).
 - `extensions/lapis-remote-store/Cargo.toml`: dev-dependency `lapis-domain` (its
   `tests/manifest.rs` checks the manifest templates and `instanceSchema` with core's types).
+- `extensions/lapis-discord/Cargo.toml`: dev-dependency `lapis-domain` at `rev = "c778ca9"`
+  (feat/p8-discord only, not the tag: its `tests/schemas.rs` and `tests/settings_launcher.rs`
+  check the two settings schemas with core's P8-core-01 checker; back to the beta.10 tag in
+  Phase 4).
 - `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
   the same name overrides it), used to build `lapis-extpack`.
 - `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.9` and
@@ -41,7 +45,9 @@ OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stag
 `lapis-extpack` of `v0.1.0-beta.9` or later.
 
 `Cargo.lock` holds five crates from the `lapis-core` git source: `lapis-domain`,
-`lapis-extensions`, `lapis-fs`, and the transitive `lapis-store` and `lapis-transfers`. A bump
+`lapis-extensions`, `lapis-fs`, and the transitive `lapis-store` and `lapis-transfers`, plus
+(temporarily, on feat/p8-discord) a second `lapis-domain` from `rev=c778ca9`, used only by
+lapis-discord's tests. A bump
 changes all of the places above together, in one commit, with the updated `Cargo.lock`.
 It also refreshes `fixtures/core/too-wide.json` and `fixtures/core/sidecar/` from the new tag
 (byte-for-byte, with their `fixtures/core/README.md` note) and the "mirror of lapis-core" comments in

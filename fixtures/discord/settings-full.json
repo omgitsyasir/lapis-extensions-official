@@ -1,0 +1,59 @@
+{
+  "source": "lapis-discord: every stored key set to a non-default value",
+  "value": {
+    "enabled": false,
+    "privacy": "gameOnly",
+    "rules": [
+      {
+        "kind": "tag",
+        "value": "Horror",
+        "privacy": "generic"
+      },
+      {
+        "kind": "collection",
+        "value": "Work",
+        "privacy": "off"
+      }
+    ],
+    "hideAdult": true,
+    "hideUnfocused": true,
+    "idleHideMinutes": 15,
+    "memberList": "appName",
+    "line1": {
+      "preset": "custom",
+      "template": "{title} · {session}"
+    },
+    "line2": {
+      "preset": "playtime",
+      "template": ""
+    },
+    "steamFields": "keys",
+    "steamKeys": [
+      "score",
+      "map"
+    ],
+    "unresolved": "raw",
+    "fallbackText": "Playing",
+    "achievementFlashSeconds": 8,
+    "party": false,
+    "timer": "total",
+    "largeImage": "hero",
+    "largeImageText": "Art of {title}",
+    "smallImage": "platform",
+    "smallImageText": "via Lapis",
+    "clickable": "art",
+    "buttons": [
+      {
+        "kind": "website"
+      },
+      {
+        "kind": "custom",
+        "label": "Mods",
+        "url": "https://mods.example.com"
+      }
+    ],
+    "name": "lapis",
+    "applicationId": "123456789012345678",
+    "browsing": true
+  }
+}

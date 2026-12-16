@@ -6,7 +6,7 @@ lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend o
 `lapis-remote-store` and `lapis-p2p-sync` are `Remote` extensions (long-lived sidecars, since
 their 0.1.0-beta.1);
 `lapis-discord` is a library crate without a wire layer yet, so its only surfaces are its error
-codes. Building, testing and the pinned
+codes and its config keys (`config.schema.json`). Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
@@ -80,7 +80,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 
 ## Index
 
-### lapis-discord (8 surfaces)
+### lapis-discord (32 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
@@ -92,8 +92,33 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 | error-code | `discord.invalid-setting` | [errors.md](lapis-discord/errors.md#discordinvalid-setting) |
 | error-code | `discord.application-id-missing` | [errors.md](lapis-discord/errors.md#discordapplication-id-missing) |
 | error-code | `discord.io` | [errors.md](lapis-discord/errors.md#discordio) |
+| config | `enabled` | [settings.md](lapis-discord/settings.md#enabled) |
+| config | `privacy` | [settings.md](lapis-discord/settings.md#privacy) |
+| config | `rules` | [settings.md](lapis-discord/settings.md#rules) |
+| config | `hideAdult` | [settings.md](lapis-discord/settings.md#hideadult) |
+| config | `hideUnfocused` | [settings.md](lapis-discord/settings.md#hideunfocused) |
+| config | `idleHideMinutes` | [settings.md](lapis-discord/settings.md#idlehideminutes) |
+| config | `party` | [settings.md](lapis-discord/settings.md#party) |
+| config | `timer` | [settings.md](lapis-discord/settings.md#timer) |
+| config | `name` | [settings.md](lapis-discord/settings.md#name) |
+| config | `browsing` | [settings.md](lapis-discord/settings.md#browsing) |
+| config | `memberList` | [settings-card.md](lapis-discord/settings-card.md#memberlist) |
+| config | `line1` | [settings-card.md](lapis-discord/settings-card.md#line1) |
+| config | `line2` | [settings-card.md](lapis-discord/settings-card.md#line2) |
+| config | `steamFields` | [settings-card.md](lapis-discord/settings-card.md#steamfields) |
+| config | `steamKeys` | [settings-card.md](lapis-discord/settings-card.md#steamkeys) |
+| config | `unresolved` | [settings-card.md](lapis-discord/settings-card.md#unresolved) |
+| config | `fallbackText` | [settings-card.md](lapis-discord/settings-card.md#fallbacktext) |
+| config | `achievementFlashSeconds` | [settings-card.md](lapis-discord/settings-card.md#achievementflashseconds) |
+| config | `largeImage` | [settings-card.md](lapis-discord/settings-card.md#largeimage) |
+| config | `largeImageText` | [settings-card.md](lapis-discord/settings-card.md#largeimagetext) |
+| config | `smallImage` | [settings-card.md](lapis-discord/settings-card.md#smallimage) |
+| config | `smallImageText` | [settings-card.md](lapis-discord/settings-card.md#smallimagetext) |
+| config | `clickable` | [settings-card.md](lapis-discord/settings-card.md#clickable) |
+| config | `buttons` | [settings-card.md](lapis-discord/settings-card.md#buttons) |
 
-Overview, settings, templates, privacy and the IPC client: [lapis-discord/README.md](lapis-discord/README.md).
+Overview, templates, privacy and the IPC client: [lapis-discord/README.md](lapis-discord/README.md).
+The stored settings (config and per-game keys): [lapis-discord/settings.md](lapis-discord/settings.md).
 `lapis-discord` is library-only until core v0.1.0-beta.10: no wire, manifest or package yet.
 
 ### lapis-meta-steam (23 surfaces)
@@ -321,8 +346,10 @@ Overview, layout, crypto, secrets, OAuth setup, instance config and known limits
   codes and daemon calls are surfaces of `lapis-p2p`, and its Remote wire is the separate
   `lapis-p2p-sync` package. `lapis-p2p-sync` reports no usage or quota.
 - `lapis-discord` has no wire layer, manifest or package until core v0.1.0-beta.10 (P8 contract);
-  its planned host param `discordApplicationId` and `service.events` subscription are not
-  surfaces yet.
+  its planned host param `applicationId` and `service.events` subscription are not
+  surfaces yet. Its `game-settings.schema.json` keys have no docs-check category; they are
+  listed in [lapis-discord/settings.md](lapis-discord/settings.md) (the same keys as the
+  config, without `browsing`, plus `applicationId`).
 - `shared/` holds no crate yet, so it has no surface.
 - `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
   written in another style (for example a method name built at run time) would not be seen.

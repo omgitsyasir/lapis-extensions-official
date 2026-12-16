@@ -94,7 +94,7 @@ to match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are c
 
 **Result** n/a
 
-**Errors** Retryable: No. `Settings::validate` / `GameOverrides::validate`: a template over 512 bytes, more than 2 buttons, a custom button label outside 1 to 32 characters or a URL that is not https or over 512 bytes, more than 64 rules, `hideAfterIdleMinutes` of 0, or a per-game `discordApplicationId` that is not 17 to 20 digits. `HostParams::check` reports an invalid host `discordApplicationId` the same way (the id then counts as absent).
+**Errors** Retryable: No. `Settings::validate` / `GameOverrides::validate`: a template over 512 characters, more than 2 buttons, a custom button label outside 1 to 32 characters or a URL that is not https or over 512 bytes, more than 64 rules, idle minutes of 0 (internal model; the stored-format parser treats it as unset), or a per-game `applicationId` that is not 17 to 20 digits. `HostParams::check` reports an invalid host `applicationId` the same way (the id then counts as absent).
 
 **Events** n/a
 
@@ -110,13 +110,13 @@ to match `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are c
 
 **Result** n/a
 
-**Errors** Retryable: No. `build` found neither a per-game `discordApplicationId` (not used at privacy `generic`) nor a valid host `discordApplicationId` (`NoPlan::ApplicationIdMissing`; `NoPlan::error` gives this code). No application id is compiled in.
+**Errors** Retryable: No. `build` / `build_effective` found neither a per-game `applicationId` (not used at privacy `generic`) nor a valid host `applicationId` (`NoPlan::ApplicationIdMissing`; `NoPlan::error` gives this code). No application id is compiled in.
 
 **Events** n/a
 
 **Example** `discord.application-id-missing: no Discord application id: set one for the game or let the host provide one`
 
-**Notes** Set a per-game id, or have the host pass `discordApplicationId` in its host params (planned for core beta.10).
+**Notes** Set a per-game id, or have the host pass `applicationId` in its host params (planned for core beta.10).
 
 ### `discord.io`
 

@@ -50,23 +50,23 @@ pub const BROWSING_DETAILS: &str = "Browsing library";
 /// The line shown during the achievement flash: `Achievement unlocked: <name>`.
 pub const ACHIEVEMENT_PREFIX: &str = "Achievement unlocked: ";
 
-/// The application id in effect: the per-game override, else the host's (invalid ids count
-/// as absent). At `generic` only the host's: a per-game application would make Discord show
-/// the game's name.
+/// The application id in effect: the game's own `applicationId`, else the host param
+/// `applicationId` (invalid ids count as absent). At `generic` only the host's: a per-game
+/// application would make Discord show the game's name.
 pub fn application_id(
-    overrides: Option<&GameOverrides>,
+    game_application_id: Option<&str>,
     host: &HostParams,
     privacy: Privacy,
 ) -> Option<String> {
-    overrides
+    game_application_id
         .filter(|_| privacy != Privacy::Generic)
-        .and_then(|o| o.discord_application_id.as_deref())
         .filter(|id| HostParams::is_application_id(id))
         .or_else(|| host.application_id())
         .map(str::to_owned)
 }
 
-/// The presence for one run of one game, or why there is none. `now_unix_ms` is the clock.
+/// The presence for one run of one game, or why there is none, from the model: the defaults
+/// merged with the game's overrides. A thin wrapper over [`build_effective`].
 pub fn build(
     defaults: &Settings,
     overrides: Option<&GameOverrides>,
@@ -76,20 +76,42 @@ pub fn build(
     loc: &Localization,
     now_unix_ms: u64,
 ) -> Result<PresencePlan, NoPlan> {
-    let settings = effective(defaults, overrides);
-    let privacy = effective_privacy(&settings, facts, run);
+    build_effective(
+        &effective(defaults, overrides),
+        overrides.and_then(|o| o.application_id.as_deref()),
+        host,
+        facts,
+        run,
+        loc,
+        now_unix_ms,
+    )
+}
+
+/// The presence for one run of one game, or why there is none, from the settings in effect
+/// (e.g. [`parse_layers`](super::settings_wire::parse_layers)) and the game's own
+/// `applicationId`. `now_unix_ms` is the clock.
+pub fn build_effective(
+    settings: &Settings,
+    game_application_id: Option<&str>,
+    host: &HostParams,
+    facts: &GameFacts,
+    run: &RunState,
+    loc: &Localization,
+    now_unix_ms: u64,
+) -> Result<PresencePlan, NoPlan> {
+    let privacy = effective_privacy(settings, facts, run);
     if privacy == Privacy::Off {
         return Err(NoPlan::PrivacyOff);
     }
     let application_id =
-        application_id(overrides, host, privacy).ok_or(NoPlan::ApplicationIdMissing)?;
+        application_id(game_application_id, host, privacy).ok_or(NoPlan::ApplicationIdMissing)?;
     // Everything below sees only what this privacy level may show.
     let (facts, run) = redact(privacy, facts, run);
     let (facts, run) = (&facts, &run);
     let activity = match privacy {
-        Privacy::Full => full(&settings, facts, run, loc, now_unix_ms),
-        Privacy::GameOnly => game_only(&settings, facts, run),
-        Privacy::Generic | Privacy::Off => generic(&settings, run),
+        Privacy::Full => full(settings, facts, run, loc, now_unix_ms),
+        Privacy::GameOnly => game_only(settings, facts, run),
+        Privacy::Generic | Privacy::Off => generic(settings, run),
     };
     Ok(PresencePlan {
         application_id,
@@ -208,7 +230,7 @@ fn generic(s: &Settings, run: &RunState) -> Activity {
 }
 
 /// The "Browsing library" presence while the launcher is idle; `None` unless
-/// `browsingLibrary` is on (it is off by default) and presence is enabled.
+/// `browsing` is on (it is off by default; defaults only) and presence is enabled.
 pub fn browsing_library_activity(settings: &Settings) -> Option<Activity> {
     (settings.enabled && settings.browsing_library && settings.privacy != Privacy::Off).then(|| {
         Activity {

@@ -83,7 +83,7 @@ fn overrides_merge_and_reset() {
         "line2": "{field:score}",
         "achievementFlashSeconds": null,
         "hideAfterIdleMinutes": 5,
-        "discordApplicationId": "123456789012345678"
+        "applicationId": "123456789012345678"
     }))
     .unwrap();
     let e = effective(&defaults, Some(&o));
@@ -165,7 +165,7 @@ fn validation_limits() {
 fn override_application_id_must_be_digits() {
     for bad in ["12345", "12345678901234567a", "123456789012345678901"] {
         let o = GameOverrides {
-            discord_application_id: Some(bad.to_owned()),
+            application_id: Some(bad.to_owned()),
             ..GameOverrides::default()
         };
         assert_eq!(
@@ -179,4 +179,16 @@ fn override_application_id_must_be_digits() {
         ..GameOverrides::default()
     };
     assert!(o.validate().is_err());
+}
+
+#[test]
+fn template_limit_counts_characters() {
+    let mut s = Settings::default();
+    s.line1 = "\u{6f22}".repeat(200);
+    assert_eq!(s.line1.len(), 600);
+    assert!(s.validate().is_ok(), "200 characters of 600 bytes fit");
+    s.line1 = "a".repeat(513);
+    assert!(invalid(&s));
+    s.line1 = "a".repeat(512);
+    assert!(!invalid(&s));
 }

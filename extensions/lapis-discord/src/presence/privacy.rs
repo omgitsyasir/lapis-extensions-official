@@ -3,7 +3,7 @@
 use super::input::{GameFacts, RunState};
 use super::settings::{Privacy, RuleMatch, Settings};
 
-/// Tags that hide the presence when `hideNsfw` is on (compared trimmed, ignoring case with Unicode lowercase).
+/// Tags that hide the presence when `hideAdult` is on (compared trimmed, ignoring case with Unicode lowercase).
 pub const NSFW_TAGS: [&str; 2] = ["nsfw", "adult"];
 
 fn has_tag(facts: &GameFacts, wanted: &str) -> bool {
@@ -12,9 +12,10 @@ fn has_tag(facts: &GameFacts, wanted: &str) -> bool {
 }
 
 /// `Off` when presence is disabled, the run is private (play privately or hidden from the
-/// HUD), the game is NSFW and `hideNsfw` is on, the game is unfocused and
-/// `hideWhenUnfocused` is on, or the idle limit is reached. Otherwise the most private of
-/// `settings.privacy` and every matching rule.
+/// HUD), the game is NSFW and `hideAdult` is on, the game is known to be unfocused
+/// (`run.focused == Some(false)`) and `hideUnfocused` is on, or the idle limit
+/// (`idleHideMinutes`) is reached. Unknown focus (`None`) never hides. Otherwise the most
+/// private of `settings.privacy` and every matching rule.
 pub fn effective_privacy(settings: &Settings, facts: &GameFacts, run: &RunState) -> Privacy {
     let idle = settings
         .hide_after_idle_minutes
@@ -23,7 +24,7 @@ pub fn effective_privacy(settings: &Settings, facts: &GameFacts, run: &RunState)
         || run.attributes.play_privately
         || run.attributes.hud_hidden
         || (settings.hide_nsfw && NSFW_TAGS.iter().any(|t| has_tag(facts, t)))
-        || (settings.hide_when_unfocused && !run.focused)
+        || (settings.hide_when_unfocused && run.focused == Some(false))
         || idle;
     if off {
         return Privacy::Off;

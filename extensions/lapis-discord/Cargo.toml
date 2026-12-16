@@ -21,4 +21,6 @@ tokio = { version = "1.47", default-features = false, features = ["rt", "net", "
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
+# feat/p8-discord: P8-core-01 schema checks (check_config_schema, check_game_settings_schema, validate_config, with_defaults, game_settings_problems); back to the beta.10 tag with every crate in Phase 4.
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", rev = "c778ca9" }
 tokio = { version = "1.47", default-features = false, features = ["rt", "net", "io-util", "time", "sync", "macros", "test-util"] }

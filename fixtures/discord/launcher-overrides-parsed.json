@@ -1,0 +1,21 @@
+{
+  "source": "lapis-launcher@a7fb284 scripts/tests/discord-overrides.test.ts \"parsing drops unknown keys and bad values\" (expected parseDiscordOverrides output)",
+  "value": {
+    "privacy": "generic",
+    "achievementFlashSeconds": 10,
+    "line1": {
+      "preset": "custom",
+      "template": "{title}!"
+    },
+    "buttons": [
+      {
+        "kind": "custom",
+        "label": "Hi",
+        "url": "https://a.b"
+      },
+      {
+        "kind": "none"
+      }
+    ]
+  }
+}

@@ -69,7 +69,7 @@ pub struct LastAchievement {
 }
 
 /// The current run on this device.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RunState {
     pub started_at_unix_ms: u64,
@@ -78,24 +78,11 @@ pub struct RunState {
     pub rich_presence: BTreeMap<String, String>,
     pub party: Option<RunParty>,
     pub attributes: RunAttributes,
-    pub focused: bool,
+    /// Whether the game's window is in front. `None`: unknown (no game process known yet, or
+    /// focus cannot be read); unknown never hides.
+    pub focused: Option<bool>,
     pub idle_seconds: u64,
     pub last_achievement: Option<LastAchievement>,
-}
-
-impl Default for RunState {
-    fn default() -> Self {
-        RunState {
-            started_at_unix_ms: 0,
-            device: None,
-            rich_presence: BTreeMap::new(),
-            party: None,
-            attributes: RunAttributes::default(),
-            focused: true,
-            idle_seconds: 0,
-            last_achievement: None,
-        }
-    }
 }
 
 /// Steam rich-presence localization: the user's language and English, each token (without

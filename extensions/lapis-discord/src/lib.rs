@@ -10,9 +10,13 @@
 //!   P8 option), privacy levels, templates, Steam rich-presence text and the mapping to a
 //!   Discord activity.
 //!
+//! The stored settings are the launcher's `DiscordSettings` keys, in the extension config (the
+//! defaults) and per game, described by `config.schema.json` and `game-settings.schema.json`
+//! at the crate root and read by [`parse_layers`].
+//!
 //! Only the device actually playing posts: the wire layer will act only on run events of this
-//! device. No Discord application id is compiled in; it comes from the per-game override or
-//! from the host (`HostParams`).
+//! device. No Discord application id is compiled in; it comes from the game's own
+//! `applicationId` or from the host param `applicationId` (`HostParams`).
 
 #![cfg_attr(
     not(test),
@@ -26,8 +30,8 @@ pub mod presence;
 pub use error::{DiscordError, ErrorCode};
 pub use ipc::{Connector, IpcClient, LinkState, RealConnector, Supervisor};
 pub use presence::{
-    build, Activity, GameFacts, GameOverrides, HostParams, Localization, NoPlan, PresencePlan,
-    Privacy, RunState, Settings,
+    build, build_effective, parse_layers, Activity, EffectiveSettings, GameFacts, GameOverrides,
+    HostParams, Localization, NoPlan, PresencePlan, Privacy, RunState, Settings,
 };
 
 pub type Result<T> = std::result::Result<T, DiscordError>;

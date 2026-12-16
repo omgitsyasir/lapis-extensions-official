@@ -1,0 +1,40 @@
+{
+  "source": "lapis-launcher@a7fb284 scripts/tests/discord-overrides.test.ts \"parsing drops unknown keys and bad values\" (input)",
+  "value": {
+    "privacy": "generic",
+    "timer": "weekly",
+    "nope": 1,
+    "idleHideMinutes": 0,
+    "achievementFlashSeconds": 10,
+    "hideAdult": true,
+    "browsing": true,
+    "rules": [
+      {
+        "kind": "tag",
+        "value": " Horror ",
+        "privacy": "off"
+      },
+      {
+        "kind": "x",
+        "value": "a",
+        "privacy": "off"
+      },
+      3
+    ],
+    "applicationId": "12ab",
+    "line1": {
+      "preset": "custom",
+      "template": "{title}!"
+    },
+    "buttons": [
+      {
+        "kind": "custom",
+        "label": "Hi",
+        "url": "https://a.b"
+      },
+      {
+        "kind": "bogus"
+      }
+    ]
+  }
+}

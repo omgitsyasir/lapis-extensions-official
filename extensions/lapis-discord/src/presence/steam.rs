@@ -3,7 +3,7 @@
 //! `{...}` segment first gets its `%key%` values filled in, then is looked up as a token
 //! (for example `{#Status_%gamemode%}`), recursively. Keys and tokens ignore case. A missing
 //! token or key, a cycle, or more than [`MAX_DEPTH`] nested tokens leaves the status
-//! unresolved; the `unresolvedToken` setting then decides what shows.
+//! unresolved; the `unresolved` setting then decides what shows.
 
 use std::collections::BTreeMap;
 
