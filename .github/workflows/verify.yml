@@ -28,7 +28,7 @@ jobs:
           components: rustfmt, clippy
       - uses: taiki-e/install-action@v2
         with:
-          tool: just
+          tool: just,cargo-deny
       - run: just verify
       - name: docs-check (non-blocking until P2)
         run: just docs-check

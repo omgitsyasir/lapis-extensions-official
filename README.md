@@ -18,7 +18,8 @@ is an added extension.
   [development](docs/reference/development.md)).
 - `packaging/`: staging scripts and the vendored daemon licence and hash pin.
 
-Run `just verify` (format, clippy with `-D warnings`, tests; all offline).
+Run `just verify` (the license check `just licenses`, needs `cargo install cargo-deny --locked`;
+format, clippy with `-D warnings`, tests; all offline).
 `just docs-check` compares `docs/reference/` with the code (non-blocking until P2).
 
 ## Packaging and releases
