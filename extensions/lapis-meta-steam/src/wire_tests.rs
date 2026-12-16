@@ -148,3 +148,67 @@ fn the_method_and_the_common_params_are_checked() {
         assert_eq!(rpc_code(parse(&line("search", p))), BAD_PARAMS);
     }
 }
+
+#[test]
+fn presence_text_params_parse() {
+    for external_id in ["440", "steam:440"] {
+        let params = base(json!({"externalId": external_id, "language": "de-DE"}));
+        let Ok(Request::PresenceText(request)) = parse(&line("presenceText", params)) else {
+            panic!("a valid presenceText for {external_id}");
+        };
+        assert_eq!((request.app_id, request.language.as_str()), (440, "de-DE"));
+    }
+    let mut params = base(json!({"externalId": "440"}));
+    params.as_object_mut().unwrap().remove("dataDir");
+    assert_eq!(rpc_code(parse(&line("presenceText", params))), BAD_PARAMS);
+}
+
+#[test]
+fn external_ids_accept_plain_and_prefixed_digits() {
+    assert_eq!(external_app_id("440"), Some(440));
+    assert_eq!(external_app_id("steam:440"), Some(440));
+    assert_eq!(external_app_id("0"), Some(0));
+    assert_eq!(external_app_id("4294967295"), Some(u32::MAX));
+    for bad in [
+        "",
+        "steam:",
+        "+440",
+        " 440",
+        "4294967296",
+        "gog:1",
+        "steam:44a",
+        "steam:steam:1",
+    ] {
+        assert_eq!(external_app_id(bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn methods_list_presence_text() {
+    assert!(METHODS.contains(&"presenceText"));
+    let params = base(json!({"externalId": "gog:1"}));
+    let failure = parse(&line("presenceText", params)).unwrap_err();
+    assert_eq!(failure.rpc_code, BAD_PARAMS);
+    assert_eq!(failure.error, Some(Error::UnsupportedGame));
+}
+
+#[test]
+fn presence_text_without_external_id_is_bad_request() {
+    for params in [base(json!({})), base(json!({"externalId": 440}))] {
+        let line = response::<()>(Err(parse(&line("presenceText", params)).unwrap_err()));
+        let message: Value = serde_json::from_slice(&line).unwrap();
+        assert_eq!(message["error"]["code"], BAD_PARAMS);
+        assert_eq!(message["error"]["data"]["code"], "steam.bad-request");
+    }
+}
+
+#[test]
+fn response_within_caps_the_line() {
+    let small = response_within(Ok(json!({"text": "x".repeat(100)})), 100);
+    let message: Value = serde_json::from_slice(&small).unwrap();
+    assert_eq!(message["error"]["data"]["code"], "steam.bad-response");
+    let fits = response_within(Ok(json!({"text": "x"})), 100);
+    let message: Value = serde_json::from_slice(&fits).unwrap();
+    assert_eq!(message["result"]["text"], "x");
+    assert!(fits.ends_with(b"\n"));
+}

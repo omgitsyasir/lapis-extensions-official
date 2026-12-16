@@ -1,6 +1,6 @@
 # `lapis-meta-steam` reference
 
-Steam metadata and achievement schema provider, version 0.6.0-beta.1. Kind `MetadataProvider`,
+Steam metadata and achievement schema provider, version 0.7.0-beta.1. Kind `MetadataProvider`,
 capability `metadata:steam`. Behaviour, endpoints and what each member of a description holds are
 in the crate [README](../../../extensions/lapis-meta-steam/README.md); this folder lists every
 public surface in the [doc template](../README.md#doc-standard).
@@ -11,7 +11,7 @@ public surface in the [doc template](../README.md#doc-standard).
   arguments, as the [sidecar protocol][sidecar] describes.
 - It reads one request line from stdin (at most 1 MiB; a longer line is cut and then fails to
   parse, `-32700`) and writes exactly one response line to stdout (at most 8 MiB without the
-  newline; a larger answer becomes `steam.bad-response`). It sends no notifications.
+  newline, 1 MiB with it for `presenceText`; a larger answer becomes `steam.bad-response`). It sends no notifications.
 - After the request it keeps reading stdin; a `cancel` notification ends the process at once
   with exit status 0 (`src/main.rs`).
 - Logs and warnings go to stderr only. Messages never hold a URL, a key or file contents
@@ -23,7 +23,7 @@ public surface in the [doc template](../README.md#doc-standard).
 
 | File | Surfaces |
 | :--- | :--- |
-| [methods.md](methods.md) | `describe`, `search`, `discover`, the `cancel` notification |
+| [methods.md](methods.md) | `describe`, `search`, `discover`, `presenceText`, the `cancel` notification |
 | [errors.md](errors.md) | JSON-RPC codes and `data.code` values |
 | [manifest.md](manifest.md) | manifest `kind`, capability, permission, entry point, `configSchema` and its `webApiKey` and `saveHints` settings |
 

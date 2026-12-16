@@ -1707,7 +1707,7 @@ dependencies = [
 
 [[package]]
 name = "lapis-meta-steam"
-version = "0.6.0-beta.1"
+version = "0.7.0-beta.1"
 dependencies = [
  "chrono",
  "lapis-domain 0.1.0-beta.9 (git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9)",

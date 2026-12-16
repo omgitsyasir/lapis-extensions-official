@@ -51,7 +51,8 @@ still has `id` 1.
 
 **Example** `{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"method not found"}}`
 
-**Notes** Answers any method not in `METHODS` (`describe`, `search`, `discover`), including the
+**Notes** Answers any method not in `METHODS` (`describe`, `search`, `discover`,
+`presenceText`), including the
 protocol's `version`. Without a `data.code` the host maps it to its own unsupported error
 (`metadata.unsupported`, or `version.unsupported` for `version`), see
 [Codes the host produces][host-codes].
@@ -72,7 +73,8 @@ protocol's `version`. Without a `data.code` the host maps it to its own unsuppor
 **Example** `{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"the limit is from 1 to 50","data":{"code":"steam.bad-request","retryable":false}}}`
 
 **Notes** Bad `params`: a missing or mistyped param, `protocolVersion` not 1, `capability` not
-`metadata:steam`, a `canonicalId` that is not `steam:<digits>` (`steam.unsupported-game`), an
+`metadata:steam`, a `canonicalId` that is not `steam:<digits>` or a `presenceText` `externalId`
+that is not `<digits>` or `steam:<digits>` (`steam.unsupported-game`), an
 empty or longer than 200 characters `query`, a `limit` outside 1 to 50, an unknown `mode`,
 `byTag` without `tagId` and `limit`, or a `tagId` that is not a Steam tag id.
 
@@ -94,7 +96,8 @@ empty or longer than 200 characters `query`, a `limit` outside 1 to 50, an unkno
 **Example** See the top of this page.
 
 **Notes** Every failure after the request was accepted (`From<Error> for Failure`), including an
-answer that could not be written or is larger than 8 MiB (`steam.bad-response`).
+answer that could not be written or is larger than 8 MiB, or 1 MiB for `presenceText`
+(`steam.bad-response`).
 
 ## `data.code` values
 
@@ -112,7 +115,8 @@ answer that could not be written or is larger than 8 MiB (`steam.bad-response`).
 
 **Example** `"data":{"code":"steam.bad-request","retryable":false}`
 
-**Notes** The request is not a `describe`, `search` or `discover` that can be served; the
+**Notes** The request is not a `describe`, `search`, `discover` or `presenceText` that can be
+served; the
 message names the reason (e.g. "only protocol version 1 is spoken", "byTag needs a tagId and a
 limit"). All methods.
 
@@ -130,7 +134,9 @@ limit"). All methods.
 
 **Example** `"error":{"code":-32602,"message":"only Steam games with a numeric app id can be described","data":{"code":"steam.unsupported-game","retryable":false}}`
 
-**Notes** `describe` only: `canonicalId` is not `steam:` followed by digits that fit a `u32`.
+**Notes** `describe`: `canonicalId` is not `steam:` followed by digits that fit a `u32`.
+`presenceText` (since 0.7.0-beta.1): `externalId` is not such digits, with or without the
+`steam:` prefix.
 
 ### `steam.not-found`
 
@@ -147,7 +153,8 @@ limit"). All methods.
 **Example** `"error":{"code":-32000,"message":"Steam has nothing on this game","data":{"code":"steam.not-found","retryable":false}}`
 
 **Notes** `describe` only: neither the store page, nor `GetItems`, nor the achievements know the
-app (`src/resolve.rs`). `search` and `discover` answer an empty list instead.
+app (`src/resolve.rs`). `search` and `discover` answer an empty list instead, and
+`presenceText` an empty `tokens` table.
 
 ### `steam.rate-limited`
 
@@ -201,7 +208,8 @@ the client's own retries (`src/http.rs`). All methods.
 not understood".
 
 **Notes** Steam's answer could not be read or understood, Steam refused a request, or the
-sidecar's own answer could not be written or is over 8 MiB. All methods.
+sidecar's own answer could not be written or is over 8 MiB (or over 1 MiB for `presenceText`).
+All methods.
 
 ### `steam.achievements-unavailable`
 

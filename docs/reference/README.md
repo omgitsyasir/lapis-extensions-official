@@ -135,13 +135,14 @@ The wire (methods, notifications, engine requests, which run is shown): [lapis-d
 The stored settings (config and per-game keys): [lapis-discord/settings.md](lapis-discord/settings.md).
 `lapis-discord` has no manifest, package or release until part B phase 2b (after P8-core-02 lands).
 
-### lapis-meta-steam (23 surfaces)
+### lapis-meta-steam (24 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
 | method | `describe` | [methods.md](lapis-meta-steam/methods.md#describe) |
 | method | `search` | [methods.md](lapis-meta-steam/methods.md#search) |
 | method | `discover` | [methods.md](lapis-meta-steam/methods.md#discover) |
+| method | `presenceText` | [methods.md](lapis-meta-steam/methods.md#presencetext) |
 | notification-in | `cancel` | [methods.md](lapis-meta-steam/methods.md#cancel) |
 | rpc-code | `-32700` | [errors.md](lapis-meta-steam/errors.md#-32700) |
 | rpc-code | `-32601` | [errors.md](lapis-meta-steam/errors.md#-32601) |

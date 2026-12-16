@@ -8,7 +8,7 @@ identical except for `platforms` and the `.exe` of the entry point:
 | :--- | :--- |
 | `schemaVersion` | `2` |
 | `id` | `lapis-meta-steam` |
-| `version` | `0.6.0-beta.1`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
+| `version` | `0.7.0-beta.1`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
 | `kind` | [`MetadataProvider`](#metadataprovider) |
 | `displayName` | `Steam metadata` |
 | `provides` | [`metadata:steam`](#metadatasteam) |

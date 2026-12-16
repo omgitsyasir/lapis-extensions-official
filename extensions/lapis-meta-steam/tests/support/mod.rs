@@ -4,6 +4,7 @@
 #![allow(dead_code, unused_imports)]
 
 mod local;
+pub mod presence;
 mod rules;
 pub mod search;
 

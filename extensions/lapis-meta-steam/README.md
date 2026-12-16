@@ -1,8 +1,8 @@
 # lapis-meta-steam
 
-A Lapis `MetadataProvider` for `metadata:steam`, version 0.6.0-beta.1. The host starts it once per
-operation, writes one `describe`, `search` or `discover` request to stdin, and reads one
-response line from stdout. Logs go to stderr.
+A Lapis `MetadataProvider` for `metadata:steam`, version 0.7.0-beta.1. The host starts it once per
+operation, writes one `describe`, `search`, `discover` or `presenceText` request to stdin, and
+reads one response line from stdout. Logs go to stderr.
 
 - `describe` describes one game (below).
 - `search` finds games by name: up to `limit` (1 to 50) candidates with canonical id, title,
@@ -10,8 +10,10 @@ response line from stdout. Logs go to stderr.
 - `discover` with mode `tags` lists browsing tags in two groups, Themes & Moods (`mood`) and
   Genres (`genre`), each tag with up to four art addresses; with mode `byTag` it gives the
   games of one Steam tag (`tagId` is its decimal id, as in `tags`) like `search` does.
+- `presenceText` gives a game's rich presence text table in the asked language, with the
+  English one as a fallback (see Presence text).
 
-`search` and `discover` need no key. Their answers are kept for a while (see Cache).
+`search`, `discover` and `presenceText` need no key. Their answers are kept for a while (see Cache).
 
 ## What it returns
 
@@ -67,11 +69,32 @@ alone therefore gets no local files until it is refreshed with `replace: true`.
 | `IPlayerService/GetGameAchievements/v1` | achievements with rarity | no |
 | `shared.akamai.steamstatic.com` (`HEAD`) | whether there is a logo | no |
 | Steam's image hosts | the image files | no |
+| `ICommunityService/GetAppRichPresenceLocalization/v1` | `presenceText`: rich presence text tables (requested language + English) | no (the key is never sent) |
 | `api.steamcmd.net/v1/info/<appid>` | Steam Cloud save rules (`ufs`) for `describe`; a third-party public mirror of Steam's PICS app info, not Valve; off with `saveHints: false` | no |
 
 If the store page or the achievements cannot be fetched for a passing reason, the whole
 request fails, since the host cannot tell a partial answer from a whole one. The other
 sources only leave out what they would have added.
+
+## Presence text
+
+`presenceText` takes `externalId` (`440` or `steam:440`) and the common params, and makes one
+keyless request (with the usual retries) for the Steam language that `language` maps to (an
+unknown tag maps to English). Steam answers that language's token list and the English one.
+
+- `tokens`: the first list in the asked language, or `{}` if there is none. `language` in the
+  result is the tag as asked.
+- `fallback`: `{"language": "en", "tokens"}`, only when the asked language is not English and
+  the English list has tokens.
+- An app without rich presence gives `tokens` `{}` and no fallback, not an error.
+- `fetchedAtMs` (wall clock, milliseconds) and `maxAgeSeconds` (`86400`) come with every
+  result.
+- Limits, trimmed here so the host never sees more: names of at most 128 bytes, values of at
+  most 1024 bytes, names unique ignoring case (the first wins), at most 4096 tokens per table
+  (Steam's order), and a response line of at most 1 MiB (the fallback goes first, then the
+  tokens). Only counts are logged.
+- Nothing is cached here: the host caches per game and language. The Web API key is never read
+  or sent for it.
 
 ## Save path hints
 
@@ -211,8 +234,8 @@ An empty string or `null` means no key.
 
 | `data.code` | Retryable | When |
 | :--- | :--- | :--- |
-| `steam.bad-request` | no | the request is not a `describe`, `search` or `discover` it can serve |
-| `steam.unsupported-game` | no | the canonical id is not `steam:<app id>` |
+| `steam.bad-request` | no | the request is not a `describe`, `search`, `discover` or `presenceText` it can serve |
+| `steam.unsupported-game` | no | the canonical id or externalId is not a Steam app id |
 | `steam.not-found` | no | no source knows the app |
 | `steam.rate-limited` | yes | Steam asked to wait |
 | `steam.unavailable` | yes | Steam could not be reached |
@@ -229,6 +252,9 @@ cargo test -p lapis-meta-steam -- --ignored
 
 `tests/live_search.rs` holds keyless smoke tests of `search`, `discover` tags and `discover`
 by tag (`cargo test -p lapis-meta-steam -- --ignored live_search`).
+
+`tests/live_presence.rs` holds keyless smoke tests of `presenceText`
+(`cargo test -p lapis-meta-steam --test live_presence -- --ignored`).
 
 The keyed test takes its key from `STEAM_WEB_API_KEY`, else from
 `F:\Projects\.secrets\steam-webapi-key.txt`, and is skipped without one. It puts the key into a

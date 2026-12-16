@@ -1,5 +1,7 @@
 //! The requests and responses on the wire: JSON-RPC 2.0, one object per line. The methods are
-//! `describe`, `search` and `discover`.
+//! `describe`, `search`, `discover` and `presenceText`.
+
+mod params;
 
 use std::path::PathBuf;
 
@@ -7,18 +9,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::error::Error;
+use params::{app_id, external_app_id, limit, tag_id_of};
 
 const PROTOCOL_VERSION: u64 = 1;
 const CAPABILITY: &str = "metadata:steam";
 const REQUEST_ID: u64 = 1;
 /// The longest response line, without its newline.
 const MAX_LINE: usize = 8 * 1024 * 1024;
+/// The longest `presenceText` response line, without its newline: with it, at most 1 MiB.
+pub(crate) const MAX_PRESENCE_LINE: usize = 1024 * 1024 - 1;
 /// The longest search text, in characters.
 const MAX_QUERY_CHARS: usize = 200;
-/// The most games one request may ask for.
-const MAX_LIMIT: i64 = 50;
-/// The longest decimal `u32`.
-const MAX_TAG_DIGITS: usize = 10;
 
 const PARSE_ERROR: i64 = -32700;
 const UNKNOWN_METHOD: i64 = -32601;
@@ -26,7 +27,7 @@ const BAD_PARAMS: i64 = -32602;
 const FAILED: i64 = -32000;
 
 /// The methods this sidecar serves; `just docs-check` reads this list.
-const METHODS: &[&str] = &["describe", "search", "discover"];
+const METHODS: &[&str] = &["describe", "search", "discover", "presenceText"];
 
 /// What the host asks for.
 #[derive(Debug)]
@@ -34,6 +35,7 @@ pub(crate) enum Request {
     Describe(DescribeRequest),
     Search(SearchRequest),
     Discover(DiscoverRequest),
+    PresenceText(PresenceTextRequest),
 }
 
 #[derive(Debug)]
@@ -60,6 +62,13 @@ pub(crate) struct DiscoverRequest {
     pub mode: Mode,
     pub language: String,
     pub data_dir: PathBuf,
+}
+
+#[derive(Debug)]
+pub(crate) struct PresenceTextRequest {
+    pub app_id: u32,
+    /// BCP 47, as the host sent it.
+    pub language: String,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -127,6 +136,12 @@ struct DiscoverParams {
     limit: Option<i64>,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PresenceTextParams {
+    external_id: String,
+}
+
 pub(crate) fn parse(line: &[u8]) -> Result<Request, Failure> {
     let unreadable = || {
         let error = Error::BadRequest("the request is not a JSON-RPC 2.0 message with id 1");
@@ -181,6 +196,15 @@ pub(crate) fn parse(line: &[u8]) -> Result<Request, Failure> {
                 data_dir,
             }))
         }
+        "presenceText" => {
+            let own = PresenceTextParams::deserialize(&params).map_err(|_| wrong())?;
+            let app_id = external_app_id(&own.external_id)
+                .ok_or_else(|| failure(BAD_PARAMS, Error::UnsupportedGame))?;
+            Ok(Request::PresenceText(PresenceTextRequest {
+                app_id,
+                language,
+            }))
+        }
         _ => {
             let own = DiscoverParams::deserialize(&params).map_err(|_| wrong())?;
             let mode = match (own.mode.as_str(), own.tag_id, own.limit) {
@@ -202,30 +226,6 @@ pub(crate) fn parse(line: &[u8]) -> Result<Request, Failure> {
     }
 }
 
-fn limit(given: i64) -> Result<usize, Failure> {
-    match usize::try_from(given) {
-        Ok(limit) if (1..=MAX_LIMIT as usize).contains(&limit) => Ok(limit),
-        _ => Err(bad("the limit is from 1 to 50")),
-    }
-}
-
-/// The number in `steam:<digits>`.
-fn app_id(canonical_id: &str) -> Option<u32> {
-    let key = canonical_id.strip_prefix("steam:")?;
-    if !key.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    key.parse().ok()
-}
-
-/// A Steam tag id: up to ten digits that make a `u32`.
-fn tag_id_of(tag_id: &str) -> Option<u32> {
-    let plain = !tag_id.is_empty()
-        && tag_id.len() <= MAX_TAG_DIGITS
-        && tag_id.bytes().all(|b| b.is_ascii_digit());
-    plain.then(|| tag_id.parse().ok()).flatten()
-}
-
 #[derive(Serialize)]
 struct Success<'a, T> {
     jsonrpc: &'static str,
@@ -235,15 +235,24 @@ struct Success<'a, T> {
 
 /// The one response line, newline included.
 pub(crate) fn response<T: Serialize>(answer: Result<T, Failure>) -> Vec<u8> {
+    response_within(answer, MAX_LINE)
+}
+
+/// The one response line, newline included, with a success line of at most `max_line` bytes
+/// without its newline.
+pub(crate) fn response_within<T: Serialize>(
+    answer: Result<T, Failure>,
+    max_line: usize,
+) -> Vec<u8> {
     let mut line = match answer {
-        Ok(result) => success(&result).unwrap_or_else(|error| error_line(&error.into())),
+        Ok(result) => success(&result, max_line).unwrap_or_else(|error| error_line(&error.into())),
         Err(failure) => error_line(&failure),
     };
     line.push(b'\n');
     line
 }
 
-fn success<T: Serialize>(result: &T) -> Result<Vec<u8>, Error> {
+fn success<T: Serialize>(result: &T, max_line: usize) -> Result<Vec<u8>, Error> {
     let message = Success {
         jsonrpc: "2.0",
         id: REQUEST_ID,
@@ -251,7 +260,7 @@ fn success<T: Serialize>(result: &T) -> Result<Vec<u8>, Error> {
     };
     let line = serde_json::to_vec(&message)
         .map_err(|_| Error::BadResponse("the answer could not be written"))?;
-    if line.len() > MAX_LINE {
+    if line.len() > max_line {
         return Err(Error::BadResponse("the answer is too large"));
     }
     Ok(line)
