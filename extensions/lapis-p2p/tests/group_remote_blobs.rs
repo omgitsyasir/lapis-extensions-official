@@ -1,5 +1,6 @@
 //! `GroupRemote` blobs: parked `getBlob` answered from `tick`, unavailable versus not found,
-//! the deadline, cancel, and `putBlob` checks.
+//! the deadline, cancel, parked requests returned by `forget` and dropped by `shutdown`, and
+//! `putBlob` checks.
 
 mod support;
 
@@ -11,6 +12,7 @@ use support::group_world::{blake3_hex, test_limits};
 use support::remote_world::{batch, batch_id, RemoteWorld, RID};
 
 const CONTENT: &[u8] = b"blob bytes of device A";
+const OTHER: &str = "3c1d0000-0000-4000-8000-000000000002";
 
 /// A publishes one op and one blob; B has read A's blob index. Returns the hash.
 fn published(limits: Limits) -> (RemoteWorld, String) {
@@ -120,6 +122,53 @@ fn a_parked_get_times_out_and_a_cancelled_one_is_dropped() {
     let events = w.run(10);
     assert!(done(&events[1]).is_empty());
     assert!(!dropped.exists() && !late.exists());
+}
+
+#[test]
+fn forget_and_a_forgetting_initialize_return_the_parked_gets() {
+    let (mut w, hash) = published(test_limits());
+    let a = w.id(0).to_owned();
+    w.mesh.hold_pulls(&a, true);
+    let (one, two) = (down(&w, "one"), down(&w, "two"));
+    assert_eq!(w.remote(1).get(1, RID, &hash, &one), GetOutcome::Parked);
+    assert_eq!(w.remote(1).get(2, RID, &hash, &two), GetOutcome::Parked);
+    assert!(w.remote(1).forget(OTHER).is_empty());
+    assert!(w.remote(1).has_parked());
+    assert_eq!(w.remote(1).forget(RID), [1, 2]);
+    assert!(!w.remote(1).has_parked());
+    w.mesh.hold_pulls(&a, false);
+    let events = w.run(10);
+    assert!(done(&events[1]).is_empty());
+    assert!(!one.exists() && !two.exists());
+
+    // Re-added: a new publish of A makes B read A's blob index again.
+    w.remote(1).configure(RID);
+    w.remote(0)
+        .push(RID, &batch_id(2), &batch("b", 1), 1)
+        .unwrap();
+    w.run(8);
+    let present = w.remote(1).has(RID, std::slice::from_ref(&hash)).unwrap();
+    assert_eq!(present, std::slice::from_ref(&hash));
+    w.mesh.hold_pulls(&a, true);
+    let three = down(&w, "three");
+    assert_eq!(w.remote(1).get(3, RID, &hash, &three), GetOutcome::Parked);
+    assert_eq!(w.remote(1).initialize(None, &[]), [3]);
+    assert!(!w.remote(1).has_parked());
+}
+
+#[test]
+fn shutdown_drops_parked_gets_unanswered() {
+    let (mut w, hash) = published(test_limits());
+    let a = w.id(0).to_owned();
+    w.mesh.hold_pulls(&a, true);
+    let path = down(&w, "four");
+    assert_eq!(w.remote(1).get(4, RID, &hash, &path), GetOutcome::Parked);
+    w.remote(1).shutdown();
+    assert!(!w.remote(1).has_parked());
+    w.mesh.hold_pulls(&a, false);
+    let events = w.run(10);
+    assert!(done(&events[1]).is_empty());
+    assert!(!path.exists());
 }
 
 #[test]

@@ -114,6 +114,9 @@ port 53682 free).
 **Notes** A second `authorize` for the same remote replaces the first; `forget`, `shutdown` and
 a restart drop a flow silently. The authorization code, tokens and client secret are never
 logged or sent in a message. OAuth setup per provider: [README.md](README.md#oauth-setup).
+When a `configure` replaced the instance while the flow ran, the instance current at the end is
+rebuilt with the new token, so `status` agrees with `authorized` (since 0.1.0-beta.2; before,
+it stayed `authRequired` until the next `configure`).
 
 ### `test`
 

@@ -5,8 +5,7 @@ mod support;
 
 use serde_json::{json, Value};
 use support::fixture::{load, steps, Adapt, Replay};
-use support::wire::{Wire, RID};
-use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use support::wire::{browser, Wire, RID};
 
 fn lenient(pointers: &[&'static str]) -> Adapt {
     Adapt {
@@ -122,27 +121,6 @@ async fn forget_ok_deletes_the_sidecar_secrets() {
         w.err_code("status", json!({"remoteId": RID})).await,
         "remote.unknown-instance"
     );
-}
-
-/// Plays the browser: opens the redirect URI of `auth_url` with `query` (plus the state).
-async fn browser(auth_url: &str, query: &str) {
-    let url = url::Url::parse(auth_url).unwrap();
-    let get = |k: &str| {
-        url.query_pairs()
-            .find(|(n, _)| n == k)
-            .map(|(_, v)| v.into_owned())
-            .unwrap()
-    };
-    let redirect = url::Url::parse(&get("redirect_uri")).unwrap();
-    assert_eq!(redirect.host_str(), Some("127.0.0.1"));
-    let addr = format!("127.0.0.1:{}", redirect.port().unwrap());
-    let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
-    let state = get("state");
-    let head = format!("GET /callback?{query}&state={state} HTTP/1.1\r\nHost: x\r\n\r\n");
-    s.write_all(head.as_bytes()).await.unwrap();
-    let mut body = String::new();
-    let _ = s.read_to_string(&mut body).await;
-    assert!(body.starts_with("HTTP/1.1 200"), "{body}");
 }
 
 async fn authorize_wire() -> Wire {

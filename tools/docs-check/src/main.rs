@@ -6,6 +6,9 @@ mod docs;
 mod extract;
 mod scan;
 
+#[cfg(test)]
+mod orphans;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

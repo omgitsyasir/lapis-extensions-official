@@ -148,8 +148,9 @@ fn test_ok_replays_both_answers() {
     replay("test/ok", &mut b);
 }
 
+/// Shape only: the fixture carries usedBytes/quotaBytes, which this sidecar never sends.
 #[test]
-fn status_ok_replays() {
+fn status_ok_shape_replays() {
     let result = steps("status/ok")[1]["expect"]["result"].clone();
     let mut b =
         ScriptedBackend::new().expect(rid(|r| Request::Status { remote_id: r }), ok(result));

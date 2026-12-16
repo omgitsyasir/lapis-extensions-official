@@ -77,7 +77,8 @@ pub(crate) async fn authorize<H: HttpPost + 'static>(sh: &Arc<Shared<H>>, p: &st
     Ok(json!({ "authUrl": auth_url }).into())
 }
 
-/// Rebuilds the instance with its new token and tells the engine.
+/// Rebuilds the instance current for the remote (a configure may have replaced it during the
+/// flow) with its new token and tells the engine.
 fn finish<H: HttpPost>(
     sh: &Shared<H>,
     inst: &Arc<Instance>,
@@ -86,8 +87,16 @@ fn finish<H: HttpPost>(
 ) {
     match result {
         Ok(()) => {
-            let rebuilt = Instance::build(inst.cfg.clone(), clients, inst.secrets.clone());
-            sh.reg.replace(inst, rebuilt);
+            if let Ok(current) = sh.reg.get(&inst.remote_id) {
+                let clients_for = if Arc::ptr_eq(&current, inst) {
+                    clients
+                } else {
+                    current.clients.clone()
+                };
+                let rebuilt =
+                    Instance::build(current.cfg.clone(), clients_for, current.secrets.clone());
+                sh.reg.replace(&current, rebuilt);
+            }
             send_authorized(&sh.out, &inst.remote_id, true, None);
         }
         Err(e) => send_authorized(&sh.out, &inst.remote_id, false, Some(&e.message)),

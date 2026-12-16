@@ -47,6 +47,9 @@ impl GroupRemote {
             message: Some(message),
             members: Vec::new(),
         };
+        if let Some(why) = &self.unsaved {
+            return simple(StatusKind::Failed, why.clone());
+        }
         if let DaemonSource::NotConfigured(why) = &self.source {
             return simple(StatusKind::NotConfigured, why.clone());
         }

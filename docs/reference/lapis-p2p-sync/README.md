@@ -1,7 +1,7 @@
 # `lapis-p2p-sync`
 
 The device-group Remote of Lapis sync: kind `Remote`, capability `remote:p2p-group`, package
-`lapis-p2p-sync` (separate from the `lapis-p2p` acquisition package), version 0.1.0-beta.1.
+`lapis-p2p-sync` (separate from the `lapis-p2p` acquisition package), version 0.1.0-beta.2.
 One long-lived sidecar keeps the op log and blobs in step across the user's own devices
 through the lapis-p2p daemon the launcher supervises. The group itself (share layout, heads,
 pull engine) is the library `lapis_p2p::group` documented in
@@ -86,7 +86,9 @@ protocol is served anyway.
 
 One setting, [`daemon`](manifest.md#daemon) `{controlAddress}`: the lapis-p2p daemon's control
 address from its `daemon.json` (named pipe on Windows, socket path on Unix). The launcher
-sets it with `set_extension_config` once its daemon runs; until then every data call fails
+sets it with `set_extension_config` once its daemon runs; core restarts a running sidecar on
+any change of the extension config (`shutdown`, then `initialize` and every `configure`;
+lapis-sync.md 6.2), so a changed address applies at once. Until it is set every data call fails
 with [`remote.daemon-not-configured`](errors.md#remotedaemon-not-configured) and `status` is
 `error` with `action` `editConfig`.
 
@@ -105,6 +107,8 @@ with [`remote.daemon-not-configured`](errors.md#remotedaemon-not-configured) and
   only: `peers/`, `blob-incoming/`, `hints/` and the hint state. The share and the rest of
   `outbox.json` are kept, so seqs stay monotonic when the instance is added again; the share
   stays registered with the daemon and no peer is unpaired.
+- `forget` (and an `initialize` that forgets the bound instance) answers each parked `getBlob`
+  with [`remote.unknown-instance`](errors.md#remoteunknown-instance) (since 0.1.0-beta.2).
 
 ## Status
 
@@ -114,7 +118,12 @@ with [`remote.daemon-not-configured`](errors.md#remotedaemon-not-configured) and
 | a member offline or stuck | `degraded` | | |
 | daemon unreachable | `offline` | `remote.offline` | |
 | no `daemon.controlAddress` | `error` | `remote.daemon-not-configured` | `editConfig` |
+| `instance.json` cannot be written | `error` | `remote.failed` | |
 | store failure | `error` | `remote.failed` | |
+
+An unsaved `instance.json` is reported first (since 0.1.0-beta.2), until a later `configure`
+saves it; the instance stays bound for this run, but would be forgotten when the sidecar
+starts again.
 
 `detail.members` summarises at most 64 members (names cut to 64 bytes, at most 16 KiB,
 `truncated` when cut) with `deviceId`, `name`, `role`, `online`, `state`

@@ -8,7 +8,9 @@ use std::time::Duration;
 use lapis_remote_store::oauth::token::{HttpPost, HttpResponse};
 use lapis_remote_store::{serve, Deps, MemorySecretStore, SecretStore, StoreError};
 use serde_json::{json, Value};
-use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader, DuplexStream};
+use tokio::io::{
+    AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader, DuplexStream,
+};
 use tokio::task::JoinHandle;
 
 use super::FAST;
@@ -260,4 +262,25 @@ impl Wire {
 
 pub fn is_response_to(msg: &Value, id: &Value) -> bool {
     msg.get("method").is_none() && msg.get("id") == Some(id)
+}
+
+/// Plays the browser: opens the redirect URI of `auth_url` with `query` (plus the state).
+pub async fn browser(auth_url: &str, query: &str) {
+    let url = url::Url::parse(auth_url).unwrap();
+    let get = |k: &str| {
+        url.query_pairs()
+            .find(|(n, _)| n == k)
+            .map(|(_, v)| v.into_owned())
+            .unwrap()
+    };
+    let redirect = url::Url::parse(&get("redirect_uri")).unwrap();
+    assert_eq!(redirect.host_str(), Some("127.0.0.1"));
+    let addr = format!("127.0.0.1:{}", redirect.port().unwrap());
+    let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let state = get("state");
+    let head = format!("GET /callback?{query}&state={state} HTTP/1.1\r\nHost: x\r\n\r\n");
+    s.write_all(head.as_bytes()).await.unwrap();
+    let mut body = String::new();
+    let _ = s.read_to_string(&mut body).await;
+    assert!(body.starts_with("HTTP/1.1 200"), "{body}");
 }

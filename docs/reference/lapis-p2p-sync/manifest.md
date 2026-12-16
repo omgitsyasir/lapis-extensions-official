@@ -10,7 +10,7 @@ pinned tag.
 {
   "schemaVersion": 2,
   "id": "lapis-p2p-sync",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "kind": "Remote",
   "displayName": "My devices sync (lapis-p2p)",
   "provides": ["remote:p2p-group"],
@@ -104,7 +104,7 @@ pinned tag.
 
 **Example** `{"daemon": {"controlAddress": "\\\\.\\pipe\\lapis-p2p-1"}}`
 
-**Notes** The launcher, which supervises the daemon, sets it with `set_extension_config`. Read once at start from `LAPIS_EXTENSION_CONFIG` (at most 64 KiB); a changed address takes effect at the sidecar's next start.
+**Notes** The launcher, which supervises the daemon, sets it with `set_extension_config`. Read once at start from `LAPIS_EXTENSION_CONFIG` (at most 64 KiB). Core restarts a running sidecar when the extension config changes (`shutdown`, then `initialize` and every `configure`; lapis-sync.md 6.2), so a changed address applies at once.
 
 ## The remote section
 

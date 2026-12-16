@@ -2,9 +2,12 @@
 
 mod support;
 
-use lapis_p2p::group::{RemoteFailure, StatusKind};
+use lapis_p2p::group::{
+    DaemonSource, GroupRemote, RemoteEvent, RemoteFailure, RemoteTiming, StatusKind,
+};
 use support::group_world::test_limits;
 use support::remote_world::{batch, batch_id, RemoteWorld, RID};
+use support::FakeClock;
 
 const OTHER: &str = "3c1d0000-0000-4000-8000-000000000002";
 
@@ -27,7 +30,7 @@ fn configure_binds_the_instance_and_other_ids_are_unknown() {
     );
     assert_eq!(w.remote(0).test(RID), Ok((true, None)));
     // A forget of an unknown id changes nothing.
-    w.remote(0).forget(OTHER);
+    assert!(w.remote(0).forget(OTHER).is_empty());
     assert_eq!(w.kind(0), StatusKind::Ok);
 }
 
@@ -67,7 +70,7 @@ fn initialize_without_the_bound_id_forgets_local_state_only() {
     );
 
     // Re-added: seqs continue after the kept share.
-    w.remote(1).configure(RID).unwrap();
+    w.remote(1).configure(RID);
     w.remote(1)
         .push(RID, &batch_id(3), &batch("b", 1), 1)
         .unwrap();
@@ -110,4 +113,59 @@ fn forget_while_offline_still_deletes_local_state() {
     assert!(!w.group(1).join("peers").exists());
     assert!(w.group(1).join("outbox.json").exists());
     assert!(!w.devs[1].data.path().join("instance.json").exists());
+}
+
+#[test]
+fn configure_binds_in_memory_when_instance_json_cannot_be_saved() {
+    let data = tempfile::TempDir::new().unwrap();
+    let file = data.path().join("instance.json");
+    let clock = FakeClock::new();
+    let timing = RemoteTiming::default();
+    let new_remote = || {
+        let source = DaemonSource::NotConfigured("no daemon".into());
+        GroupRemote::new(
+            data.path().to_owned(),
+            source,
+            clock.clone(),
+            timing,
+            test_limits(),
+        )
+    };
+    // A directory where instance.json goes: the save fails.
+    std::fs::create_dir(&file).unwrap();
+    let mut r = new_remote();
+    r.initialize(None, &[RID.to_owned()]);
+    r.configure(RID);
+    let view = r.status(RID).unwrap();
+    assert_eq!(view.kind, StatusKind::Failed);
+    assert!(view.message.unwrap().contains("instance.json"));
+    clock.advance(timing.log_gap);
+    let logged = r.tick().into_iter().any(|e| match e {
+        RemoteEvent::Log(line) => line.contains("instance.json"),
+        _ => false,
+    });
+    assert!(logged, "no log line about instance.json");
+
+    // Writable again: the next configure saves it and clears the reason.
+    std::fs::remove_dir(&file).unwrap();
+    r.configure(RID);
+    assert_eq!(r.status(RID).unwrap().kind, StatusKind::NotConfigured);
+    let saved = std::fs::read_to_string(&file).unwrap();
+    assert!(saved.contains(RID), "{saved}");
+
+    // forget drops the instance and the reason of a failing save.
+    std::fs::remove_file(&file).unwrap();
+    std::fs::create_dir(&file).unwrap();
+    let mut again = new_remote();
+    again.initialize(None, &[RID.to_owned()]);
+    again.configure(RID);
+    assert_eq!(again.status(RID).unwrap().kind, StatusKind::Failed);
+    assert!(again.forget(RID).is_empty());
+    assert_eq!(
+        again.status(RID).map(|v| v.kind),
+        Err(RemoteFailure::UnknownInstance)
+    );
+    std::fs::remove_dir(&file).unwrap();
+    again.configure(OTHER);
+    assert_eq!(again.status(OTHER).unwrap().kind, StatusKind::NotConfigured);
 }

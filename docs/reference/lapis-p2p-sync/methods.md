@@ -40,7 +40,7 @@ envelope shape only (`tests/conformance.rs`, tests named `*_shape_*`).
 
 **Example** `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"kind":"Remote","deviceId":"9e2a0000-0000-4000-8000-000000000001","engineVersion":"0.1.0-beta.9","remoteIds":["3c1d0000-0000-4000-8000-000000000001"],"hostParams":{}}}` answers `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}`.
 
-**Notes** The daemon is opened at the first `configure` (or on the next tick when the bound instance is known from `instance.json`).
+**Notes** The daemon is opened at the first `configure` (or on the next tick when the bound instance is known from `instance.json`). When it forgets the bound instance (not in `remoteIds`), each parked [`getBlob`](#getblob) is answered [`remote.unknown-instance`](errors.md#remoteunknown-instance) after the initialize result (since 0.1.0-beta.2).
 
 ### `configure`
 
@@ -48,9 +48,9 @@ envelope shape only (`tests/conformance.rs`, tests named `*_shape_*`).
 
 **Params** `{remoteId, config, secrets, ...}`. Only `remoteId` is read: the instance schema is empty and host-param members are ignored.
 
-**Result** `{}`. Binds `remoteId` (saved in `<dataDir>/instance.json`) and tries to open the daemon. An unset or unreachable daemon is a [`status`](#status), not a configure failure.
+**Result** `{}`. Binds `remoteId` (saved in `<dataDir>/instance.json`) and tries to open the daemon. An unset or unreachable daemon is a [`status`](#status), not a configure failure. Always `{}` for decodable params: when `instance.json` cannot be written the id is still bound for this run, a [`log`](#log) line says why, and `status` is `error` with `remote.failed` and the reason until a later `configure` saves it (since 0.1.0-beta.2; lapis-sync.md 6.4 allows configure to fail only with `remote.invalid-config`).
 
-**Errors** [`-32602`](errors.md#-32602) for undecodable params; [`remote.io`](errors.md#remoteio) when `instance.json` cannot be written.
+**Errors** [`-32602`](errors.md#-32602) for undecodable params.
 
 **Events** [`statusChanged`](#statuschanged) on the next tick.
 
@@ -64,7 +64,7 @@ envelope shape only (`tests/conformance.rs`, tests named `*_shape_*`).
 
 **Params** `{remoteId}`.
 
-**Result** `{}`, also for an unknown id.
+**Result** `{}`, also for an unknown id. Each parked `getBlob` is answered with [`remote.unknown-instance`](errors.md#remoteunknown-instance) before forget's own `{}` (since 0.1.0-beta.2; before, it was dropped unanswered).
 
 **Errors** [`-32602`](errors.md#-32602) for undecodable params.
 
@@ -96,7 +96,7 @@ envelope shape only (`tests/conformance.rs`, tests named `*_shape_*`).
 
 **Params** `{remoteId}`.
 
-**Result** `{state, code?, action?, message?, detail?}` (lapis-sync.md 6.4): `ok`; `degraded` with "N of M devices are offline or not answering" when a member is offline or stuck; `offline` with `code` `remote.offline` when the daemon cannot be reached; `error` with `code` `remote.daemon-not-configured` and `action` `editConfig` when `daemon.controlAddress` is not set; `error` with `code` `remote.failed` for a store failure. `detail` (when there are members) is `{members: [{deviceId, name, role, online, state, engineDeviceId?, lastPullAt?}], truncated?}`: at most 64 members, names cut to 64 bytes, at most 16 KiB. `state` is `ok`, `behind`, `offline` or `stuck`; `lastPullAt` is RFC 3339 UTC (`2026-12-16T12:00:00Z`). `usedBytes` and `quotaBytes` are never sent.
+**Result** `{state, code?, action?, message?, detail?}` (lapis-sync.md 6.4): `ok`; `degraded` with "N of M devices are offline or not answering" when a member is offline or stuck; `offline` with `code` `remote.offline` when the daemon cannot be reached; `error` with `code` `remote.daemon-not-configured` and `action` `editConfig` when `daemon.controlAddress` is not set; `error` with `code` `remote.failed` for a store failure, and first of all while `instance.json` could not be written (since 0.1.0-beta.2; the message says why). `detail` (when there are members) is `{members: [{deviceId, name, role, online, state, engineDeviceId?, lastPullAt?}], truncated?}`: at most 64 members, names cut to 64 bytes, at most 16 KiB. `state` is `ok`, `behind`, `offline` or `stuck`; `lastPullAt` is RFC 3339 UTC (`2026-12-16T12:00:00Z`). `usedBytes` and `quotaBytes` are never sent.
 
 **Errors** [`remote.unknown-instance`](errors.md#remoteunknown-instance); [`-32602`](errors.md#-32602).
 
@@ -136,7 +136,7 @@ envelope shape only (`tests/conformance.rs`, tests named `*_shape_*`).
 
 **Example** `{"jsonrpc":"2.0","id":5,"method":"pullOps","params":{"remoteId":"3c1d0000-0000-4000-8000-000000000001","cursor":null,"limit":2000}}` answers `{"jsonrpc":"2.0","id":5,"result":{"ops":[...],"cursor":"<opaque>","more":false}}`.
 
-**Notes** The cursor holds the fetched seq per member; a member that left is dropped from it.
+**Notes** The cursor holds the fetched seq per member; entries of a member that left are kept unchanged (the cursor never drops an entry).
 
 ### `hasBlobs`
 
@@ -184,7 +184,7 @@ envelope shape only (`tests/conformance.rs`, tests named `*_shape_*`).
 
 **Example** `{"jsonrpc":"2.0","id":9,"method":"getBlob","params":{"remoteId":"3c1d0000-0000-4000-8000-000000000001","hash":"aaaa...","path":"/data/.../down/aaaa..."}}` answers `{"jsonrpc":"2.0","method":"progress","params":{"requestId":9,"bytesDone":512,"bytesTotal":512}}` then `{"jsonrpc":"2.0","id":9,"result":{"sizeBytes":512}}`.
 
-**Notes** A cancelled request ([`$/cancel`](#cancel)) is dropped: no answer, and `path` is never written.
+**Notes** A cancelled request ([`$/cancel`](#cancel)) is dropped: no answer, and `path` is never written. A parked request is answered [`remote.unknown-instance`](errors.md#remoteunknown-instance) by [`forget`](#forget); on [`shutdown`](#shutdown) it is dropped unanswered (core fails calls still pending when it stops the process).
 
 ### `x.members`
 
@@ -234,7 +234,7 @@ envelope shape only (`tests/conformance.rs`, tests named `*_shape_*`).
 
 **Example** `{"jsonrpc":"2.0","method":"shutdown"}`
 
-**Notes** Closes the daemon connection and exits 0 with nothing more on stdout. The end of stdin does the same.
+**Notes** Closes the daemon connection and exits 0 with nothing more on stdout. The end of stdin does the same. A parked `getBlob` is not answered: lapis-sync.md 6.3 asks only for an exit within 10 s, and core fails its pending calls itself.
 
 ### `hostParamsChanged`
 

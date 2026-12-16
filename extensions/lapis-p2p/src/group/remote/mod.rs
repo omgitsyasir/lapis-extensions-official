@@ -112,6 +112,8 @@ pub struct GroupRemote {
     bound: Option<String>,
     link: Link,
     parked: Vec<blobs::Parked>,
+    /// Why the bound id is not in `instance.json` (status reports it as `Failed`).
+    unsaved: Option<String>,
     notices: Notices,
 }
 
@@ -138,30 +140,50 @@ impl GroupRemote {
             bound,
             link,
             parked: Vec::new(),
+            unsaved: None,
             notices: Notices::default(),
         }
     }
 
     /// `initialize`: keeps the engine device id (a lowercase UUID, else none) and forgets the
-    /// bound instance locally when the engine no longer lists it.
-    pub fn initialize(&mut self, engine_device_id: Option<&str>, remote_ids: &[String]) {
+    /// bound instance locally when the engine no longer lists it. Returns the parked `getBlob`
+    /// requests that forget dropped (the caller answers them `UnknownInstance`).
+    pub fn initialize(
+        &mut self,
+        engine_device_id: Option<&str>,
+        remote_ids: &[String],
+    ) -> Vec<u64> {
         self.engine_device_id = engine_device_id
             .filter(|id| valid_engine_device_id(id))
             .map(str::to_owned);
         self.initialized = true;
         if let Some(bound) = self.bound.clone() {
             if !remote_ids.contains(&bound) {
-                self.forget(&bound);
+                return self.forget(&bound);
             }
         }
+        Vec::new()
     }
 
     /// `configure`: binds `remote_id` (core enforces `maxInstances` 1, so the last configured
-    /// id wins) and tries to connect. An unreachable or unconfigured daemon is a status, not a
-    /// configure failure.
-    pub fn configure(&mut self, remote_id: &str) -> Result<(), RemoteFailure> {
-        if self.bound.as_deref() != Some(remote_id) {
-            instance::save(&self.data_dir, remote_id)?;
+    /// id wins) and tries to connect. Never fails: an unreachable or unconfigured daemon is a
+    /// status, and an `instance.json` that cannot be written is reported by status and retried
+    /// at the next configure (the id stays bound for this run).
+    pub fn configure(&mut self, remote_id: &str) {
+        let changed = self.bound.as_deref() != Some(remote_id);
+        if changed || self.unsaved.is_some() {
+            match instance::save(&self.data_dir, remote_id) {
+                Ok(()) => self.unsaved = None,
+                Err(e) => {
+                    let why = format!(
+                        "the bound instance could not be saved to instance.json: {e}; it is forgotten at the next start"
+                    );
+                    self.notices.log(why.clone());
+                    self.unsaved = Some(why);
+                }
+            }
+        }
+        if changed {
             self.bound = Some(remote_id.to_owned());
             self.notices.reset_status();
         }
@@ -169,19 +191,25 @@ impl GroupRemote {
         if self.initialized && self.link.store.is_none() {
             self.connect();
         }
-        Ok(())
     }
 
-    /// `forget`: deletes local state only (never unpairs); an unknown id is fine.
-    pub fn forget(&mut self, remote_id: &str) {
+    /// `forget`: deletes local state only (never unpairs); an unknown id is fine. Returns the
+    /// parked `getBlob` requests it dropped, in parking order; the caller answers them
+    /// `UnknownInstance`.
+    pub fn forget(&mut self, remote_id: &str) -> Vec<u64> {
         if self.bound.as_deref() != Some(remote_id) {
-            return;
+            return Vec::new();
         }
-        self.parked.clear();
+        let dropped = std::mem::take(&mut self.parked)
+            .into_iter()
+            .map(|p| p.request)
+            .collect();
         self.forget_local();
         instance::remove(&self.data_dir);
         self.bound = None;
+        self.unsaved = None;
         self.notices.reset_status();
+        dropped
     }
 
     /// The bound instance, or `UnknownInstance`.
@@ -229,7 +257,8 @@ impl GroupRemote {
         })
     }
 
-    /// Drops the daemon connection (pulls in flight are cancelled by the next open).
+    /// Drops the daemon connection (pulls in flight are cancelled by the next open). Parked
+    /// `getBlob`s are dropped unanswered (core fails calls pending at shutdown).
     pub fn shutdown(&mut self) {
         self.parked.clear();
         self.link.store = None;

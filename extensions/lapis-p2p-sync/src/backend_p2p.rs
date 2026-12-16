@@ -29,6 +29,14 @@ fn answer(request: u64, result: Result<Reply, RpcError>) -> Vec<Outgoing> {
     vec![Outgoing::Response(request, result)]
 }
 
+/// Answers each parked `getBlob` that `forget` dropped: the instance is gone.
+fn gone(requests: Vec<u64>) -> Vec<Outgoing> {
+    requests
+        .into_iter()
+        .map(|r| Outgoing::Response(r, Err(RpcError::unknown_instance())))
+        .collect()
+}
+
 fn got_blob(request: u64, size: u64) -> Vec<Outgoing> {
     vec![
         Outgoing::Progress(request, size, Some(size)),
@@ -45,16 +53,17 @@ impl Backend for P2pBackend {
                 device_id,
                 remote_ids,
             } => {
-                r.initialize(device_id.as_deref(), &remote_ids);
-                Vec::new()
+                // The wire writes these after its own initialize result.
+                gone(r.initialize(device_id.as_deref(), &remote_ids))
             }
-            Request::Configure { remote_id } => answer(
-                request,
-                r.configure(&remote_id).map(|()| empty()).map_err(fail),
-            ),
-            Request::Forget { remote_id } => {
-                r.forget(&remote_id);
+            Request::Configure { remote_id } => {
+                r.configure(&remote_id);
                 answer(request, Ok(empty()))
+            }
+            Request::Forget { remote_id } => {
+                let mut out = gone(r.forget(&remote_id));
+                out.push(Outgoing::Response(request, Ok(empty())));
+                out
             }
             Request::Test { remote_id } => {
                 let result = r.test(&remote_id).map(|(ok, message)| {
@@ -159,5 +168,23 @@ impl Backend for P2pBackend {
 
     fn shutdown(&mut self) {
         self.remote.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gone_answers_each_dropped_request_unknown_instance() {
+        let unknown = || Err(RpcError::unknown_instance());
+        assert_eq!(
+            gone(vec![3, 9]),
+            [
+                Outgoing::Response(3, unknown()),
+                Outgoing::Response(9, unknown())
+            ]
+        );
+        assert!(gone(Vec::new()).is_empty());
     }
 }

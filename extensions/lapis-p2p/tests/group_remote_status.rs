@@ -37,7 +37,7 @@ fn without_a_daemon_address_everything_says_not_configured() {
         test_limits(),
     );
     r.initialize(None, &[]);
-    r.configure(RID).unwrap();
+    r.configure(RID);
     let st = r.status(RID).unwrap();
     assert_eq!(st.kind, StatusKind::NotConfigured);
     assert!(st.message.unwrap().contains("controlAddress"));
@@ -58,7 +58,7 @@ fn an_unreachable_daemon_is_offline_and_reconnects_with_backoff() {
     let mut w = RemoteWorld::new(1, test_limits());
     w.remote(0).forget(RID);
     w.devs[0].fail.store(true, Ordering::SeqCst);
-    w.remote(0).configure(RID).unwrap();
+    w.remote(0).configure(RID);
     let opens = w.devs[0].opens.clone();
     let before = opens.load(Ordering::SeqCst);
     let st = w.remote(0).status(RID).unwrap();

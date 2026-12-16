@@ -97,7 +97,7 @@ impl RemoteWorld {
             devs,
         };
         for i in 0..n {
-            world.remote(i).configure(RID).unwrap();
+            world.remote(i).configure(RID);
         }
         world
     }

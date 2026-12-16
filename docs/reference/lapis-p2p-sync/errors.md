@@ -22,6 +22,13 @@ The library's [`group.*` codes](../lapis-p2p/group.md#error-codes) map as follow
 | `group.io` | `remote.io` | no |
 | `group.daemon-error`, `group.config` | `remote.failed` | no |
 
+During `getBlob` (answered at once or when parked) the adapter maps differently:
+`group.integrity` (a pulled copy failed its hash), `group.peer-offline` and a
+`group.not-found` while a member's blob index is not fully read become
+`remote.blob-unavailable` (retryable); `group.pending` parks the request; a parked request
+whose daemon is gone, or not delivered within 10 minutes, is `remote.blob-unavailable` (see
+[methods.md](methods.md#getblob)).
+
 The adapter adds `remote.unknown-instance`, `remote.daemon-not-configured`,
 `remote.cursor-expired`, `remote.blob-unavailable` and `remote.blob-not-found` for its own
 cases (see [methods.md](methods.md)).
@@ -92,7 +99,7 @@ cases (see [methods.md](methods.md)).
 
 **Example** `{"jsonrpc":"2.0","id":5,"error":{"code":-32000,"message":"this remote is not configured here","data":{"code":"remote.unknown-instance","retryable":false}}}`
 
-**Notes** A call names a `remoteId` that is not the bound instance. Core configures the instance again and retries once.
+**Notes** A call names a `remoteId` that is not the bound instance. Core configures the instance again and retries once. Also the answer of a parked `getBlob` when `forget` drops it (since 0.1.0-beta.2).
 
 ### `remote.offline`
 

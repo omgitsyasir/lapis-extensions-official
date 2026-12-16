@@ -204,9 +204,9 @@ Offline | NotConfigured | Failed, message?, members}`.
 | Call | Does |
 | :--- | :--- |
 | `new(dataDir, DaemonSource, clock, RemoteTiming, Limits)` | reads the bound id from `<dataDir>/instance.json`; nothing connects before `initialize` |
-| `initialize(engineDeviceId?, remoteIds)` | keeps a valid engine id; forgets the bound id locally when not listed |
-| `configure(remoteId)` | binds it (the last configured id wins; core enforces one instance), connects |
-| `forget(remoteId)` | local state only (below); unknown ids are fine |
+| `initialize(engineDeviceId?, remoteIds)` | keeps a valid engine id; forgets the bound id locally when not listed; returns the parked getBlob requests that forget dropped |
+| `configure(remoteId)` | binds it (the last configured id wins; core enforces one instance), connects; never fails: an `instance.json` that cannot be written is kept as a reason that makes status `Failed` until a later configure saves it |
+| `forget(remoteId) -> Vec<request>` | local state only (below); unknown ids are fine; returns the parked getBlob requests it dropped (answer them `UnknownInstance`) |
 | `test`, `status`, `members(remoteId?)` | `status` never fails for the bound id |
 | `push(remoteId, batchId, batchJson, count)` | `batchId` a lowercase UUID; empty batch writes nothing; idempotent |
 | `pull_page(remoteId, cursor?, limit, maxBytes) -> Page` | one pass, then whole batches (see below) |
@@ -228,8 +228,9 @@ Offline | NotConfigured | Failed, message?, members}`.
   after each pass: delivered → done; every holder offline or a pulled copy failed its hash →
   `BlobUnavailable`; no member lists it and every member is online with its blob index
   fully read → `BlobNotFound`, else `BlobUnavailable`; not delivered within 10 minutes →
-  `BlobUnavailable`. A cancelled request is dropped and its path is never touched.
-- **Status.** Not configured → `NotConfigured`; no connection → `Offline` (or `Failed` for a
+  `BlobUnavailable`. A cancelled request is dropped and its path is never touched. `forget`
+  drops parked requests and returns them; `shutdown` drops them unanswered.
+- **Status.** An unsaved `instance.json` → `Failed` (first); not configured → `NotConfigured`; no connection → `Offline` (or `Failed` for a
   store error such as [`group.config`](#groupconfig)); store `error` → `Failed`; a member
   offline or stuck → `Degraded` ("N of M devices are offline or not answering"); else `Ok`.
 - **forget** deletes `peers/`, `blob-incoming/`, `hints/` and the hint state in

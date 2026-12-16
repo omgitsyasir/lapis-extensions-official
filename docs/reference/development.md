@@ -7,7 +7,7 @@ How to build, test and check this repo. The surfaces themselves are in the
 
 | Recipe | Purpose (from the `justfile`) |
 | :--- | :--- |
-| `just verify` | Run formatting, lints and tests across the workspace: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`. All offline. |
+| `just verify` | Run formatting, lints and tests across the workspace: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`. All offline. The tests include the orphan-module check (`tools/docs-check/src/orphans.rs`): every `.rs` under `extensions/*/src`, `tools/*/src` and `shared/*/src` must be reached by a `mod` declaration (cfg-gated ones count). |
 | `just docs-check` | Check `docs/reference` against the code surface (non-blocking until P2; offline). See [`just docs-check`](README.md#just-docs-check). |
 | `just stage <ext> <platform> [out]` | Stage the release tree of an extension (`lapis-meta-steam` or `lapis-p2p`) for a platform (`windows` or `linux`) under `target/staging`. |
 | `just package <ext> <platform>` | Stage, pack and verify `dist/<ext>/lapis-extension-<platform>.zip` (needs `LAPIS_EXTPACK` or `lapis-extpack` on `PATH`; no key). |

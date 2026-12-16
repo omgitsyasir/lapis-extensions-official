@@ -6,7 +6,7 @@ Apache OpenDAL 0.57, with client-side encryption on by default.
 
 ## Status
 
-0.1.0-beta.1: a `Remote` extension (manifest kind `Remote`, provides `remote:store`) for
+0.1.0-beta.2: a `Remote` extension (manifest kind `Remote`, provides `remote:store`) for
 lapis-core `v0.1.0-beta.9`. The binary `lapis-remote-store` is one long-lived sidecar for every
 instance (`remoteId`) of the extension; it speaks the Remote protocol v1 of
 [lapis-sync.md section 6][sync] over JSON-RPC lines on stdin/stdout.

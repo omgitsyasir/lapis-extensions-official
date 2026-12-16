@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "lapis-remote-store",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "kind": "Remote",
   "displayName": "Cloud remote store",
   "provides": ["remote:store"],

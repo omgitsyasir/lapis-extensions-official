@@ -10,7 +10,7 @@ them exact, checks them with lapis-domain `v0.1.0-beta.9` and keeps `version` eq
 | :--- | :--- |
 | `schemaVersion` | `2` |
 | `id` | `lapis-remote-store` |
-| `version` | `0.1.0-beta.1` |
+| `version` | `0.1.0-beta.2` |
 | `kind` | [`Remote`](#remote) |
 | `displayName` | `Cloud remote store` |
 | `provides` | [`remote:store`](#remotestore) |
