@@ -1,10 +1,25 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 
-# Run formatting, lints, and tests across the workspace
+# Check every dependency license is allowed, then run formatting, lints, and tests across the workspace
 verify:
+    just licenses
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets --locked -- -D warnings
     cargo test --workspace --locked
+
+# Check every dependency's license against the permissive allow-list in deny.toml (needs cargo-deny)
+[windows]
+licenses:
+    @if (-not (Get-Command cargo-deny -ErrorAction SilentlyContinue)) { Write-Error "cargo-deny not found: cargo install cargo-deny --locked"; exit 1 }; \
+    cargo deny --locked check licenses; exit $LASTEXITCODE
+
+# Check every dependency's license against the permissive allow-list in deny.toml (needs cargo-deny)
+[unix]
+licenses:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v cargo-deny >/dev/null || { echo "cargo-deny not found: cargo install cargo-deny --locked" >&2; exit 1; }
+    cargo deny --locked check licenses
 
 # Check docs/reference against the code surface (non-blocking until P2; offline)
 docs-check:

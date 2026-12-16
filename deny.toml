@@ -1,0 +1,46 @@
+# cargo-deny config: only the license gate (`just licenses`, run by `just verify`).
+#
+# Policy: permissive licenses only. Nothing copyleft or weak-copyleft (GPL, LGPL, AGPL,
+# MPL, EPL, CDDL, ...) is allowed. Changing `allow` or `exceptions` needs a reason in the
+# commit message: which crate needs it and why the license is permissive.
+
+[graph]
+# Every platform the extensions build for, so Linux-only deps are checked from Windows
+# and Windows-only deps from Linux.
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+
+[licenses]
+version = 2
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.93
+# The allow-list is kept identical across the Lapis repos on purpose (cross-repo parity), so an
+# entry no crate here uses yet is not an error.
+unused-allowed-license = "allow"
+
+[licenses.private]
+# Our own crates (`publish = false`) are MIT OR Apache-2.0 anyway; don't gate them. This also
+# skips the lapis-core git crates (lapis-domain, lapis-extensions, lapis-fs, lapis-store,
+# lapis-transfers).
+ignore = true
+
+[[licenses.exceptions]]
+# CC0-1.0 public-domain dedication, its sole license. Reached via opendal-service-s3 ->
+# reqsign-aws-* -> rust-ini -> ordered-multimap -> dlv-list -> const-random(-macro) in
+# lapis-remote-store. A crate exception, not a global allow, because CC0 grants no patent license.
+crate = "tiny-keccak"
+allow = ["CC0-1.0"]
+
+[[licenses.exceptions]]
+# Mozilla CA root data under CDLA-Permissive-2.0 (a permissive data license), its sole license.
+# Reached via ureq (lapis-meta-steam, lapis-core's lapis-extensions). A crate exception because
+# the license only fits a data crate.
+crate = "webpki-roots"
+allow = ["CDLA-Permissive-2.0"]

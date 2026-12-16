@@ -7,7 +7,8 @@ How to build, test and check this repo. The surfaces themselves are in the
 
 | Recipe | Purpose (from the `justfile`) |
 | :--- | :--- |
-| `just verify` | Run formatting, lints and tests across the workspace: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`. All offline. The tests include the orphan-module check (`tools/docs-check/src/orphans.rs`): every `.rs` under `extensions/*/src`, `tools/*/src` and `shared/*/src` must be reached by a `mod` declaration (cfg-gated ones count). |
+| `just verify` | Check dependency licenses, then run formatting, lints and tests across the workspace: `just licenses`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`. All offline. The tests include the orphan-module check (`tools/docs-check/src/orphans.rs`): every `.rs` under `extensions/*/src`, `tools/*/src` and `shared/*/src` must be reached by a `mod` declaration (cfg-gated ones count). |
+| `just licenses` | `cargo deny --locked check licenses`: fails if any dependency's license is not allowed by `deny.toml` (see [The license check](#the-license-check)); part of `just verify`, so CI and `just ship-push` run it. Needs `cargo-deny`. |
 | `just docs-check` | Check `docs/reference` against the code surface (non-blocking until P2; offline). See [`just docs-check`](README.md#just-docs-check). |
 | `just stage <ext> <platform> [out]` | Stage the release tree of an extension (`lapis-meta-steam` or `lapis-p2p`) for a platform (`windows` or `linux`) under `target/staging`. |
 | `just package <ext> <platform>` | Stage, pack and verify `dist/<ext>/lapis-extension-<platform>.zip` (needs `LAPIS_EXTPACK` or `lapis-extpack` on `PATH`; no key). |
@@ -15,8 +16,39 @@ How to build, test and check this repo. The surfaces themselves are in the
 | `just prompt-auditor` | Print a ready-to-paste Auditor handoff prompt. |
 | `just ship-push "<message>"` | Verify the audit passed, re-run checks, clean transient `.lapis` files, commit and push to `dev`. |
 
+`just verify` needs `cargo-deny` (`cargo install cargo-deny --locked`); without it `just licenses`
+stops with `cargo-deny not found: cargo install cargo-deny --locked`. CI installs it in the `verify`
+workflow.
+
 Every non-trivial change follows the Planner → Worker → Auditor flow in
 [CLAUDE.md](../../CLAUDE.md).
+
+## The license check
+
+`just licenses` runs `cargo deny --locked check licenses` with `deny.toml` at the repo root. It
+checks the license of every package in the dependency graph for both targets the extensions build
+for (`x86_64-pc-windows-msvc` and `x86_64-unknown-linux-gnu`, under `[graph] targets`), so
+Linux-only dependencies are checked on Windows too, and the other way round. It reads
+`cargo metadata` and cargo-deny's bundled SPDX data only, so it stays offline.
+
+- Only permissive licenses are allowed (`[licenses] allow`): `MIT`, `Apache-2.0`, `BSD-2-Clause`,
+  `BSD-3-Clause`, `ISC`, `Zlib`, `Unicode-3.0`. Nothing copyleft or weak-copyleft (GPL, LGPL,
+  AGPL, MPL, EPL, CDDL, ...) goes on the list: a dependency that needs one is replaced, not
+  allowed.
+- Two crates have a per-crate exception (`[[licenses.exceptions]]`) for their sole license
+  instead of a global allow:
+  - `tiny-keccak`: `CC0-1.0`, a public-domain dedication that grants no patent license (reached
+    via `opendal-service-s3` in `lapis-remote-store`).
+  - `webpki-roots`: `CDLA-Permissive-2.0`, a permissive data license for the Mozilla CA root
+    data (reached via `ureq` in `lapis-meta-steam` and lapis-core's `lapis-extensions`).
+- `unused-allowed-license = "allow"`: the allow-list is kept identical across the Lapis repos, so
+  an entry no crate here uses yet is not an error.
+- Our own crates are `publish = false` and skipped (`[licenses.private] ignore = true`); they are
+  `MIT OR Apache-2.0`. This also skips the `lapis-core` git crates.
+- Changing `allow` or `exceptions` needs a reason in the commit message (which crate needs the
+  license, and why it is permissive).
+- Only the licenses check runs; cargo-deny's advisories, bans and sources checks are not part of
+  `just verify` (bans is left out because today's graph has about 21 duplicate-version warnings).
 
 ## Pinned lapis-core
 
