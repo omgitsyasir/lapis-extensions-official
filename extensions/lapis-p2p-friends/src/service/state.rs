@@ -6,7 +6,9 @@ use super::status::Status;
 use crate::channel::PeerId;
 
 pub struct State {
-    /// The device id last announced in `friend.transportIds`.
+    /// The device id the daemon has now (what `friend.transportIds` must say).
+    pub local_id: Option<PeerId>,
+    /// The device id last announced in `friend.transportIds` (recorded only once queued).
     pub announced_id: Option<PeerId>,
     /// Peers named in a send, received from, or accepted through a pairing.
     pub scope: BTreeSet<PeerId>,
@@ -15,6 +17,10 @@ pub struct State {
     /// The last state reported in `friend.peerSeen`, per peer.
     pub reported: BTreeMap<PeerId, Reported>,
     pub status: Status,
+    /// The status last sent as `statusChanged` (recorded only once queued).
+    pub status_sent: Option<Status>,
+    /// A state notification found the host queue full: it is sent again shortly.
+    pub dirty: bool,
     /// Sends may use the app channel (the session started and has app messages).
     pub ready: bool,
     /// Notifications dropped because the host did not keep up.
@@ -30,11 +36,14 @@ pub struct Reported {
 impl State {
     pub fn new() -> Self {
         Self {
+            local_id: None,
             announced_id: None,
             scope: BTreeSet::new(),
             own: BTreeSet::new(),
             reported: BTreeMap::new(),
             status: Status::starting(),
+            status_sent: None,
+            dirty: false,
             ready: false,
             dropped: 0,
         }

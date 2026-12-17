@@ -1,0 +1,20 @@
+{
+  "_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11",
+  "description": "friend.peerSeen: an own device (a peer the user made full) that is online at start is reported; lastSeenAtMs is absent while unknown.",
+  "direction": "host-sidecar",
+  "exchange": [
+    {
+      "expect": {
+        "jsonrpc": "2.0",
+        "method": "friend.peerSeen",
+        "params": {
+          "transport": {
+            "kind": "p2p",
+            "id": "OWN-0004"
+          },
+          "online": true
+        }
+      }
+    }
+  ]
+}

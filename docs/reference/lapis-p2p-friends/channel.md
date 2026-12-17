@@ -15,7 +15,8 @@ name, not copied.
 - `DaemonChannel` (`src/daemon/`): the real part that exists in today's daemon: local id,
   capability probe, peers with role, online state and features, peer events, reconnect and the
   real pairing. Its app methods are gated stubs (`set_topic` and `remove_topic` answer
-  `Missing`, `send` answers `Unavailable`) and never call the daemon for app messages. Its
+  `Missing`, or `Unsupported` when the daemon does list `app.messages` (it has the feature, this
+  client cannot use it yet); `send` answers `Unavailable`) and never call the daemon for app messages. Its
   `subscribe` gives peer events only. See [daemon.md](daemon.md).
 
 Both are tested on the same traits; `tests/daemon_*.rs` use a scripted `Daemon`, never a
@@ -81,22 +82,82 @@ sequence starts again after 1, 2, 4, 8, 16, 30 s.
 
 | Behaviour | Tests |
 | :--- | :--- |
-| `friend.send` is all-of: one task per unique transport, one result per entry in request order, a duplicate is sent once | `service_send.rs`: `send_delivers_to_every_transport_and_reports_each_one`, `all_of_not_any_of_sends_to_every_transport_even_after_the_first_delivery`, `duplicate_transports_are_sent_once_and_answered_once_per_entry`, `results_keep_request_order_when_sends_finish_out_of_order` |
-| Without `ttlSeconds` a send never queues (`queue: false`, `connectTimeoutSeconds: 0`); with it the message is queued for an offline peer | `send_to_an_offline_peer_without_ttl_is_unreachable_and_nothing_is_queued`, `send_to_an_offline_peer_with_ttl_is_queued_with_that_ttl`, `send_with_ttl_to_an_online_peer_is_delivered` |
-| Limits: ttl 1 to 604800, 46 KiB decoded (padded or unpadded base64), 32 transports; nothing is sent on a bad request | `ttl_zero_or_over_604800_is_a_bad_request`, `a_message_over_46_kib_is_too_large_and_never_sent`, `a_worst_case_46_kib_message_is_delivered_through_the_fake`, `more_than_32_transports_is_a_bad_request` |
-| Topic by the peer's role, looked up on every send (one `peers` call): `full` or `admin` is `lapis.friends.own`, anything else `lapis.friends` | `a_restricted_friend_gets_the_friends_topic`, `a_full_peer_gets_the_own_topic`, `an_admin_peer_gets_the_own_topic`, `the_role_is_looked_up_on_every_send` |
-| Every channel error is `unreachable`: foreign kind, invalid or unpaired id (nothing is sent), `-32003`, `-32005`, `-32002`; no app messages or no daemon likewise | `a_foreign_transport_kind_is_unreachable_without_a_send`, `an_invalid_or_unpaired_device_id_is_unreachable`, `p2p_32003_32005_and_32002_all_become_unreachable`, `without_app_messages_every_send_is_unreachable`, `with_the_daemon_down_every_send_is_unreachable` |
-| The bytes are never read: they pass through the wrapper `{"v":1,"m":...}` | `message_bytes_pass_through_untouched_even_when_they_look_like_json` |
-| The request is bounded by 45 s; transports are concurrent, so it takes the slowest one, not the sum; a send still pending at 45 s is `unreachable` | `a_slow_transport_does_not_delay_the_others_beyond_its_own_timeout`, `a_send_that_never_finishes_is_unreachable_after_45_seconds` |
+| `friend.send` is all-of: one task per unique transport, one result per entry in request order, a duplicate is sent once | `service_send.rs`: `send_delivers_to_every_transport_and_reports_each_one`, `all_of_not_any_of_sends_to_every_transport_even_after_the_first_delivery`; `service_send_edges.rs`: `duplicate_transports_are_sent_once_and_answered_once_per_entry`, `results_keep_request_order_when_sends_finish_out_of_order` |
+| Without `ttlSeconds` a send never queues (`queue: false`, `connectTimeoutSeconds: 0`); with it the message is queued for an offline peer | `service_send.rs`: `send_to_an_offline_peer_without_ttl_is_unreachable_and_nothing_is_queued`, `send_to_an_offline_peer_with_ttl_is_queued_with_that_ttl`, `send_with_ttl_to_an_online_peer_is_delivered`; `service_send_modes.rs` (a spy records the mode that reaches the channel): `a_send_without_ttl_is_direct_and_never_waits_for_a_connection`, `a_send_with_ttl_queues_with_that_ttl_and_never_waits_for_a_connection` |
+| Limits: ttl 1 to 604800, 46 KiB decoded (padded or unpadded base64), 32 transports; nothing is sent on a bad request | `service_send.rs`: `ttl_zero_or_over_604800_is_a_bad_request`, `a_message_over_46_kib_is_too_large_and_never_sent`, `a_worst_case_46_kib_message_is_delivered_through_the_fake`; `service_send_edges.rs`: `more_than_32_transports_is_a_bad_request` |
+| Topic by the peer's role, looked up on every send (one `peers` call): `full` or `admin` is `lapis.friends.own`, anything else `lapis.friends` | `service_send.rs`: `a_restricted_friend_gets_the_friends_topic`, `a_full_peer_gets_the_own_topic`, `an_admin_peer_gets_the_own_topic`, `the_role_is_looked_up_on_every_send` |
+| Every channel error is `unreachable`: foreign kind, invalid or unpaired id (nothing is sent), `-32003`, `-32005`, `-32002`; no app messages or no daemon likewise | `service_send_edges.rs`: `a_foreign_transport_kind_is_unreachable_without_a_send`, `an_invalid_or_unpaired_device_id_is_unreachable`, `p2p_32003_32005_and_32002_all_become_unreachable`, `without_app_messages_every_send_is_unreachable`, `with_the_daemon_down_every_send_is_unreachable` |
+| The bytes are never read: they pass through the wrapper `{"v":1,"m":...}` | `service_send_edges.rs`: `message_bytes_pass_through_untouched_even_when_they_look_like_json` |
+| The request is bounded by 45 s; transports are concurrent, so it takes the slowest one, not the sum; a send still pending at 45 s is `unreachable` | `service_send_edges.rs`: `a_slow_transport_does_not_delay_the_others_beyond_its_own_timeout`, `a_send_that_never_finishes_is_unreachable_after_45_seconds`; `service_send_modes.rs`: `transports_run_in_parallel_not_one_after_the_other` (two 30 s transports finish in about 30 s) |
 | Pairing: `pair_start` ttl 1 to 604800; `pair_accept` gives `{p2p, inviter id}`; the new contact is `restricted` and uses the friends topic only; a wrong or used pairing is `friends.pair-rejected`; a down daemon is `friends.unavailable` | `service_pair.rs` (all six) |
 | Startup registers `lapis.friends` (restricted, full, admin) and `lapis.friends.own` (full, admin) before it subscribes, only with app messages; a failure is retried 1, 2, 4 s | `service_start.rs`: `startup_registers_both_topics_with_the_right_roles`, `startup_without_app_messages_registers_nothing`, `a_topic_failure_is_retried_with_backoff_in_virtual_time` |
-| `friend.transportIds` only when the local id is new; a lost connection never sends an empty set; a reconnect registers the topics again | `startup_sends_transport_ids_with_the_local_device_id`, `transport_ids_are_not_resent_when_unchanged_after_a_reconnect`, `transport_ids_change_when_the_daemon_identity_changes`, `transport_ids_are_never_emptied_by_a_lost_connection`, `a_lost_connection_reconnects_with_backoff_and_registers_the_topics_again` |
-| Stopping leaves both topics registered (v0.2.0 A2); the subscription ends, so a sender gets `no receiver` | `stop_leaves_both_topics_registered_and_senders_get_no_receiver` |
+| `friend.transportIds` only when the local id is new; a lost connection never sends an empty set; a reconnect registers the topics again | `service_start.rs`: `startup_sends_transport_ids_with_the_local_device_id`, `transport_ids_are_not_resent_when_unchanged_after_a_reconnect`, `transport_ids_change_when_the_daemon_identity_changes`, `transport_ids_are_never_emptied_by_a_lost_connection`, `a_lost_connection_reconnects_with_backoff_and_registers_the_topics_again` |
+| Stopping leaves both topics registered (v0.2.0 A2); the subscription ends, so a sender gets `no receiver` | `service_start.rs`: `stop_leaves_both_topics_registered_and_senders_get_no_receiver` |
 | Receive: wrapper strict, decoded at most 46 KiB, topic one of the two, own topic only from a `full` or `admin` sender; anything else is dropped with a log line that has no content | `service_receive.rs`: `a_friends_topic_message_becomes_friend_received_with_the_same_bytes`, `an_own_topic_message_from_a_full_peer_is_forwarded`, `an_own_topic_message_from_a_restricted_peer_is_dropped`, `a_message_on_another_topic_is_ignored`, `data_that_is_not_the_wrapper_is_dropped`, `a_decoded_message_over_46_kib_is_dropped`, `the_transport_is_p2p_plus_the_senders_device_id`, `messages_keep_their_arrival_order`, `received_bytes_and_peer_names_are_never_logged` |
-| A full notification queue drops the newest and logs a count | `a_full_notification_queue_drops_the_newest_and_logs_a_count` |
+| A full notification queue drops the newest and logs a count | `service_receive.rs`: `a_full_notification_queue_drops_the_newest_and_logs_a_count` |
 | `friend.peerSeen` scope (Q8): peers named in a send, received from or accepted by pairing, plus every `full` or `admin` peer; a snapshot at each session start, then only changes; `lastSeenAtMs` absent unless the channel supplies it | `service_seen.rs` (all nine), `a_received_message_adds_the_sender_to_the_peer_seen_scope` |
-| Status `{daemon, appMessages, problem?}`; problems `p2p.app-messages-missing`, `p2p.daemon-not-configured`, `p2p.daemon-unavailable`, `p2p.topics-failed`; `statusChanged` once per change | `service_status.rs` (all seven) |
+| Status `{daemon, appMessages, problem?}`; problems `p2p.app-messages-missing`, `p2p.daemon-not-configured`, `p2p.daemon-unavailable`, `p2p.topics-failed`; `statusChanged` once per change | `service_status.rs` (all seven); `daemon_events.rs`: `status_blames_the_client_not_the_daemon_when_the_feature_is_listed` |
+| A full host queue loses no state: `friend.transportIds`, `statusChanged` and `friend.peerSeen` are recorded as sent only once queued and are sent again about a second later from the latest state | `service_backpressure.rs`: `a_full_host_queue_loses_neither_transport_ids_nor_status_nor_peer_seen`, `a_peer_state_that_found_no_room_is_reported_later` |
+| The reconnect backoff is 1, 2, 4, 8, 16 and then 30 s for ever | `service_start.rs`: `the_backoff_between_attempts_is_capped_at_30_seconds` |
+| Real channel, today's daemon: `config.changed` re-reads the peers (today's daemon has no `peer.added`/`removed`/`updated`); a daemon that lists `app.messages` is answered `Unsupported` (status problem `p2p.app-messages-unsupported-client`, not `p2p.app-messages-missing`); dropping the event stream closes the reader thread's connection within about 100 ms | `daemon_events.rs` |
+| Real pairing: a failed peer-list read is retried once and never treated as "everyone is new"; a `deviceId` in the result needs no list | `daemon_pairing.rs`: `pair_accept_retries_a_failed_peer_list_once`, `pair_accept_does_not_treat_every_peer_as_new_when_the_list_stays_unreadable`, `pair_accept_with_a_device_id_in_the_result_needs_no_peer_list` |
+| The wire: initialize, refusals, framing, shutdown (topics stay), the five requests, in-flight limit and cancel, every notification as one line | `wire_lifecycle.rs`, `wire_friend.rs`, `wire_notifications.rs`, `binary.rs` (the real process, no daemon) |
+| Provisional contract fixtures and their replay | `contract_fixtures.rs`, `contract_replay.rs` |
 
 The send path never reports a network failure as an error: only a bad request, an oversized
 message or a pairing failure is an error. The contract's open question (Q4) is decided here:
 the role is the only signal the sidecar has, so the topic follows the peer's role.
+
+## Replace when real
+
+The checklist for the day lapis-core v0.1.0-beta.11 is tagged and lapis-p2p ships `app.messages`
+(`v1.app.*`, typed `v1.app.topics.*`, roles semantics, immediate nack, the capability feature).
+Nothing merges to `dev` before both.
+
+The lapis-p2p side, in this crate:
+
+- [ ] `src/daemon/app.rs` only: `set_topic` (`v1.app.topics.set {topic, roles}`), `remove_topic`
+  (`v1.app.topics.remove {topic}`), `send` (`v1.app.send {peer, topic, data, queue?, ttlSeconds?,
+  connectTimeoutSeconds?}` giving `{id, state}`; map `-32003`, `-32005`, `-32002`, `-32602` and
+  `error.data.reason` to `SendError`), and the `v1.app.*` literals. Drop `ChannelError::Unsupported`
+  and the status problem `p2p.app-messages-unsupported-client` with it.
+- [ ] `src/daemon/events.rs`: when the daemon has `app.messages`, subscribe to `app.message` (with
+  the `topics` filter `[lapis.friends, lapis.friends.own]`), `app.delivered`, `app.expired` and
+  `app.denied` and map them to `ChannelEvent`. **Omit the `topics` member of
+  `v1.events.subscribe` when the filter is empty, and when the daemon lacks `app.messages`**
+  (never send an empty list).
+- [ ] `src/daemon/peers.rs`: read `peers.Status.lastSeenAt` into `PeerInfo::last_seen_at_ms`.
+- [ ] `src/daemon/pairing.rs`: send `intent: contact` once the pairing-intent capability exists
+  (strict decoding refuses it before).
+- [ ] Docs: [daemon.md](daemon.md) gets the `v1.app.*` entries with Since set; this checklist is
+  ticked.
+
+Tests to add or move:
+
+- [ ] Make `tests/fake_delivery.rs`, `fake_queue.rs` and `fake_rate.rs` generic over a small `Rig`
+  trait so the same scenarios (the handover acceptance tests 1 to 5) also run against a real
+  two-daemon setup as `#[ignore]` live tests (daemon path from an environment variable, never
+  hardcoded). Where the fake differs from the real daemon, fix the fake, not the scenario.
+- [ ] Re-answer Q10 (a) to (e) with the real behaviour: rate-limit surfacing, subscribe patterns,
+  topic lifetime, the `pair.accept` result.
+
+The lapis-core side:
+
+- [ ] Bump every lapis-core pin to `v0.1.0-beta.11` (crates, workflows, docs) and re-vendor all of
+  `fixtures/core` with the blob hashes in its README.
+- [ ] Vendor core's friend fixtures into `fixtures/core/sidecar/friends/`, delete
+  `fixtures/p2p-friends/contract/`, shrink `FILES` in `tests/contract_fixtures.rs` (the test
+  `no_core_friend_fixtures_are_vendored_yet` fails the moment both exist), keep the replay test
+  pointed at the new folder, and reconcile any shape differences in `src/contract/` and the
+  Q-answers (sidecar kind, transport kind, base64, status, error codes, send time limit).
+- [ ] Flip `friends_permission_is_unknown_to_core_beta10` in `tests/manifest.rs` into "the host
+  reads the templates" with `Permission::Friends`, and run `ExtensionManifest::validate` on the
+  real templates.
+- [ ] Release wiring: `packaging/stage.ps1` and `stage.sh` (ValidateSet, case lists), the
+  `justfile` package and stage lists, the `package-check.yml` matrix, `release.yml` (tag prefix
+  `lapis-p2p-friends-v*` before `lapis-p2p-v*`), check that `lapis-extpack` accepts the permission,
+  version bump if needed. The user adds the tag rules to the release environment.
+- [ ] The status problem `p2p.app-messages-missing` stays for old daemons but must never appear
+  against a daemon that has the feature.
+- [ ] Then merge `feat/p9-ext-01-friends` to `dev` (Planner, Worker, Auditor again for the
+  real-channel phase).

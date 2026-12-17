@@ -18,6 +18,7 @@ pub enum ErrorCode {
     PairRejected,
     Unavailable,
     AppMessagesMissing,
+    AppMessagesUnsupportedClient,
     DaemonNotConfigured,
     DaemonUnavailable,
     TopicsFailed,
@@ -25,13 +26,14 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every code, in documentation order.
-    pub const ALL: [ErrorCode; 9] = [
+    pub const ALL: [ErrorCode; 10] = [
         ErrorCode::BadRequest,
         ErrorCode::TooLarge,
         ErrorCode::PairFailed,
         ErrorCode::PairRejected,
         ErrorCode::Unavailable,
         ErrorCode::AppMessagesMissing,
+        ErrorCode::AppMessagesUnsupportedClient,
         ErrorCode::DaemonNotConfigured,
         ErrorCode::DaemonUnavailable,
         ErrorCode::TopicsFailed,
@@ -45,6 +47,7 @@ impl ErrorCode {
             ErrorCode::PairRejected => "friends.pair-rejected",
             ErrorCode::Unavailable => "friends.unavailable",
             ErrorCode::AppMessagesMissing => "p2p.app-messages-missing",
+            ErrorCode::AppMessagesUnsupportedClient => "p2p.app-messages-unsupported-client",
             ErrorCode::DaemonNotConfigured => "p2p.daemon-not-configured",
             ErrorCode::DaemonUnavailable => "p2p.daemon-unavailable",
             ErrorCode::TopicsFailed => "p2p.topics-failed",

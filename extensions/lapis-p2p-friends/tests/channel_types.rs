@@ -144,7 +144,7 @@ fn error_codes_are_unique_and_match_the_core_pattern() {
         );
         assert!(seen.insert(text), "duplicate {text}");
     }
-    assert_eq!(seen.len(), 9);
+    assert_eq!(seen.len(), 10);
 }
 
 #[test]

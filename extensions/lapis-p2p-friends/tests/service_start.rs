@@ -169,3 +169,24 @@ async fn stop_leaves_both_topics_registered_and_senders_get_no_receiver() {
 }
 
 use lapis_p2p_friends::channel::AppChannel;
+
+#[tokio::test(start_paused = true)]
+async fn the_backoff_between_attempts_is_capped_at_30_seconds() {
+    let rig = Rig::new();
+    rig.spy
+        .fail_topics
+        .store(100, std::sync::atomic::Ordering::SeqCst);
+    rig.service.start();
+    settle().await;
+    // Attempts at 0, 1, 3, 7, 15, 31 s (waits 1, 2, 4, 8, 16), then every 30 s.
+    for wait in [1, 2, 4, 8, 16, 30, 30, 30] {
+        advance(wait).await;
+    }
+    let times = rig.spy.topic_times();
+    let first = times[0];
+    let offsets: Vec<u64> = times
+        .iter()
+        .map(|t| t.duration_since(first).as_secs())
+        .collect();
+    assert_eq!(offsets, [0, 1, 3, 7, 15, 31, 61, 91, 121]);
+}

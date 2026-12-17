@@ -70,6 +70,17 @@ async fn peers_carry_the_features_the_peer_announced() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn an_offline_peer_reports_no_features() {
+    let t = Trio::new();
+    t.net.set_online(&t.b, false);
+    let peers = t.a.peers().await.unwrap();
+    assert!(!peers[0].online);
+    assert!(peers[0].features.is_empty());
+    t.net.set_online(&t.b, true);
+    assert_eq!(t.a.peers().await.unwrap()[0].features, ["app.messages"]);
+}
+
+#[tokio::test(start_paused = true)]
 async fn restoring_the_connection_allows_subscribing_again() {
     let t = Trio::new();
     t.net.drop_connection(&t.a);

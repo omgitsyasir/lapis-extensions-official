@@ -10,6 +10,11 @@ status object; they are never sent as request errors.
 `ErrorCode::retryable` is true for `friends.unavailable`, `p2p.daemon-unavailable` and
 `p2p.topics-failed` (daemon trouble only).
 
+On the wire a `friend.*` request error is `{code, message, data: {code, retryable}}`: the JSON-RPC
+code is `-32602` for `friends.bad-request` and `-32000` for every other `friends.*` code; the
+protocol-level codes are the last four entries below. A `friend.send` never fails for network
+reasons.
+
 ## Codes
 
 ### `friends.bad-request`
@@ -155,3 +160,83 @@ status object; they are never sent as request errors.
 **Example** `{"code":"p2p.topics-failed","message":"..."}` as the `problem` of `status`
 
 **Notes** `ErrorCode::TopicsFailed`. Cleared on the next success.
+
+### `p2p.app-messages-unsupported-client`
+
+**Since** 0.1.0-beta.1
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** Status problem: the daemon lists `app.messages`, but this build of the sidecar cannot use it yet (the real app channel is not written). The sidecar registers no topic and every send is `unreachable`; peer state and pairing work. Retryable: no (a newer sidecar fixes it).
+
+**Events** n/a
+
+**Example** `{"code":"p2p.app-messages-unsupported-client","message":"..."}` as the `problem` of `status`, with `appMessages` `available`
+
+**Notes** `ErrorCode::AppMessagesUnsupportedClient`; provisional, to be removed when `src/daemon/app.rs` is real ([channel.md](channel.md)). It exists so the status never says the daemon lacks a feature it has.
+
+### `-32000`
+
+**Since** 0.1.0-beta.1
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** The JSON-RPC server error of a `friend.*` request, always with `data: {code, retryable}`: `friends.too-large`, `friends.pair-failed`, `friends.pair-rejected`, `friends.unavailable`.
+
+**Events** n/a
+
+**Example** `{"code":-32000,"message":"friends.too-large: message is 47105 bytes, the limit is 47104","data":{"code":"friends.too-large","retryable":false}}`
+
+**Notes** `src/wire.rs` `SERVER_ERROR`; rendered in `src/wire/decode.rs`.
+
+### `-32600`
+
+**Since** 0.1.0-beta.1
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** A request other than `initialize` arrived before `initialize` ("send initialize first"). No `data`.
+
+**Events** n/a
+
+**Example** `{"code":-32600,"message":"send initialize first"}`
+
+**Notes** `src/wire.rs` `INVALID_REQUEST`.
+
+### `-32601`
+
+**Since** 0.1.0-beta.1
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** Method not found: a request whose method is none of `initialize`, `status`, `friend.send`, `friend.pairStart`, `friend.pairAccept`. No `data`. Unknown notifications are ignored, never answered.
+
+**Events** n/a
+
+**Example** `{"code":-32601,"message":"method not found"}`
+
+**Notes** `src/wire.rs` `METHOD_NOT_FOUND`; answered before initialize too.
+
+### `-32602`
+
+**Since** 0.1.0-beta.1
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** Invalid params of a `friend.*` request, with `data.code` `friends.bad-request`: a missing or mistyped member, a `ttlSeconds` out of range, invalid base64, a malformed transport, a pairing of 0 or over 2048 bytes. The message never repeats a value.
+
+**Events** n/a
+
+**Example** `{"code":-32602,"message":"the params are missing or malformed","data":{"code":"friends.bad-request","retryable":false}}`
+
+**Notes** `src/wire.rs` `INVALID_PARAMS`.

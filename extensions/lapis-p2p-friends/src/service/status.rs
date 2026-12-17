@@ -89,14 +89,25 @@ impl Status {
 
 impl<C, P> super::Shared<C, P> {
     /// Replaces the status; `statusChanged` is sent once per change, never for the same status.
+    /// A status the host queue had no room for is sent again by [`Self::resend_status`].
     pub(super) fn set_status(&self, status: Status) {
-        {
-            let mut state = self.lock_state();
-            if state.status == status {
+        self.lock_state().status = status;
+        self.resend_status();
+    }
+
+    /// Sends the current status unless that exact status was already queued.
+    pub(super) fn resend_status(&self) {
+        let status = {
+            let state = self.lock_state();
+            if state.status_sent.as_ref() == Some(&state.status) {
                 return;
             }
-            state.status = status.clone();
+            state.status.clone()
+        };
+        if self.emit(super::Notification::StatusChanged(status.clone())) {
+            self.lock_state().status_sent = Some(status);
+        } else {
+            self.mark_dirty();
         }
-        self.emit(super::Notification::StatusChanged(status));
     }
 }

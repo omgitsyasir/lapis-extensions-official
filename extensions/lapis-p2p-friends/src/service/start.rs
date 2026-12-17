@@ -11,7 +11,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::watch;
 
 use super::status::{AppMessages, Problem, Status};
-use super::{Notification, Shared};
+use super::{Notification, Shared, RETRY_AFTER};
 use crate::channel::{AppChannel, ChannelError, ChannelEvent, Pairing, PeerId, Role, TopicSpec};
 use crate::contract::notify::TransportIdsParams;
 use crate::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS, TOPIC_OWN};
@@ -81,10 +81,15 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             Err(e) => return self.daemon_down(&e),
         }
         let mut app = features.app_messages;
+        let mut unsupported = false;
         if app {
             match self.register_topics().await {
                 Ok(()) => {}
                 Err(ChannelError::Missing) => app = false,
+                Err(ChannelError::Unsupported) => {
+                    app = false;
+                    unsupported = true;
+                }
                 Err(ChannelError::Unavailable) => {
                     return self.daemon_down(&ChannelError::Unavailable)
                 }
@@ -106,6 +111,13 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         };
         if app {
             self.set_status(Status::connected(AppMessages::Available, None));
+        } else if unsupported {
+            let problem = Problem {
+                code: ErrorCode::AppMessagesUnsupportedClient,
+                message: "the daemon has app messages but this sidecar cannot use them yet; sends are unreachable"
+                    .to_owned(),
+            };
+            self.set_status(Status::connected(AppMessages::Available, Some(problem)));
         } else {
             let problem = Problem {
                 code: ErrorCode::AppMessagesMissing,
@@ -150,20 +162,47 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
     /// `friend.transportIds`, only when this device's id is new to core. Never empty: a lost
     /// connection says nothing (core re-issues certificates on every change).
     fn announce(&self, id: &PeerId) {
-        {
-            let mut state = self.lock_state();
-            if state.announced_id.as_ref() == Some(id) {
-                return;
+        self.lock_state().local_id = Some(id.clone());
+        self.announce_pending();
+    }
+
+    /// Sends the announcement if the current id is not the announced one; recorded as
+    /// announced only once queued.
+    fn announce_pending(&self) {
+        let id = {
+            let state = self.lock_state();
+            match &state.local_id {
+                Some(id) if state.announced_id.as_ref() != Some(id) => id.clone(),
+                _ => return,
             }
-            state.announced_id = Some(id.clone());
+        };
+        let ids = vec![TransportId::p2p(&id)];
+        if self.emit(Notification::TransportIds(TransportIdsParams { ids })) {
+            self.lock_state().announced_id = Some(id);
+        } else {
+            self.mark_dirty();
         }
-        self.emit(Notification::TransportIds(TransportIdsParams {
-            ids: vec![TransportId::p2p(id)],
-        }));
+    }
+
+    /// The host queue was full: send the latest of every state notification again.
+    async fn resend_state(&self) {
+        self.lock_state().dirty = false;
+        self.announce_pending();
+        self.resend_status();
+        self.resync_seen().await;
     }
 
     async fn event_loop(&self, events: &mut UnboundedReceiver<ChannelEvent>) {
-        while let Some(event) = events.recv().await {
+        loop {
+            let dirty = self.lock_state().dirty;
+            let event = tokio::select! {
+                event = events.recv() => event,
+                () = tokio::time::sleep(RETRY_AFTER), if dirty => {
+                    self.resend_state().await;
+                    continue;
+                }
+            };
+            let Some(event) = event else { return };
             match event {
                 ChannelEvent::Message(incoming) => self.on_message(incoming).await,
                 ChannelEvent::PeerOnline(peer) => self.on_peer_state(&peer, true),

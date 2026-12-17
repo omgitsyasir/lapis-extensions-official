@@ -1,0 +1,32 @@
+{
+  "_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11",
+  "description": "friend.pairAccept takes the pairing text of another device and answers the transport of the device that invited.",
+  "direction": "host-sidecar",
+  "world": {
+    "pairInviteFrom": "OTHER-0005"
+  },
+  "exchange": [
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "friend.pairAccept",
+        "params": {
+          "pairing": "<invite>"
+        }
+      }
+    },
+    {
+      "expect": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "transport": {
+            "kind": "p2p",
+            "id": "OTHER-0005"
+          }
+        }
+      }
+    }
+  ]
+}

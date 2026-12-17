@@ -178,3 +178,69 @@ async fn pairing_while_the_daemon_is_down_is_unavailable() {
         PairError::Unavailable
     );
 }
+
+fn list_error() -> Result<serde_json::Value, RpcError> {
+    Err(RpcError::Rpc {
+        code: -32603,
+        message: "internal".to_owned(),
+    })
+}
+
+#[tokio::test(start_paused = true)]
+async fn pair_accept_retries_a_failed_peer_list_once() {
+    let daemon = ScriptedDaemon::new()
+        .then("v1.peers.list", list_error())
+        .then("v1.peers.list", Ok(json!([peer(OTHER)])))
+        .answer("v1.peers.list", json!([peer(OTHER), peer(FRIEND)]))
+        .answer("v1.pair.accept", json!({}));
+    let (channel, _events) = channel_over(&daemon, ME);
+    assert_eq!(channel.pair_accept(INVITE).await.unwrap(), pid(FRIEND));
+    let lists = daemon
+        .calls()
+        .iter()
+        .filter(|c| *c == "v1.peers.list")
+        .count();
+    assert_eq!(
+        lists, 3,
+        "two reads before the accept (one retry), one after"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn pair_accept_does_not_treat_every_peer_as_new_when_the_list_stays_unreadable() {
+    let daemon = ScriptedDaemon::new()
+        .then("v1.peers.list", list_error())
+        .then("v1.peers.list", list_error())
+        .answer("v1.peers.list", json!([peer(FRIEND)]))
+        .answer("v1.pair.accept", json!({}));
+    let (channel, events) = channel_over(&daemon, ME);
+    let mut rx = channel.subscribe(&[]).await.unwrap();
+    // A pair.succeeded event is not enough to trust a pairing when "new" cannot be told.
+    events
+        .send(event("pair.succeeded", json!({ "deviceId": FRIEND })))
+        .unwrap();
+    events.send(peer_event("peer.connected", FRIEND)).unwrap();
+    assert_eq!(
+        rx.recv().await.unwrap(),
+        ChannelEvent::PeerOnline(pid(FRIEND))
+    );
+    assert!(matches!(
+        channel.pair_accept(INVITE).await,
+        Err(PairError::Failed(_))
+    ));
+}
+
+#[tokio::test(start_paused = true)]
+async fn pair_accept_with_a_device_id_in_the_result_needs_no_peer_list() {
+    let daemon = ScriptedDaemon::new()
+        .fail(
+            "v1.peers.list",
+            RpcError::Rpc {
+                code: -32603,
+                message: "x".to_owned(),
+            },
+        )
+        .answer("v1.pair.accept", json!({ "deviceId": FRIEND }));
+    let (channel, _events) = channel_over(&daemon, ME);
+    assert_eq!(channel.pair_accept(INVITE).await.unwrap(), pid(FRIEND));
+}

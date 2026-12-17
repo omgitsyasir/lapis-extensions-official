@@ -6,10 +6,17 @@ knows. Core owns friend records, envelopes, signatures, forwarding and deduplica
 sidecar never reads a message.
 
 **Status: contract-first, not released.** It is built against the agreed contract
-`p9-identity-friends` (lapis-program). Core v0.1.0-beta.11 (which knows the `friends`
-permission) and the lapis-p2p app channel (`app.messages`, `v1.app.*`) are pending, so nothing
-is packaged or published and nothing merges to `dev` yet. Core stays pinned at
-`v0.1.0-beta.10`.
+`p9-identity-friends` and the lapis-p2p v0.2.0 contract (both in lapis-program, by name, not
+copied). The wire, the binary, the manifests and provisional contract fixtures are done and
+tested offline on virtual time. What is pending: core v0.1.0-beta.11 (which knows the `friends`
+permission and publishes the real `friend.*` shapes and fixtures) and the lapis-p2p app channel
+(`app.messages`, `v1.app.*`). Nothing is packaged or published and nothing merges to `dev` until
+both exist; core stays pinned at `v0.1.0-beta.10`. Against today's daemon the binary works as far
+as the daemon goes: transport ids, online state and pairing are live, every send is
+`unreachable`, and the status names `p2p.app-messages-missing` (or
+`p2p.app-messages-unsupported-client` for a daemon that has the feature). The list of what to
+replace is in [channel.md](channel.md) ("Replace when real"). Wire: [methods.md](methods.md);
+manifest: [manifest.md](manifest.md).
 
 ## The seam
 
@@ -44,3 +51,41 @@ Without it the sidecar still starts and its status names `p2p.daemon-not-configu
 after a loss; see [daemon.md](daemon.md).
 
 Errors: [errors.md](errors.md). The seam and the fake: [channel.md](channel.md).
+
+## Process and environment
+
+One process, started by the engine with a cleared environment; it serves stdin and stdout until
+`shutdown` or the end of stdin, then exits 0. Diagnostics go to stderr, never message bytes, peer
+names, params or host params.
+
+### `LAPIS_EXTENSION_CONFIG`
+
+**Since** 0.1.0-beta.1
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** Not set, missing, over 64 KiB, not JSON, or without a valid `daemon.controlAddress`: the sidecar runs not configured (status `notConfigured`, problem [`p2p.daemon-not-configured`](errors.md#p2pdaemon-not-configured)); every send is `unreachable`.
+
+**Events** n/a
+
+**Example** `LAPIS_EXTENSION_CONFIG=<dataDir>/.lapis/extension-config.json`
+
+**Notes** Read once at start by `src/main.rs`; see Configuration above.
+
+### `LAPIS_EXTENSION_KIND`
+
+**Since** 0.1.0-beta.1
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** n/a
+
+**Events** n/a
+
+**Example** `LAPIS_EXTENSION_KIND=Service`
+
+**Notes** Compared with `Service`; any other value, or none, only adds a stderr line, and the Service protocol is served anyway.

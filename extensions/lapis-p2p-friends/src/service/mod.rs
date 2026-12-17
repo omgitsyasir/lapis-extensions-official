@@ -18,7 +18,6 @@ pub mod status;
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use tokio::sync::mpsc::error::TrySendError;
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 
@@ -27,6 +26,9 @@ pub use status::{AppMessages, DaemonState, Problem, Status};
 use crate::channel::{AppChannel, Pairing};
 use crate::contract::notify::{PeerSeenParams, ReceivedParams, TransportIdsParams};
 use state::State;
+
+/// How long after a full host queue the latest state is sent again.
+pub const RETRY_AFTER: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// Where log lines go. Lines never carry message bytes or peer names.
 pub type LogFn = Arc<dyn Fn(&str) + Send + Sync>;
@@ -153,19 +155,30 @@ impl<C, P> Shared<C, P> {
     }
 
     /// Queues a notification; when the host is slow and the queue is full the newest is
-    /// dropped and counted (the count is logged at 1, 2, 4, 8, ...).
-    pub(crate) fn emit(&self, notification: Notification) {
-        if let Err(TrySendError::Full(_)) = self.notices.try_send(notification) {
-            let dropped = {
-                let mut state = self.lock_state();
-                state.dropped += 1;
-                state.dropped
-            };
-            if dropped.is_power_of_two() {
-                self.log(&format!(
-                    "the host is not keeping up: {dropped} notification(s) dropped"
-                ));
+    /// dropped and counted (the count is logged at 1, 2, 4, 8, ...). Returns whether it was
+    /// queued: state notifications are recorded as sent only then, and sent again later.
+    pub(crate) fn emit(&self, notification: Notification) -> bool {
+        match self.notices.try_send(notification) {
+            Ok(()) => true,
+            Err(_) => {
+                let dropped = {
+                    let mut state = self.lock_state();
+                    state.dropped += 1;
+                    state.dropped
+                };
+                if dropped.is_power_of_two() {
+                    self.log(&format!(
+                        "the host is not keeping up: {dropped} notification(s) dropped"
+                    ));
+                }
+                false
             }
         }
+    }
+
+    /// Remembers that a state notification was not queued; the event loop sends the latest
+    /// state again after [`RETRY_AFTER`].
+    pub(crate) fn mark_dirty(&self) {
+        self.lock_state().dirty = true;
     }
 }

@@ -65,6 +65,9 @@ Everything that uses `lapis-core` pins the tag `v0.1.0-beta.10`:
 - `extensions/lapis-discord/Cargo.toml`: dev-dependency `lapis-domain` (its
   `tests/schemas.rs`, `tests/settings_launcher.rs` and `tests/manifest.rs` check the two
   settings schemas and the manifest templates with core's checkers and `SERVICE_EVENTS`).
+- `extensions/lapis-p2p-friends/Cargo.toml`: dev-dependency `lapis-domain` (its `tests/manifest.rs`
+  reads the manifest templates with core's types; the permission `friends` is unknown at
+  beta.10, and that gap is pinned by a test).
 - `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
   the same name overrides it), used to build `lapis-extpack`.
 - `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.10` and
@@ -79,6 +82,12 @@ OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stag
 accept it (`lapis-discord <windows|linux>`); its kind `Service` with the `library` permission,
 `service.events` and an inline `gameSettingsSchema` needs a `lapis-extpack` of
 `v0.1.0-beta.10` or later.
+
+`extensions/lapis-p2p-friends` is contract-first and not released: `just stage` and `just package`
+do not list it (core beta.10 does not know its permission `friends`). Its in-process fake
+network (`src/fake/`) sits behind the cargo feature `fake`, off in the shipped binary; every
+test binary gets it through a self dev-dependency, so `cargo test --workspace` enables it
+without any flag. `cargo build --release -p lapis-p2p-friends` does not contain it.
 
 `Cargo.lock` holds five crates from the `lapis-core` git source: `lapis-domain`,
 `lapis-extensions`, `lapis-fs`, and the transitive `lapis-store` and `lapis-transfers`, one
@@ -109,7 +118,8 @@ CI and `just verify` always use the pinned tag.
 
 - Tests read committed fixtures only: `fixtures/steam/` (Steam answers and expected outputs for
   `lapis-meta-steam`) and `fixtures/p2p/` (fake-daemon scenarios and a small game tree for
-  `lapis-p2p`) and `fixtures/core/` (copies of lapis-core protocol fixtures at the pinned tag,
+  `lapis-p2p`) and `fixtures/p2p-friends/contract/` (provisional, contract-derived `lapis-p2p-friends` wire
+  fixtures, replaced by core's at beta.11) and `fixtures/core/` (copies of lapis-core protocol fixtures at the pinned tag,
   read by `lapis-meta-steam`'s `tests/too_wide.rs` and, for `sidecar/`, by
   `lapis-remote-store`'s `tests/conformance_*.rs`).
 - `fixtures/mock_dumps/` is gitignored: raw local Steam dumps that some fixtures were trimmed

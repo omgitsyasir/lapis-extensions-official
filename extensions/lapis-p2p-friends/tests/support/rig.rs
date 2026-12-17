@@ -28,6 +28,8 @@ pub struct Spy {
     pub inner: FakeNode,
     pub topic_calls: Arc<Mutex<Vec<(Instant, String)>>>,
     pub sends: Arc<Mutex<Vec<(PeerId, String)>>>,
+    /// The mode of every send, in call order.
+    pub modes: Arc<Mutex<Vec<SendMode>>>,
     pub peers_calls: Arc<AtomicUsize>,
     /// The next this-many `set_topic` calls fail.
     pub fail_topics: Arc<AtomicU32>,
@@ -46,6 +48,7 @@ impl Spy {
             inner,
             topic_calls: Arc::default(),
             sends: Arc::default(),
+            modes: Arc::default(),
             peers_calls: Arc::default(),
             fail_topics: Arc::default(),
             last_seen: Arc::default(),
@@ -128,6 +131,7 @@ impl AppChannel for Spy {
             .lock()
             .unwrap()
             .push((peer.clone(), topic.to_owned()));
+        self.modes.lock().unwrap().push(mode);
         let delay = *self.send_delay.lock().unwrap();
         if let Some(delay) = delay {
             tokio::time::sleep(delay).await;

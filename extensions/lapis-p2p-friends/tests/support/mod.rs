@@ -1,6 +1,8 @@
 //! Shared helpers of the fake-network tests (paused time only).
 #![allow(dead_code)]
 
+pub mod fixture;
+pub mod host;
 pub mod rig;
 pub mod scripted_daemon;
 pub mod sends;

@@ -18,6 +18,10 @@ fake = []
 [lib]
 name = "lapis_p2p_friends"
 
+[[bin]]
+name = "lapis-p2p-friends"
+path = "src/main.rs"
+
 [dependencies]
 lapis-p2p = { path = "../lapis-p2p" }
 base64 = "0.22"

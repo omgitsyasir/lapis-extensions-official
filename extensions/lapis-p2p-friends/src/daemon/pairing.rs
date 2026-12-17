@@ -41,10 +41,15 @@ fn device_of(result: &Value) -> Option<PeerId> {
 }
 
 impl DaemonChannel {
-    /// The peers the daemon trusts now (for the accept fallback).
+    /// The peers the daemon trusts now. One failed look is retried once; `None` means the
+    /// list is unknown (the caller must not treat every peer as new).
     async fn known_ids(&self) -> Option<Vec<PeerId>> {
-        let peers = self.peers().await.ok()?;
-        Some(peers.into_iter().map(|p| p.device_id).collect())
+        for _ in 0..2 {
+            if let Ok(peers) = self.peers().await {
+                return Some(peers.into_iter().map(|p| p.device_id).collect());
+            }
+        }
+        None
     }
 }
 
@@ -66,7 +71,8 @@ impl Pairing for DaemonChannel {
     }
 
     /// The inviter's device id comes from the result (`peers.Status`). Failing that, the
-    /// devices that are new in `v1.peers.list` decide: a `pair.succeeded` event picks among
+    /// devices that are new in `v1.peers.list` (read before and after the accept, each
+    /// read retried once) decide: a `pair.succeeded` event picks among
     /// them, and a single new device is the one. Anything else is an error: the pairing
     /// happened, but this crate will not guess who it was with.
     async fn pair_accept(&self, pairing: &str) -> Result<PeerId, PairError> {
@@ -78,7 +84,11 @@ impl Pairing for DaemonChannel {
         if let Some(id) = device_of(&result) {
             return Ok(id);
         }
-        let known = before.unwrap_or_default();
+        let Some(known) = before else {
+            return Err(PairError::Failed(
+                "paired, but the peer list could not be read to tell with which device".to_owned(),
+            ));
+        };
         let fresh: Vec<PeerId> = self
             .known_ids()
             .await

@@ -12,8 +12,9 @@
 //!   `topics` member of `v1.events.subscribe` filters `app.*` events, and it must be omitted
 //!   (not sent empty) when the filter is empty.
 //!
-//! Until then every one of them answers [`ChannelError::Missing`] or
-//! [`SendError::Unavailable`] and never calls the daemon for app messages. The probe itself
+//! Until then every one of them answers [`ChannelError::Missing`] (no feature) or
+//! [`ChannelError::Unsupported`] (the daemon has it, this client cannot yet) or
+//! [`SendError::Unavailable`], and never calls the daemon for app messages. The probe itself
 //! is the one `v1.capabilities` call of `features.rs`.
 
 use serde_json::Value;
@@ -30,14 +31,23 @@ impl DaemonChannel {
         }
     }
 
+    /// What an app call answers until it is real: [`ChannelError::Missing`] for a daemon
+    /// without the feature, [`ChannelError::Unsupported`] for one that has it (the daemon is
+    /// fine, this client is not ready), so the status never blames the daemon wrongly.
+    async fn not_yet(&self) -> ChannelError {
+        match self.has_app_messages().await {
+            Ok(true) => ChannelError::Unsupported,
+            Ok(false) => ChannelError::Missing,
+            Err(e) => e,
+        }
+    }
+
     pub(super) async fn app_set_topic(&self, _spec: TopicSpec) -> Result<(), ChannelError> {
-        self.has_app_messages().await?;
-        Err(ChannelError::Missing)
+        Err(self.not_yet().await)
     }
 
     pub(super) async fn app_remove_topic(&self, _topic: &str) -> Result<(), ChannelError> {
-        self.has_app_messages().await?;
-        Err(ChannelError::Missing)
+        Err(self.not_yet().await)
     }
 
     pub(super) async fn app_send(

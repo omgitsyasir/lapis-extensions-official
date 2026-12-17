@@ -1,0 +1,44 @@
+{
+  "_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11",
+  "description": "friend.send while the lapis-p2p daemon has no app messages: every transport is unreachable (the interim behaviour of the contract).",
+  "direction": "host-sidecar",
+  "world": {
+    "appMessages": false
+  },
+  "exchange": [
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "friend.send",
+        "params": {
+          "userId": "user-1",
+          "transportIds": [
+            {
+              "kind": "p2p",
+              "id": "FRIEND-0002"
+            }
+          ],
+          "message": "aGVsbG8="
+        }
+      }
+    },
+    {
+      "expect": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "results": [
+            {
+              "transport": {
+                "kind": "p2p",
+                "id": "FRIEND-0002"
+              },
+              "state": "unreachable"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

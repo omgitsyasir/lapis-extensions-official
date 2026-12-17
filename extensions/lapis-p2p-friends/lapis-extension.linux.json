@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "id": "lapis-p2p-friends",
+  "version": "0.1.0-beta.1",
+  "kind": "Service",
+  "displayName": "Friends transport (lapis-p2p)",
+  "permissions": [
+    "network",
+    "friends"
+  ],
+  "platforms": [
+    "linux"
+  ],
+  "entryPoints": [
+    "bin/lapis-p2p-friends"
+  ],
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "daemon": {
+        "type": "object",
+        "title": "lapis-p2p daemon",
+        "properties": {
+          "controlAddress": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024,
+            "title": "Control address",
+            "description": "The daemon's control socket (Unix) or named pipe (Windows), from its daemon.json. The launcher sets it."
+          }
+        }
+      }
+    }
+  },
+  "service": {
+    "start": "open"
+  }
+}

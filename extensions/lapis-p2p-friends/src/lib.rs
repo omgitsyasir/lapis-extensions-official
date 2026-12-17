@@ -17,6 +17,7 @@
 //! - [`service`]: the contract's behaviour on the seam (send, pairing, topics, transport ids,
 //!   receive, peerSeen, status), free of JSON-RPC.
 //! - [`error`]: the `friends.*` and `p2p.*` codes.
+//! - [`wire`]: the Service protocol v1 over stdin and stdout, `serve()`.
 //! - `fake` (cargo feature `fake`, tests only): an in-process network that implements both
 //!   traits with the behaviour the lapis-p2p handover specifies, on virtual time.
 //!
@@ -35,3 +36,6 @@ pub mod error;
 #[cfg(feature = "fake")]
 pub mod fake;
 pub mod service;
+pub mod wire;
+
+pub use wire::{serve, Deps as WireDeps};

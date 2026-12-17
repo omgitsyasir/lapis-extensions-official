@@ -8,8 +8,9 @@ are sent and absent optionals are left out.
 
 Calls made for this crate by `daemon::events::open_address`, which the opener in `main.rs`
 uses: `v1.status` (checks the daemon and gives this device's own id, which must be a valid
-device id) and `v1.events.subscribe` with the types `peer.*`, `pair.*` and `events.dropped`
-(`EVENT_TYPES`). They have entries in [../lapis-p2p/daemon.md](../lapis-p2p/daemon.md).
+device id) and `v1.events.subscribe` with the types `peer.*`, `pair.*`, `config.changed` and `events.dropped`
+(`EVENT_TYPES`; today's daemon has no `peer.added`, `peer.removed` or `peer.updated`, so
+`config.changed` is what tells the sidecar that roles or the peer list changed). They have entries in [../lapis-p2p/daemon.md](../lapis-p2p/daemon.md).
 
 Every call runs on a blocking thread (`spawn_blocking`); an `Unavailable` answer drops the
 connection so the next call opens it again. The app calls (`v1.app.*`) are not made yet: see
@@ -79,4 +80,4 @@ connection so the next call opens it again. The app calls (`v1.app.*`) are not m
 
 **Example** `{"jsonrpc":"2.0","id":5,"method":"v1.pair.accept","params":{"code":"lapis://pair?v=1&..."}}` → `{"result":{"deviceId":"BBBB-0002","role":"restricted"}}`
 
-**Notes** `Pairing::pair_accept`. The fallbacks (event, then peers diff) exist because the result shape is not documented by the daemon yet; the plan's question to the p2p owner is whether it always carries `deviceId`.
+**Notes** `Pairing::pair_accept`. lapis-p2p v0.2.0 section 11.7 answers the open question: the result is `peers.Status` with `deviceId`. Today's daemon may answer less, so the fallbacks stay: the peer list is read before the call (a failed read is retried once) and after it, and the devices that are new decide (a `pair.succeeded` event picks among several). If the list before could not be read the call fails with `friends.pair-failed` rather than treat every peer as new, and an event alone is never trusted.

@@ -20,29 +20,34 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
     }
 
     /// Reports a state unless it is the one already reported. An event carries no last-seen
-    /// time, so an unchanged online flag stays quiet.
+    /// time, so an unchanged online flag stays quiet. The state is recorded as reported only
+    /// once the notification is queued; otherwise the next re-read sends it.
     pub(super) fn report(&self, peer: &PeerId, online: bool, last_seen: Option<u64>) {
         {
-            let mut state = self.lock_state();
+            let state = self.lock_state();
             if let Some(previous) = state.reported.get(peer) {
                 let same_time = last_seen.is_none() || previous.last_seen_at_ms == last_seen;
                 if previous.online == online && same_time {
                     return;
                 }
             }
-            state.reported.insert(
+        }
+        let sent = self.emit(Notification::PeerSeen(PeerSeenParams {
+            transport: TransportId::p2p(peer),
+            online,
+            last_seen_at_ms: last_seen,
+        }));
+        if sent {
+            self.lock_state().reported.insert(
                 peer.clone(),
                 Reported {
                     online,
                     last_seen_at_ms: last_seen,
                 },
             );
+        } else {
+            self.mark_dirty();
         }
-        self.emit(Notification::PeerSeen(PeerSeenParams {
-            transport: TransportId::p2p(peer),
-            online,
-            last_seen_at_ms: last_seen,
-        }));
     }
 
     /// The start of a session: forget what was reported and send the snapshot.

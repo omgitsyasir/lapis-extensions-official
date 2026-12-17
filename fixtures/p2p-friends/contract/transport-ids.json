@@ -1,0 +1,21 @@
+{
+  "_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11",
+  "description": "friend.transportIds: after initialize the sidecar tells core the transports this device can be reached on (kind p2p, the daemon's device id). Sent when the id is new, never as an empty set.",
+  "direction": "host-sidecar",
+  "exchange": [
+    {
+      "expect": {
+        "jsonrpc": "2.0",
+        "method": "friend.transportIds",
+        "params": {
+          "ids": [
+            {
+              "kind": "p2p",
+              "id": "ME-0001"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

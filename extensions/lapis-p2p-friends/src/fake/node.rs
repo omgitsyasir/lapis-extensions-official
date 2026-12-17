@@ -53,7 +53,8 @@ impl AppChannel for FakeNode {
                 role: role.clone(),
                 online: w.nodes.get(id).is_some_and(|n| n.online),
                 last_seen_at_ms: None,
-                features: if w.nodes.get(id).is_some_and(|n| n.app_messages) {
+                // Features come with a connection (v0.2.0 A1): none for an offline peer.
+                features: if w.nodes.get(id).is_some_and(|n| n.online && n.app_messages) {
                     vec!["app.messages".to_owned()]
                 } else {
                     Vec::new()
