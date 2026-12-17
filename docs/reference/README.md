@@ -237,7 +237,7 @@ Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-
 Overview, data folders and environment: [lapis-p2p/README.md](lapis-p2p/README.md).
 Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 
-### lapis-p2p-friends (37 surfaces)
+### lapis-p2p-friends (38 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
@@ -276,11 +276,12 @@ Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 | daemon-rpc | `v1.peers.list` | [daemon.md](lapis-p2p-friends/daemon.md#v1peerslist) |
 | config | `daemon` | [manifest.md](lapis-p2p-friends/manifest.md#daemon) |
 | kind | `Service` | [manifest.md](lapis-p2p-friends/manifest.md#service) |
+| capability | `service:friends` | [manifest.md](lapis-p2p-friends/manifest.md#servicefriends) |
 | permission | `friends` | [manifest.md](lapis-p2p-friends/manifest.md#friends) |
 | permission | `network` | [manifest.md](lapis-p2p-friends/manifest.md#network) |
 | entry-point | `bin/lapis-p2p-friends` | [manifest.md](lapis-p2p-friends/manifest.md#binlapis-p2p-friends) |
 
-Overview, the channel seam and contract constants: [lapis-p2p-friends/README.md](lapis-p2p-friends/README.md); the wire is in [methods.md](lapis-p2p-friends/methods.md) and the manifest in [manifest.md](lapis-p2p-friends/manifest.md).
+Overview, the channel seam and contract constants: [lapis-p2p-friends/README.md](lapis-p2p-friends/README.md); the wire is in [methods.md](lapis-p2p-friends/methods.md) and the manifest (kind, capability, permissions, entry point) in [manifest.md](lapis-p2p-friends/manifest.md).
 
 ### lapis-p2p-sync (40 surfaces)
 

@@ -4,6 +4,9 @@
   "version": "0.1.0-beta.1",
   "kind": "Service",
   "displayName": "Friends transport (lapis-p2p)",
+  "provides": [
+    "service:friends"
+  ],
   "permissions": [
     "network",
     "friends"

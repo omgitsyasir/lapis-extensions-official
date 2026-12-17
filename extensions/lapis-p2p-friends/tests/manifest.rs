@@ -28,6 +28,7 @@ fn templates_are_exact() {
             "version": env!("CARGO_PKG_VERSION"),
             "kind": "Service",
             "displayName": "Friends transport (lapis-p2p)",
+            "provides": ["service:friends"],
             "permissions": ["network", "friends"],
             "platforms": [platform],
             "entryPoints": [entry],
@@ -79,7 +80,8 @@ fn the_host_reads_the_templates_when_the_friends_permission_is_swapped_out() {
         assert_eq!(m.schema_version, SCHEMA_VERSION);
         assert_eq!(m.kind, ExtensionKind::Service);
         assert_eq!(m.platforms, [platform]);
-        assert!(m.provides.is_empty());
+        let provides: Vec<String> = m.provides.iter().map(ToString::to_string).collect();
+        assert_eq!(provides, ["service:friends"]);
         m.files = m
             .entry_points
             .iter()
@@ -93,6 +95,20 @@ fn the_host_reads_the_templates_when_the_friends_permission_is_swapped_out() {
         assert_eq!(m.service_start(), Some(ServiceStart::Open));
         assert!(m.service_events().is_empty());
         check_config_schema(m.config_schema.as_ref().unwrap()).unwrap();
+    }
+}
+
+/// Core lists a Service only when it provides a `service:<key>` capability, so it never
+/// starts one without it.
+#[test]
+fn friends_manifest_declares_a_service_capability() {
+    for text in [WINDOWS, LINUX] {
+        let m = parsed(text);
+        let provides = m["provides"].as_array().unwrap();
+        assert!(!provides.is_empty());
+        for key in provides {
+            assert!(key.as_str().unwrap().starts_with("service:"), "{key}");
+        }
     }
 }
 
@@ -126,16 +142,10 @@ fn ids_and_entry_points_are_valid() {
 }
 
 #[test]
-fn there_is_no_provides_files_signature_remote_or_service_events() {
+fn there_is_no_files_signature_remote_or_service_events() {
     for text in [WINDOWS, LINUX] {
         let m = parsed(text);
-        for absent in [
-            "provides",
-            "files",
-            "signature",
-            "remote",
-            "gameSettingsSchema",
-        ] {
+        for absent in ["files", "signature", "remote", "gameSettingsSchema"] {
             assert!(m.get(absent).is_none(), "{absent}");
         }
         assert!(m["service"].get("events").is_none());

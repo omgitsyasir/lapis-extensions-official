@@ -19,6 +19,7 @@ beta.11 bump ([channel.md](channel.md), "Replace when real").
   "version": "0.1.0-beta.1",
   "kind": "Service",
   "displayName": "Friends transport (lapis-p2p)",
+  "provides": ["service:friends"],
   "permissions": ["network", "friends"],
   "platforms": ["windows"],
   "entryPoints": ["bin/lapis-p2p-friends.exe"],
@@ -27,8 +28,9 @@ beta.11 bump ([channel.md](channel.md), "Replace when real").
 }
 ```
 
-(`configSchema` shortened: the template also has titles and a description.) There is no
-`provides` (a `Service` provides no capability), no `service.events` (the sidecar listens to
+(`configSchema` shortened: the template also has titles and a description.) `provides` is
+`["service:friends"]`: core lists and starts a `Service` only when it provides a `service:<key>`
+capability ([lapis-extension-package.md][package], section Service). There is no `service.events` (the sidecar listens to
 no engine event, only to the lapis-p2p daemon) and no `gameSettingsSchema`.
 
 ### `Service`
@@ -46,6 +48,22 @@ no engine event, only to the lapis-p2p daemon) and no `gameSettingsSchema`.
 **Example** `"kind": "Service"`
 
 **Notes** A long-lived sidecar the engine starts with `LAPIS_EXTENSION_KIND=Service`; `service.start` is `open`, so it starts when the engine opens and stops at `shutdown`. The contract names no kind: Service is the planner's choice (decision Q1), kept in this file and `src/wire/handshake.rs` and asked of core. Its wire is in [methods.md](methods.md).
+
+### `service:friends`
+
+**Since** 0.1.0-beta.1
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** n/a
+
+**Events** n/a
+
+**Example** `"provides": ["service:friends"]`
+
+**Notes** The capability that makes core list and start this `Service` ([package], section Service).
 
 ### `network`
 

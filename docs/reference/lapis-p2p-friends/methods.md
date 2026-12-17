@@ -35,7 +35,7 @@ Before `initialize` every request except `initialize` itself is refused with [`-
 
 **Example** `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"kind":"Service","deviceId":"9e2a0000-0000-4000-8000-000000000001","engineVersion":"0.1.0-beta.10","hostParams":{}}}` answers `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}`.
 
-**Notes** The only code that knows what this sidecar reads from `initialize` is `src/wire/handshake.rs` (decision Q1: nothing). The sidecar kind (Service, `service.start` `open`, no `provides`) is the planner's reading of the contract and was asked of core.
+**Notes** The only code that knows what this sidecar reads from `initialize` is `src/wire/handshake.rs` (decision Q1: nothing). The sidecar kind (Service, `service.start` `open`) is the planner's reading of the contract and was asked of core; it provides `service:friends`, without which core does not list or start a `Service`.
 
 ### `status`
 
