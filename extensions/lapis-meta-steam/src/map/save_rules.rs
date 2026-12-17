@@ -1,6 +1,6 @@
 //! The host's Rules for one save path, so that a hint never gets a description refused.
 //!
-//! A mirror of lapis-core v0.1.0-beta.9: `crates/lapis-engine/src/editing.rs`
+//! A mirror of lapis-core v0.1.0-beta.10: `crates/lapis-engine/src/editing.rs`
 //! (`check_save_paths`, `check_new_save_paths`), `refresh_check.rs` (`check_rules`),
 //! `refresh_wide.rs` (`too_wide` and `placed`, with `wide_anchor.rs` for the anchors) and
 //! `lapis-domain/src/save_path.rs` (`include_is_valid`). Keep them in step at a core bump.

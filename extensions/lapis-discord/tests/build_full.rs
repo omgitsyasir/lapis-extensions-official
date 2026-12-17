@@ -12,7 +12,8 @@ use support::{facts, run, APP, NOW, STARTED};
 
 fn host() -> HostParams {
     HostParams {
-        discord_application_id: Some(APP.to_owned()),
+        application_id: Some(APP.to_owned()),
+        ..HostParams::default()
     }
 }
 

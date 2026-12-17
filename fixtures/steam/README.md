@@ -72,3 +72,18 @@ verbatim from `fixtures/mock_dumps/105600_Terraria/07_store_appdetails.json`, th
 the dumps' Celeste trailer). Made up for the tests: Terraria's third entry (DASH only, so it is
 dropped), and Celeste's second (no name, no poster, only a `480` WebM, kept) and third (an
 empty `webm`, dropped).
+
+## `presence/`
+
+Answers for `presenceText`. Recorded on 2026-12-16 with a plain keyless HTTPS GET of
+`api.steampowered.com/ICommunityService/GetAppRichPresenceLocalization/v1/?appid=<id>&language=<name>`
+(no key, no cookies, a generic User-Agent), stored byte for byte as Steam sent them;
+`malformed.json` is made up. They hold no key and no account data. Over-limit, duplicate,
+non-string and 1 MiB cases are built in code (`tests/support/presence.rs`), not kept as files.
+
+| File | Stands for |
+| :--- | :--- |
+| `presence/440_german.json` | `?appid=440&language=german` (Team Fortress 2): the German list, then the English one, 15 tokens each |
+| `presence/440_english.json` | `?appid=440&language=english`: the English list only |
+| `presence/10_none.json` | `?appid=10&language=german` (Counter-Strike, no rich presence): `{"response":{"appid":10}}`, no `token_lists` |
+| `presence/malformed.json` | made up: `token_lists` is a string, which must be `steam.bad-response` |

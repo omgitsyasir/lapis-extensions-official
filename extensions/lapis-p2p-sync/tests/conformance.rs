@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use support::fixture::{dir, steps, Replay};
 use support::{fail, ok, parsed, quiet, ScriptedBackend, RID};
 
-/// Every fixture file and the test that replays it (here or in `conformance_sync.rs`).
+/// Every Remote fixture file and the test that replays it (here or in `conformance_sync.rs`).
 const COVERED: &[&str] = &[
     "authorize/denied",
     "authorize/ok",
@@ -28,6 +28,7 @@ const COVERED: &[&str] = &[
     "lock/ok",
     "pullOps/cursor-expired",
     "pullOps/pages",
+    "pullOps/settings-ops",
     "pushOps/ok",
     "putBlob/ok",
     "remote-cancel/cancel",
@@ -38,6 +39,36 @@ const COVERED: &[&str] = &[
     "test/ok",
     "unlock/not-initialized",
     "unlock/ok",
+];
+
+/// The vendored fixtures of other kinds (Service exchanges, a provider's presenceText),
+/// replayed by lapis-discord and lapis-meta-steam. Listed by name, so a new Remote fixture
+/// still fails the guard.
+const NOT_REMOTE: &[&str] = &[
+    "initialize/service",
+    "initialize/service-language",
+    "presenceText/empty",
+    "presenceText/english",
+    "presenceText/ok",
+    "presenceText/over-limit",
+    "presenceText/unsupported",
+    "service-events/achievement-unlocked",
+    "service-events/events-dropped",
+    "service-events/game-changed",
+    "service-events/game-extension-settings-changed",
+    "service-events/rich-presence",
+    "service-events/run-attributes-changed",
+    "service-events/run-ended",
+    "service-events/run-pids-changed",
+    "service-events/run-started",
+    "service-events/stats-updated",
+    "service-requests/get-game",
+    "service-requests/get-game-not-found",
+    "service-requests/get-presence-text",
+    "service-requests/get-presence-text-null",
+    "service-requests/no-library",
+    "service-requests/rate-limited",
+    "service-requests/unknown-method",
 ];
 
 fn replay(name: &str, backend: &mut ScriptedBackend) {
@@ -61,7 +92,9 @@ fn every_vendored_remote_fixture_is_covered() {
         }
     }
     found.sort();
-    assert_eq!(found, COVERED);
+    let mut want: Vec<&str> = COVERED.iter().chain(NOT_REMOTE).copied().collect();
+    want.sort_unstable();
+    assert_eq!(found, want);
 }
 
 #[test]

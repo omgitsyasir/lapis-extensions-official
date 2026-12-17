@@ -18,11 +18,12 @@ pub enum ErrorCode {
     InvalidSetting,
     ApplicationIdMissing,
     Io,
+    LibraryMissing,
 }
 
 impl ErrorCode {
     /// Every code, in documentation order.
-    pub const ALL: [ErrorCode; 8] = [
+    pub const ALL: [ErrorCode; 9] = [
         ErrorCode::NotRunning,
         ErrorCode::Handshake,
         ErrorCode::Protocol,
@@ -31,6 +32,7 @@ impl ErrorCode {
         ErrorCode::InvalidSetting,
         ErrorCode::ApplicationIdMissing,
         ErrorCode::Io,
+        ErrorCode::LibraryMissing,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -43,6 +45,7 @@ impl ErrorCode {
             ErrorCode::InvalidSetting => "discord.invalid-setting",
             ErrorCode::ApplicationIdMissing => "discord.application-id-missing",
             ErrorCode::Io => "discord.io",
+            ErrorCode::LibraryMissing => "discord.library-missing",
         }
     }
 
@@ -96,6 +99,7 @@ impl DiscordError {
         invalid_setting => InvalidSetting,
         application_id_missing => ApplicationIdMissing,
         io => Io,
+        library_missing => LibraryMissing,
     }
 }
 

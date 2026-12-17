@@ -1,5 +1,7 @@
 //! The public surface of one extension, read from its code and manifests: `config` keys come
-//! from a manifest's `configSchema`, or from `config.schema.json` if an extension has one.
+//! from a manifest's `configSchema`, or from `config.schema.json` if an extension has one;
+//! `game-setting` keys from a manifest's `gameSettingsSchema`, or from
+//! `game-settings.schema.json`; `service-event` names from a manifest's `service.events`.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -112,8 +114,9 @@ fn property_keys(schema: &Value) -> Vec<String> {
 }
 
 /// `(category, token)` pairs of one `lapis-extension.*.json` template, `config` keys from
-/// the top-level `properties` of its `configSchema` and `instance-config` keys from those of
-/// its `remote.instanceSchema` included.
+/// the top-level `properties` of its `configSchema`, `game-setting` keys from those of its
+/// `gameSettingsSchema`, `instance-config` keys from those of its `remote.instanceSchema` and
+/// `service-event` names from its `service.events` included.
 pub fn manifest(json: &str) -> Result<Vec<(&'static str, String)>, String> {
     let value: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let mut found = Vec::new();
@@ -135,12 +138,23 @@ pub fn manifest(json: &str) -> Result<Vec<(&'static str, String)>, String> {
     if let Some(schema) = value.get("configSchema") {
         found.extend(property_keys(schema).into_iter().map(|k| ("config", k)));
     }
+    if let Some(schema) = value.get("gameSettingsSchema") {
+        found.extend(
+            property_keys(schema)
+                .into_iter()
+                .map(|k| ("game-setting", k)),
+        );
+    }
     if let Some(schema) = value.get("remote").and_then(|r| r.get("instanceSchema")) {
         found.extend(
             property_keys(schema)
                 .into_iter()
                 .map(|k| ("instance-config", k)),
         );
+    }
+    let events = value.pointer("/service/events").and_then(Value::as_array);
+    for name in events.into_iter().flatten().filter_map(Value::as_str) {
+        found.push(("service-event", name.to_owned()));
     }
     Ok(found)
 }
@@ -271,12 +285,17 @@ pub fn extension(root: &Path, dir_name: &str) -> Result<Vec<Surface>, String> {
             .for_each(|v| add("env", v, &source));
     }
 
-    let schema_path = base.join("config.schema.json");
-    if schema_path.is_file() {
-        let keys =
-            config_keys(&read(&schema_path)?).map_err(|e| format!("{}: {e}", rel(&schema_path)))?;
-        keys.into_iter()
-            .for_each(|k| add("config", k, &rel(&schema_path)));
+    for (file, category) in [
+        ("config.schema.json", "config"),
+        ("game-settings.schema.json", "game-setting"),
+    ] {
+        let schema_path = base.join(file);
+        if schema_path.is_file() {
+            let keys = config_keys(&read(&schema_path)?)
+                .map_err(|e| format!("{}: {e}", rel(&schema_path)))?;
+            keys.into_iter()
+                .for_each(|k| add(category, k, &rel(&schema_path)));
+        }
     }
 
     for path in &manifests {

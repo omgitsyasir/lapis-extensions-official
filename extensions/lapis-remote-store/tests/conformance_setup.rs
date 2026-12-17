@@ -1,4 +1,4 @@
-//! Core's Remote fixtures (v0.1.0-beta.9, vendored in fixtures/core/sidecar) for the set-up
+//! Core's Remote fixtures (v0.1.0-beta.10, vendored in fixtures/core/sidecar) for the set-up
 //! methods, replayed against the wire in process. Adaptations: see support/fixture.rs.
 
 mod support;

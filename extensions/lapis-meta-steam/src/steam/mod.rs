@@ -5,6 +5,7 @@ pub(crate) mod appdetails;
 pub(crate) mod appinfo;
 pub(crate) mod populartags;
 pub(crate) mod query;
+pub(crate) mod richpresence;
 pub(crate) mod schema;
 pub(crate) mod store_items;
 pub(crate) mod storesearch;

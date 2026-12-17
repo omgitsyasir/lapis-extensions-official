@@ -1,5 +1,5 @@
 //! Steam's UFS (Steam Cloud) rules as portable save path rules, in the tokens lapis-core's
-//! `lapis-saves` (v0.1.0-beta.9) expands. Whatever cannot be said truthfully is left out and
+//! `lapis-saves` (v0.1.0-beta.10) expands. Whatever cannot be said truthfully is left out and
 //! counted; nothing the host would refuse is kept.
 
 use crate::description::SavePath;

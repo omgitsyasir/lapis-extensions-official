@@ -1,7 +1,8 @@
 # `lapis-meta-steam` methods
 
-The methods in `METHODS` (`src/wire.rs`) and the one notification the host sends. Requests are
-JSON-RPC 2.0 with `"id": 1` on one line; see the [sidecar protocol][sidecar].
+The methods in `METHODS` (`src/wire.rs`: `describe`, `search`, `discover`, `presenceText`) and
+the one notification the host sends. Requests are JSON-RPC 2.0 with `"id": 1` on one line; see
+the [sidecar protocol][sidecar].
 
 Every method takes these common `params` (other members are ignored):
 
@@ -146,6 +147,66 @@ and [expected_discover_bytag_1625.json](../../../fixtures/steam/search/expected_
 24 hours for tag names). A cold `tags` makes at most 15 Steam requests; a warm one makes none.
 `byTag` lists games in Steam's popularity order.
 
+### `presenceText`
+
+**Since** 0.7.0-beta.1
+
+**Params** The common params, plus `externalId` (string: the Steam app id as `440` or
+`steam:440`, 1 to 10 digits that fit a `u32`; `src/wire/params.rs`, `external_app_id`). `dataDir`
+is required like for every method but nothing is read from or written to it.
+
+**Result** `{"format": "steam-rich-presence", "language", "tokens", "fallback"?, "fetchedAtMs",
+"maxAgeSeconds"}` (`src/presence/mod.rs`):
+
+- `language`: the requested tag exactly as sent. The tag is mapped to a Steam language name by
+  `src/language.rs` (`de-DE` to `german`, `zh-CN` to `schinese`; an unknown tag to `english`),
+  and that name is asked for.
+- `tokens`: name to text, from the first list Steam answers in that language (compared ignoring
+  ASCII case); `{}` when there is none.
+- `fallback`: `{"language": "en", "tokens"}` from the first English list, only when the asked
+  language is not English and the English list has at least one token after trimming. Absent
+  otherwise.
+- `fetchedAtMs`: the wall clock in whole milliseconds since the Unix epoch.
+- `maxAgeSeconds`: always `86400`.
+
+An app without rich presence (Steam answers no `token_lists`) is a negative result: `tokens` `{}`,
+no `fallback`, still with `fetchedAtMs` and `maxAgeSeconds`. It is never `steam.not-found`.
+
+Limits (`src/presence/limits.rs`), applied per table in this order: (1) tokens with an empty
+name, a name over 128 bytes, a value over 1024 bytes (UTF-8 bytes; 128 and 1024 pass), or a name
+or value that is not a string are dropped; (2) names equal ignoring case keep only the first, in
+Steam's order; (3) the first 4096 tokens in Steam's order are kept. Then, if the response line
+would pass 1 MiB, the `fallback` is left out; if still over, `tokens` is emptied. The response
+line is at most 1 MiB with its newline. Each step that removes something writes one stderr line
+with counts only.
+
+**Errors** [`-32700`](errors.md#-32700); [`-32602`](errors.md#-32602) with
+[`steam.bad-request`](errors.md#steambad-request) (a missing or non-string `externalId`, or a bad
+common param) or [`steam.unsupported-game`](errors.md#steamunsupported-game) (an `externalId` that
+is not a Steam app id); [`-32000`](errors.md#-32000) with
+[`steam.rate-limited`](errors.md#steamrate-limited),
+[`steam.unavailable`](errors.md#steamunavailable) or
+[`steam.bad-response`](errors.md#steambad-response).
+
+**Events** n/a (no notifications are sent).
+
+**Example**
+
+```text
+> {"jsonrpc":"2.0","id":1,"method":"presenceText","params":{"protocolVersion":1,"capability":"metadata:steam","externalId":"440","language":"de-DE","dataDir":"."}}
+< {"jsonrpc":"2.0","id":1,"result":{"format":"steam-rich-presence","language":"de-DE","tokens":{"#TF_RichPresence_Display":"{#TF_RichPresence_State_%state%}","#TF_RichPresence_State_MainMenu":"Hauptmenü",...},"fallback":{"language":"en","tokens":{"#TF_RichPresence_Display":"{#TF_RichPresence_State_%state%}","#TF_RichPresence_State_MainMenu":"Main Menu",...}},"fetchedAtMs":1765584000000,"maxAgeSeconds":86400}}
+```
+
+Recorded answers: [fixtures/steam/presence/](../../../fixtures/steam/presence/).
+
+**Notes** Keyless: one GET (with the client's retries) of Steam's
+`ICommunityService/GetAppRichPresenceLocalization/v1/?appid=<id>&language=<name>`; the configured
+[`webApiKey`](manifest.md#webapikey) is never read or sent for it. No local cache: the host caches
+per provider, `externalId` and language, and Steam marks the answer `no-cache`. The endpoint is
+not documented by Valve and may change. Versions before 0.7.0-beta.1 answer the plain
+[`-32601`](errors.md#-32601), which the host treats as "no table". lapis-core calls this method
+from v0.1.0-beta.10 on (P8-core-02).
+
 ### `cancel`
 
 **Since** 0.1.0
@@ -170,8 +231,8 @@ sends no response line.
 are read up to 1 MiB each. Per the [`cancel` section][cancel] of the protocol, whatever a
 metadata provider answers after `cancel` is not used, so exiting without a response is allowed.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md
-[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-describe.schema.json
-[search]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md#search-host-to-sidecar
-[discover]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md#discover-host-to-sidecar
-[cancel]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md#cancel-host-to-sidecar
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md
+[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-describe.schema.json
+[search]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md#search-host-to-sidecar
+[discover]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md#discover-host-to-sidecar
+[cancel]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md#cancel-host-to-sidecar

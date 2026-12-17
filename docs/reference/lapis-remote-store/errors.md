@@ -650,4 +650,4 @@ permanent: blobs are pushed before their ops and remotes only grow) or `remote.q
 
 **Notes** A failed pass, passed through.
 
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-sync.md#63-framing
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-sync.md#63-framing

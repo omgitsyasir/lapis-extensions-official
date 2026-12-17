@@ -1,0 +1,314 @@
+{
+  "type": "object",
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "title": "Show presence",
+      "description": "Show what you are playing on your Discord profile.",
+      "default": true
+    },
+    "privacy": {
+      "type": "string",
+      "title": "Privacy level",
+      "description": "How much the presence shows: everything (full), only the game (gameOnly), just \"Playing a game\" (generic), or nothing (off).",
+      "enum": [
+        "full",
+        "gameOnly",
+        "generic",
+        "off"
+      ],
+      "default": "full"
+    },
+    "rules": {
+      "type": "array",
+      "title": "Rules",
+      "description": "Games with this tag or in this collection get at least this privacy level; at most 64 rules are used.",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "value",
+          "privacy"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tag",
+              "collection"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "privacy": {
+            "type": "string",
+            "enum": [
+              "full",
+              "gameOnly",
+              "generic",
+              "off"
+            ]
+          }
+        }
+      },
+      "default": []
+    },
+    "hideAdult": {
+      "type": "boolean",
+      "title": "Hide adult games",
+      "description": "Show nothing for games tagged NSFW or adult.",
+      "default": false
+    },
+    "hideUnfocused": {
+      "type": "boolean",
+      "title": "Hide when unfocused",
+      "description": "Show nothing while the game's process is known and not in front; only processes Lapis started count, so a game started through a store client (Steam, Epic, ...) is never seen as focused and this option cannot hide it reliably, and while no game process is known or focus cannot be read the presence stays shown.",
+      "default": false
+    },
+    "idleHideMinutes": {
+      "title": "Hide when idle",
+      "description": "Whole minutes, at least 1; null or absent: never."
+    },
+    "memberList": {
+      "type": "string",
+      "title": "Member-list text",
+      "description": "What the line next to your name in a server shows: the game title, line 1, line 2, or the Discord application's name (appName).",
+      "enum": [
+        "name",
+        "line1",
+        "line2",
+        "appName"
+      ],
+      "default": "name"
+    },
+    "line1": {
+      "type": "object",
+      "title": "Line 1",
+      "description": "The first line under the game name: a preset, or a custom template of at most 512 characters.",
+      "required": [
+        "preset"
+      ],
+      "properties": {
+        "preset": {
+          "type": "string",
+          "enum": [
+            "title",
+            "status",
+            "achievements",
+            "playtime",
+            "none",
+            "custom"
+          ]
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 512
+        }
+      },
+      "default": {
+        "preset": "status",
+        "template": ""
+      }
+    },
+    "line2": {
+      "type": "object",
+      "title": "Line 2",
+      "description": "The second line under the game name: a preset, or a custom template of at most 512 characters.",
+      "required": [
+        "preset"
+      ],
+      "properties": {
+        "preset": {
+          "type": "string",
+          "enum": [
+            "title",
+            "status",
+            "achievements",
+            "playtime",
+            "none",
+            "custom"
+          ]
+        },
+        "template": {
+          "type": "string",
+          "maxLength": 512
+        }
+      },
+      "default": {
+        "preset": "none",
+        "template": ""
+      }
+    },
+    "steamFields": {
+      "type": "string",
+      "title": "Steam fields",
+      "description": "Which Steam rich presence fields a line may use: none, the status only, or the keys in steamKeys.",
+      "enum": [
+        "none",
+        "status",
+        "keys"
+      ],
+      "default": "status"
+    },
+    "steamKeys": {
+      "type": "array",
+      "title": "Chosen fields",
+      "description": "The Steam rich presence keys a line may use when steamFields is keys; at most 64.",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "default": []
+    },
+    "unresolved": {
+      "type": "string",
+      "title": "Unreadable text",
+      "description": "What a line shows when it holds a #token the game cannot localize: hide the line, show fallbackText, or show it as it is.",
+      "enum": [
+        "hide",
+        "fallback",
+        "raw"
+      ],
+      "default": "fallback"
+    },
+    "fallbackText": {
+      "type": "string",
+      "title": "Fallback text",
+      "description": "Shown in place of a line that cannot be read.",
+      "maxLength": 512,
+      "default": "In game"
+    },
+    "achievementFlashSeconds": {
+      "title": "Achievement flash",
+      "description": "Whole seconds, at least 1; null or absent: never."
+    },
+    "party": {
+      "type": "boolean",
+      "title": "Party size",
+      "description": "Show the party size when the game reports one.",
+      "default": true
+    },
+    "timer": {
+      "type": "string",
+      "title": "Timer",
+      "description": "Time since the game started, nothing, or the total playtime as text added to line 2.",
+      "enum": [
+        "session",
+        "none",
+        "total"
+      ],
+      "default": "session"
+    },
+    "largeImage": {
+      "type": "string",
+      "title": "Large image",
+      "description": "The artwork on the card; a game without it shows the Lapis logo.",
+      "enum": [
+        "cover",
+        "hero",
+        "icon",
+        "logo"
+      ],
+      "default": "cover"
+    },
+    "largeImageText": {
+      "type": "string",
+      "title": "Large image hover text",
+      "description": "Shown when someone points at the large image; tokens work here.",
+      "maxLength": 512,
+      "default": "{title}"
+    },
+    "smallImage": {
+      "type": "string",
+      "title": "Small image",
+      "description": "The badge on the corner of the large image.",
+      "enum": [
+        "lapis",
+        "platform",
+        "device",
+        "none"
+      ],
+      "default": "lapis"
+    },
+    "smallImageText": {
+      "type": "string",
+      "title": "Small image hover text",
+      "description": "Shown when someone points at the badge; tokens work here.",
+      "maxLength": 512,
+      "default": "Lapis"
+    },
+    "clickable": {
+      "type": "string",
+      "title": "Clickable",
+      "description": "Which part of the card links to the game's store page.",
+      "enum": [
+        "off",
+        "title",
+        "line2",
+        "art"
+      ],
+      "default": "off"
+    },
+    "buttons": {
+      "type": "array",
+      "title": "Links on the card",
+      "description": "Up to two links that only others see; a custom link needs a label and an https URL.",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "store",
+              "website",
+              "pcgamingwiki",
+              "custom"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 512,
+            "pattern": "^https://"
+          }
+        }
+      },
+      "default": [
+        {
+          "kind": "store"
+        },
+        {
+          "kind": "none"
+        }
+      ]
+    },
+    "name": {
+      "type": "string",
+      "title": "Show the game's name",
+      "description": "Discord shows \"Playing <game>\" or \"Playing Lapis\".",
+      "enum": [
+        "game",
+        "lapis"
+      ],
+      "default": "game"
+    },
+    "browsing": {
+      "type": "boolean",
+      "title": "Browsing library",
+      "description": "Show \"Browsing library\" while the launcher window is shown, no game runs and you are not idle.",
+      "default": false
+    }
+  }
+}

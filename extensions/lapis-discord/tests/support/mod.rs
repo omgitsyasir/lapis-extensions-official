@@ -1,13 +1,18 @@
 //! Shared offline helpers: a fake Discord on `tokio::io::duplex`, never a real Discord.
 #![allow(dead_code)]
 
+pub mod core_fixture;
+pub mod engine;
+pub mod events;
+
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use lapis_discord::ipc::frame::{read_frame, write_frame, Opcode};
 use lapis_discord::presence::{Art, Links, RunParty};
-use lapis_discord::{Connector, DiscordError, GameFacts, IpcClient, RunState};
+use lapis_discord::{Connector, DiscordError, FocusProbe, GameFacts, IpcClient, RunState};
 use serde_json::{json, Value};
 use tokio::io::DuplexStream;
 use tokio::sync::Notify;
@@ -171,5 +176,52 @@ pub fn run() -> RunState {
             max: Some(4),
         }),
         ..RunState::default()
+    }
+}
+
+/// A focus probe the test sets; counts its reads. While `hang` is set a read blocks its
+/// thread like a hung desktop, until [`FakeProbe::release`] or at most 5 s of real time.
+#[derive(Clone, Default)]
+pub struct FakeProbe {
+    pub pid: Arc<Mutex<Option<u32>>>,
+    pub idle: Arc<Mutex<Option<u64>>>,
+    pub reads: Arc<AtomicUsize>,
+    pub hang: Arc<std::sync::atomic::AtomicBool>,
+    gate: Arc<(Mutex<()>, std::sync::Condvar)>,
+}
+
+impl FakeProbe {
+    /// Ends a hang: blocked reads return, later reads do not block.
+    pub fn release(&self) {
+        self.hang.store(false, Ordering::SeqCst);
+        let _guard = self.gate.0.lock().unwrap();
+        self.gate.1.notify_all();
+    }
+    pub fn set(&self, pid: Option<u32>, idle: Option<u64>) {
+        *self.pid.lock().unwrap() = pid;
+        *self.idle.lock().unwrap() = idle;
+    }
+    pub fn reads(&self) -> usize {
+        self.reads.load(Ordering::SeqCst)
+    }
+}
+
+impl FocusProbe for FakeProbe {
+    fn foreground_pid(&self) -> Option<u32> {
+        self.reads.fetch_add(1, Ordering::SeqCst);
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        let mut guard = self.gate.0.lock().unwrap();
+        while self.hang.load(Ordering::SeqCst) {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            guard = self.gate.1.wait_timeout(guard, left).unwrap().0;
+        }
+        drop(guard);
+        *self.pid.lock().unwrap()
+    }
+    fn idle_seconds(&self) -> Option<u64> {
+        *self.idle.lock().unwrap()
     }
 }

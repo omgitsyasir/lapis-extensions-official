@@ -52,7 +52,7 @@ Linux-only dependencies are checked on Windows too, and the other way round. It 
 
 ## Pinned lapis-core
 
-Everything that uses `lapis-core` pins the tag `v0.1.0-beta.9`:
+Everything that uses `lapis-core` pins the tag `v0.1.0-beta.10`:
 
 - `extensions/lapis-meta-steam/Cargo.toml`: dev-dependencies `lapis-domain` and
   `lapis-extensions`.
@@ -62,19 +62,27 @@ Everything that uses `lapis-core` pins the tag `v0.1.0-beta.9`:
   shape with core's types).
 - `extensions/lapis-remote-store/Cargo.toml`: dev-dependency `lapis-domain` (its
   `tests/manifest.rs` checks the manifest templates and `instanceSchema` with core's types).
+- `extensions/lapis-discord/Cargo.toml`: dev-dependency `lapis-domain` (its
+  `tests/schemas.rs`, `tests/settings_launcher.rs` and `tests/manifest.rs` check the two
+  settings schemas and the manifest templates with core's checkers and `SERVICE_EVENTS`).
 - `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
   the same name overrides it), used to build `lapis-extpack`.
-- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.9` and
-  `core-ref: 'v0.1.0-beta.9'`.
+- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.10` and
+  `core-ref: 'v0.1.0-beta.10'`.
 
 `extensions/lapis-remote-store` uses `lapis-core` only in tests. It pins two lines for Rust 1.90:
 OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stage` and
 `just package` accept it (`lapis-remote-store <windows|linux>`); its kind `Remote` needs a
 `lapis-extpack` of `v0.1.0-beta.9` or later.
 
+`extensions/lapis-discord` uses `lapis-core` only in tests. `just stage` and `just package`
+accept it (`lapis-discord <windows|linux>`); its kind `Service` with the `library` permission,
+`service.events` and an inline `gameSettingsSchema` needs a `lapis-extpack` of
+`v0.1.0-beta.10` or later.
+
 `Cargo.lock` holds five crates from the `lapis-core` git source: `lapis-domain`,
-`lapis-extensions`, `lapis-fs`, and the transitive `lapis-store` and `lapis-transfers`. A bump
-changes all of the places above together, in one commit, with the updated `Cargo.lock`.
+`lapis-extensions`, `lapis-fs`, and the transitive `lapis-store` and `lapis-transfers`, one
+copy each. A bump changes all of the places above together, in one commit, with the updated `Cargo.lock`.
 It also refreshes `fixtures/core/too-wide.json` and `fixtures/core/sidecar/` from the new tag
 (byte-for-byte, with their `fixtures/core/README.md` note) and the "mirror of lapis-core" comments in
 `extensions/lapis-meta-steam/src/map/{save_rules,config_rules,wide_anchor,save_paths}.rs`.

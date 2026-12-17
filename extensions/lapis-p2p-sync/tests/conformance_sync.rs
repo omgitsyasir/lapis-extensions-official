@@ -55,6 +55,28 @@ fn pull_ops_pages_replays_from_raw_batches() {
     assert!(b.script.is_empty());
 }
 
+/// Settings maps (a null value, a tombstone, extensionConfig and hostSettings ops) reach the
+/// host exactly as the backend's batch holds them.
+#[test]
+fn pull_ops_settings_ops_pass_through() {
+    let s = steps("pullOps/settings-ops");
+    let r = &s[1]["expect"]["result"];
+    let raw = page_json(
+        &[r["ops"].to_string()],
+        r["cursor"].as_str().unwrap(),
+        false,
+    );
+    let pull = Request::PullOps {
+        remote_id: RID.to_owned(),
+        cursor: None,
+        limit: 2000,
+    };
+    let mut b =
+        ScriptedBackend::new().expect(pull, vec![Outgoing::Response(ME, Ok(Reply::Raw(raw)))]);
+    replay("pullOps/settings-ops", &mut b);
+    assert!(b.script.is_empty());
+}
+
 #[test]
 fn pull_ops_cursor_expired_replays() {
     let pull = |cursor: Option<&str>| Request::PullOps {

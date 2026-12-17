@@ -1,5 +1,5 @@
-//! Steam metadata and achievement schema provider: one `describe`, `search` or `discover`
-//! request in, one response line out. See `README.md`.
+//! Steam metadata and achievement schema provider: one `describe`, `search`, `discover` or
+//! `presenceText` request in, one response line out. See `README.md`.
 
 #![cfg_attr(
     not(test),
@@ -16,6 +16,7 @@ pub mod http_ureq;
 pub mod language;
 mod map;
 mod media;
+mod presence;
 mod resolve;
 mod save_hints;
 mod search;
@@ -57,6 +58,11 @@ pub fn serve(
         Ok(Request::Discover(request)) => {
             let answer = discover(&request, clock, transport);
             wire::response(answer.map_err(Into::into))
+        }
+        Ok(Request::PresenceText(request)) => {
+            // Keyless: the config (and its Web API key) is not read for this method.
+            let answer = presence::presence_text(&request, clock, transport);
+            wire::response_within(answer.map_err(Into::into), wire::MAX_PRESENCE_LINE)
         }
     };
     output.write_all(&bytes)?;

@@ -1,6 +1,6 @@
 # `lapis-meta-steam` reference
 
-Steam metadata and achievement schema provider, version 0.6.0-beta.1. Kind `MetadataProvider`,
+Steam metadata and achievement schema provider, version 0.7.0-beta.1. Kind `MetadataProvider`,
 capability `metadata:steam`. Behaviour, endpoints and what each member of a description holds are
 in the crate [README](../../../extensions/lapis-meta-steam/README.md); this folder lists every
 public surface in the [doc template](../README.md#doc-standard).
@@ -11,7 +11,7 @@ public surface in the [doc template](../README.md#doc-standard).
   arguments, as the [sidecar protocol][sidecar] describes.
 - It reads one request line from stdin (at most 1 MiB; a longer line is cut and then fails to
   parse, `-32700`) and writes exactly one response line to stdout (at most 8 MiB without the
-  newline; a larger answer becomes `steam.bad-response`). It sends no notifications.
+  newline, 1 MiB with it for `presenceText`; a larger answer becomes `steam.bad-response`). It sends no notifications.
 - After the request it keeps reading stdin; a `cancel` notification ends the process at once
   with exit status 0 (`src/main.rs`).
 - Logs and warnings go to stderr only. Messages never hold a URL, a key or file contents
@@ -23,7 +23,7 @@ public surface in the [doc template](../README.md#doc-standard).
 
 | File | Surfaces |
 | :--- | :--- |
-| [methods.md](methods.md) | `describe`, `search`, `discover`, the `cancel` notification |
+| [methods.md](methods.md) | `describe`, `search`, `discover`, `presenceText`, the `cancel` notification |
 | [errors.md](errors.md) | JSON-RPC codes and `data.code` values |
 | [manifest.md](manifest.md) | manifest `kind`, capability, permission, entry point, `configSchema` and its `webApiKey` and `saveHints` settings |
 
@@ -74,7 +74,7 @@ third-party public mirror of Steam's PICS app info, not Valve) to `savePaths`:
 | `LinuxXdgConfigHome` | `$XDG_CONFIG_HOME` | linux |
 
 `{64BitSteamID}` becomes `{StoreUserId}` and `{Steam3AccountID}` `{StoreAccountId}`, with
-`store: "steam"`. The tokens are those `lapis-saves` expands in lapis-core v0.1.0-beta.9:
+`store: "steam"`. The tokens are those `lapis-saves` expands in lapis-core v0.1.0-beta.10:
 `{InstallDir}` everywhere; `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, `%LOCALLOW%`,
 `%DOCUMENTS%`, `%SAVEDGAMES%`, `%PROGRAMDATA%`, `%PUBLIC%` for Windows games (also under Wine or
 Proton); `~`, `$HOME`, `$XDG_DATA_HOME`, `$XDG_CONFIG_HOME`, `$XDG_STATE_HOME` for native Linux
@@ -87,7 +87,7 @@ crate README, [Save path hints](../../../extensions/lapis-meta-steam/README.md#s
 
 The same rules also give `configPathHints` (since 0.6.0-beta.1): the config-like files among them,
 for the OS the program runs on, as suggestions `[{"rule": {"path", "snapshot": false},
-"reason"}]` as the [sidecar protocol][sidecar] has them (lapis-core v0.1.0-beta.9), at most 32;
+"reason"}]` as the [sidecar protocol][sidecar] has them (lapis-core v0.1.0-beta.10), at most 32;
 the files stay in `savePaths` as well.
 Classification, what is left out and why `snapshot` is false: crate README,
 [Config path hints](../../../extensions/lapis-meta-steam/README.md#config-path-hints).
@@ -190,5 +190,5 @@ key comes from the legacy `config.json` if it has one. The variable's contents a
 from the OS keychain at each start; a host without a usable keychain starts the sidecar without
 it. Never logged. See [Config](#config).
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md
-[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md#process-model
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md
+[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md#process-model

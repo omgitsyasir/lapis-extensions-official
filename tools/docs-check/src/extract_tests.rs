@@ -282,3 +282,75 @@ fn a_nested_error_rs_contributes_error_codes() {
     )];
     assert_eq!(found, expected);
 }
+
+#[test]
+fn manifest_game_settings_schema_properties() {
+    let json = r#"{"kind":"Service","configSchema":{"properties":{"line1":{}}},
+        "gameSettingsSchema":{"type":"object","properties":{"applicationId":{},"line1":{}}}}"#;
+    let mut found = manifest(json).unwrap();
+    found.sort();
+    let want = [
+        ("config", "line1"),
+        ("game-setting", "applicationId"),
+        ("game-setting", "line1"),
+        ("kind", "Service"),
+    ];
+    assert_eq!(found, want.map(|(c, t)| (c, t.to_owned())));
+}
+
+#[test]
+fn manifest_service_events() {
+    let json = r#"{"kind":"Service","permissions":["library"],
+        "service":{"start":"open","events":["runStarted","gameChanged",7]}}"#;
+    let found = manifest(json).unwrap();
+    let want = [
+        ("kind", "Service"),
+        ("permission", "library"),
+        ("service-event", "runStarted"),
+        ("service-event", "gameChanged"),
+    ];
+    assert_eq!(found, want.map(|(c, t)| (c, t.to_owned())));
+    assert!(!manifest(r#"{"service":{}}"#)
+        .unwrap()
+        .iter()
+        .any(|(c, _)| *c == "service-event"));
+}
+
+#[test]
+fn game_settings_schema_file_keys() {
+    let root = std::env::temp_dir().join(format!("docs-check-{}-game", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let ext = root.join("extensions/fake");
+    write(
+        &ext.join("src/wire.rs"),
+        "const METHODS: &[&str] = &[\"status\"];\n",
+    );
+    write(
+        &ext.join("config.schema.json"),
+        r#"{"properties":{"line1":{}}}"#,
+    );
+    let game = r#"{"properties":{"applicationId":{},"line1":{}}}"#;
+    write(&ext.join("game-settings.schema.json"), game);
+    let found = extension(&root, "fake");
+    fs::remove_dir_all(&root).unwrap();
+    let found: Vec<(&str, String, String)> = found
+        .unwrap()
+        .into_iter()
+        .filter(|s| s.category != "method")
+        .map(|s| (s.category, s.token, s.source))
+        .collect();
+    let (config, settings) = (
+        "extensions/fake/config.schema.json",
+        "extensions/fake/game-settings.schema.json",
+    );
+    let want = [
+        ("config", "line1", config),
+        ("game-setting", "applicationId", settings),
+        ("game-setting", "line1", settings),
+    ];
+    let want: Vec<(&str, String, String)> = want
+        .into_iter()
+        .map(|(c, t, s)| (c, t.to_owned(), s.to_owned()))
+        .collect();
+    assert_eq!(found, want);
+}

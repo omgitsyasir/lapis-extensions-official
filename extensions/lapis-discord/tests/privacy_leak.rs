@@ -122,14 +122,14 @@ fn settings(privacy: Privacy, large: LargeImage, small: SmallImage) -> Settings 
 
 fn overrides() -> GameOverrides {
     GameOverrides {
-        discord_application_id: Some(GAME_APP.to_owned()),
+        application_id: Some(GAME_APP.to_owned()),
         ..GameOverrides::default()
     }
 }
 
 /// The application id and the whole SET_ACTIVITY payload, lowercased, as one string.
 fn outgoing(s: &Settings, run: &RunState) -> (String, String) {
-    let host = HostParams::from_value(&json!({ "discordApplicationId": HOST_APP }));
+    let host = HostParams::from_value(&json!({ "applicationId": HOST_APP }));
     let plan = build(s, Some(&overrides()), &host, &facts(), run, &loc(), NOW).unwrap();
     let payload = json!({
         "application_id": plan.application_id,

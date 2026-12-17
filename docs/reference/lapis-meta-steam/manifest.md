@@ -8,7 +8,7 @@ identical except for `platforms` and the `.exe` of the entry point:
 | :--- | :--- |
 | `schemaVersion` | `2` |
 | `id` | `lapis-meta-steam` |
-| `version` | `0.6.0-beta.1`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
+| `version` | `0.7.0-beta.1`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
 | `kind` | [`MetadataProvider`](#metadataprovider) |
 | `displayName` | `Steam metadata` |
 | `provides` | [`metadata:steam`](#metadatasteam) |
@@ -178,5 +178,5 @@ true, `describe` asks api.steamcmd.net for the game's Steam Cloud (UFS) rules an
 [Config path hints](../../../extensions/lapis-meta-steam/README.md#config-path-hints)). When
 false, nothing is asked and neither `savePaths` nor `configPathHints` is sent.
 
-[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-package.md
+[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-package.md

@@ -5,12 +5,12 @@ manifest fields, settings, environment variables and data folders of each extens
 lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend on.
 `lapis-remote-store` and `lapis-p2p-sync` are `Remote` extensions (long-lived sidecars, since
 their 0.1.0-beta.1);
-`lapis-discord` is a library crate without a wire layer yet, so its only surfaces are its error
-codes. Building, testing and the pinned
+`lapis-discord` is a `Service` package (0.1.0-beta.1) on the stamped P8 contract, tested
+against core's Service fixtures. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
-`v0.1.0-beta.9`:
+`v0.1.0-beta.10`:
 
 - [lapis-extension-sidecar.md][sidecar]: process model, framing, `acquire`, `describe`,
   `search`, `discover`, `version`, `cancel`, notifications, and the codes the host produces.
@@ -58,8 +58,10 @@ files and everything after `#[cfg(test)]`) and comment lines are skipped:
 | `daemon-rpc` | string literals shaped like `v1.name` in `src/**/*.rs` |
 | `env` | `var("X")` and `var_os("X")` in `src/**/*.rs` |
 | `config` | the top-level `properties` of a manifest template's `configSchema`, or of `config.schema.json` if present |
+| `game-setting` | the top-level `properties` of a manifest template's `gameSettingsSchema`, or of `game-settings.schema.json` if present |
 | `instance-config` | the top-level `properties` of a manifest template's `remote.instanceSchema` (`Remote` extensions) |
 | `kind`, `capability`, `permission`, `entry-point` | `kind`, `provides`, `permissions` and `entryPoints` (without `.exe`) of every `lapis-extension.*.json` |
+| `service-event` | the names in `service.events` of every `lapis-extension.*.json` (`Service` extensions) |
 
 What it reports, one line each, then `docs-check: <n> surfaces, <m> problems`:
 
@@ -80,10 +82,22 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 
 ## Index
 
-### lapis-discord (8 surfaces)
+### lapis-discord (80 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
+| method | `initialize` | [methods.md](lapis-discord/methods.md#initialize) |
+| method | `status` | [methods.md](lapis-discord/methods.md#status) |
+| notification-in | `shutdown` | [methods.md](lapis-discord/methods.md#shutdown) |
+| notification-in | `$/cancel` | [methods.md](lapis-discord/methods.md#cancel) |
+| notification-in | `hostParamsChanged` | [methods.md](lapis-discord/methods.md#hostparamschanged) |
+| notification-in | `event` | [methods.md](lapis-discord/methods.md#event) |
+| notification-out | `statusChanged` | [methods.md](lapis-discord/methods.md#statuschanged) |
+| rpc-code | `-32000` | [errors.md](lapis-discord/errors.md#-32000) |
+| rpc-code | `-32601` | [errors.md](lapis-discord/errors.md#-32601) |
+| env | `LAPIS_EXTENSION_CONFIG` | [README.md](lapis-discord/README.md#lapis_extension_config) |
+| env | `LAPIS_EXTENSION_KIND` | [README.md](lapis-discord/README.md#lapis_extension_kind) |
+| env | `DISPLAY` | [README.md](lapis-discord/README.md#display) |
 | error-code | `discord.not-running` | [errors.md](lapis-discord/errors.md#discordnot-running) |
 | error-code | `discord.handshake` | [errors.md](lapis-discord/errors.md#discordhandshake) |
 | error-code | `discord.protocol` | [errors.md](lapis-discord/errors.md#discordprotocol) |
@@ -92,17 +106,59 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 | error-code | `discord.invalid-setting` | [errors.md](lapis-discord/errors.md#discordinvalid-setting) |
 | error-code | `discord.application-id-missing` | [errors.md](lapis-discord/errors.md#discordapplication-id-missing) |
 | error-code | `discord.io` | [errors.md](lapis-discord/errors.md#discordio) |
+| error-code | `discord.library-missing` | [errors.md](lapis-discord/errors.md#discordlibrary-missing) |
+| config | `enabled` | [settings.md](lapis-discord/settings.md#enabled) |
+| config | `privacy` | [settings.md](lapis-discord/settings.md#privacy) |
+| config | `rules` | [settings.md](lapis-discord/settings.md#rules) |
+| config | `hideAdult` | [settings.md](lapis-discord/settings.md#hideadult) |
+| config | `hideUnfocused` | [settings.md](lapis-discord/settings.md#hideunfocused) |
+| config | `idleHideMinutes` | [settings.md](lapis-discord/settings.md#idlehideminutes) |
+| config | `party` | [settings.md](lapis-discord/settings.md#party) |
+| config | `timer` | [settings.md](lapis-discord/settings.md#timer) |
+| config | `name` | [settings.md](lapis-discord/settings.md#name) |
+| config | `browsing` | [settings.md](lapis-discord/settings.md#browsing) |
+| config | `memberList` | [settings-card.md](lapis-discord/settings-card.md#memberlist) |
+| config | `line1` | [settings-card.md](lapis-discord/settings-card.md#line1) |
+| config | `line2` | [settings-card.md](lapis-discord/settings-card.md#line2) |
+| config | `steamFields` | [settings-card.md](lapis-discord/settings-card.md#steamfields) |
+| config | `steamKeys` | [settings-card.md](lapis-discord/settings-card.md#steamkeys) |
+| config | `unresolved` | [settings-card.md](lapis-discord/settings-card.md#unresolved) |
+| config | `fallbackText` | [settings-card.md](lapis-discord/settings-card.md#fallbacktext) |
+| config | `achievementFlashSeconds` | [settings-card.md](lapis-discord/settings-card.md#achievementflashseconds) |
+| config | `largeImage` | [settings-card.md](lapis-discord/settings-card.md#largeimage) |
+| config | `largeImageText` | [settings-card.md](lapis-discord/settings-card.md#largeimagetext) |
+| config | `smallImage` | [settings-card.md](lapis-discord/settings-card.md#smallimage) |
+| config | `smallImageText` | [settings-card.md](lapis-discord/settings-card.md#smallimagetext) |
+| config | `clickable` | [settings-card.md](lapis-discord/settings-card.md#clickable) |
+| config | `buttons` | [settings-card.md](lapis-discord/settings-card.md#buttons) |
+| game-setting | `applicationId` | [settings.md](lapis-discord/settings.md#applicationid) |
+| kind | `Service` | [manifest.md](lapis-discord/manifest.md#service) |
+| permission | `library` | [manifest.md](lapis-discord/manifest.md#library) |
+| entry-point | `bin/lapis-discord` | [manifest.md](lapis-discord/manifest.md#binlapis-discord) |
+| service-event | `runStarted` | [manifest.md](lapis-discord/manifest.md#runstarted) |
+| service-event | `runEnded` | [manifest.md](lapis-discord/manifest.md#runended) |
+| service-event | `runPidsChanged` | [manifest.md](lapis-discord/manifest.md#runpidschanged) |
+| service-event | `runAttributesChanged` | [manifest.md](lapis-discord/manifest.md#runattributeschanged) |
+| service-event | `richPresence` | [manifest.md](lapis-discord/manifest.md#richpresence) |
+| service-event | `achievementUnlocked` | [manifest.md](lapis-discord/manifest.md#achievementunlocked) |
+| service-event | `gameChanged` | [manifest.md](lapis-discord/manifest.md#gamechanged) |
+| service-event | `gameExtensionSettingsChanged` | [manifest.md](lapis-discord/manifest.md#gameextensionsettingschanged) |
 
-Overview, settings, templates, privacy and the IPC client: [lapis-discord/README.md](lapis-discord/README.md).
-`lapis-discord` is library-only until core v0.1.0-beta.10: no wire, manifest or package yet.
+Overview, process, focus and idle, templates, privacy and the IPC client: [lapis-discord/README.md](lapis-discord/README.md).
+The wire (methods, notifications, engine requests, which run is shown): [lapis-discord/methods.md](lapis-discord/methods.md).
+The stored settings (config and per-game keys): [lapis-discord/settings.md](lapis-discord/settings.md).
+The manifests (kind, permission, entry point, `service.events`): [lapis-discord/manifest.md](lapis-discord/manifest.md).
+The `game-setting` keys other than `applicationId` are the config keys (without `browsing`)
+and share their entries.
 
-### lapis-meta-steam (23 surfaces)
+### lapis-meta-steam (24 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
 | method | `describe` | [methods.md](lapis-meta-steam/methods.md#describe) |
 | method | `search` | [methods.md](lapis-meta-steam/methods.md#search) |
 | method | `discover` | [methods.md](lapis-meta-steam/methods.md#discover) |
+| method | `presenceText` | [methods.md](lapis-meta-steam/methods.md#presencetext) |
 | notification-in | `cancel` | [methods.md](lapis-meta-steam/methods.md#cancel) |
 | rpc-code | `-32700` | [errors.md](lapis-meta-steam/errors.md#-32700) |
 | rpc-code | `-32601` | [errors.md](lapis-meta-steam/errors.md#-32601) |
@@ -320,17 +376,18 @@ Overview, layout, crypto, secrets, OAuth setup, instance config and known limits
 - The `lapis-p2p` device-group library (`src/group/`) has no wire of its own: its `group.*`
   codes and daemon calls are surfaces of `lapis-p2p`, and its Remote wire is the separate
   `lapis-p2p-sync` package. `lapis-p2p-sync` reports no usage or quota.
-- `lapis-discord` has no wire layer, manifest or package until core v0.1.0-beta.10 (P8 contract);
-  its planned host param `discordApplicationId` and `service.events` subscription are not
-  surfaces yet.
+- `lapis-discord`'s host params (`applicationId`, `launcherVisible`, `language`), the
+  `eventsDropped` event (sent unasked, so not in `service.events`) and the engine requests
+  `getGame` / `getPresenceText` (core's methods) are documented in
+  [lapis-discord/methods.md](lapis-discord/methods.md) but are not surfaces of their own.
 - `shared/` holds no crate yet, so it has no surface.
 - `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
   written in another style (for example a method name built at run time) would not be seen.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md
-[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-describe.schema.json
-[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-package.md
-[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-releases.md
-[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-tree-v1.md
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md
+[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-describe.schema.json
+[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-package.md
+[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-releases.md
+[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-tree-v1.md
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06

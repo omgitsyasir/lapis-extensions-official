@@ -14,7 +14,7 @@ pull engine) is the library `lapis_p2p::group` documented in
 
 ## Status and scope
 
-- Speaks the Remote protocol v1 of lapis-core `v0.1.0-beta.9` ([lapis-sync.md section
+- Speaks the Remote protocol v1 of lapis-core `v0.1.0-beta.10` ([lapis-sync.md section
   6][sync], [long-lived sidecars][sidecar]). Core's sidecar fixtures are vendored in
   `fixtures/core/sidecar/` and replayed by `tests/conformance.rs` and
   `tests/conformance_sync.rs` (methods it does not have, `authorize`, `unlock`, `lock`, as
@@ -153,5 +153,5 @@ starts again.
   for role changes yet.
 - See also the [group limits](../lapis-p2p/group.md#limits).
 
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md#long-lived-sidecars-remote
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md#long-lived-sidecars-remote

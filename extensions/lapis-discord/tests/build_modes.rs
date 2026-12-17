@@ -15,7 +15,7 @@ use serde_json::json;
 use support::{facts, run, APP, APP2, NOW};
 
 fn host() -> HostParams {
-    HostParams::from_value(&json!({ "discordApplicationId": APP }))
+    HostParams::from_value(&json!({ "applicationId": APP }))
 }
 
 fn plan(s: &Settings, f: &GameFacts, r: &RunState) -> Result<PresencePlan, NoPlan> {
@@ -183,7 +183,7 @@ fn status_text_source_mapping() {
 fn application_id_comes_from_the_game_then_the_host() {
     let (s, f, r, l) = (Settings::default(), facts(), run(), Localization::default());
     let per_game = GameOverrides {
-        discord_application_id: Some(APP2.to_owned()),
+        application_id: Some(APP2.to_owned()),
         ..GameOverrides::default()
     };
     let id = |o: Option<&GameOverrides>, h: &HostParams| {
@@ -203,7 +203,7 @@ fn application_id_comes_from_the_game_then_the_host() {
     assert_eq!(err.code, ErrorCode::ApplicationIdMissing);
     assert_eq!(err.code.as_str(), "discord.application-id-missing");
 
-    let bad_host = HostParams::from_value(&json!({ "discordApplicationId": "not-an-id" }));
+    let bad_host = HostParams::from_value(&json!({ "applicationId": "not-an-id" }));
     assert_eq!(id(None, &bad_host), Err(NoPlan::ApplicationIdMissing));
     assert_eq!(
         bad_host.check().unwrap_err().code,
@@ -217,7 +217,7 @@ fn generic_never_uses_the_per_game_application_id() {
     let (f, r, l) = (facts(), run(), Localization::default());
     let s = with_privacy(Privacy::Generic);
     let per_game = GameOverrides {
-        discord_application_id: Some(APP2.to_owned()),
+        application_id: Some(APP2.to_owned()),
         ..GameOverrides::default()
     };
     let id =
@@ -241,20 +241,20 @@ fn generic_never_uses_the_per_game_application_id() {
 #[test]
 fn host_params_ignore_unknown_keys_and_bad_shapes() {
     let params = HostParams::from_value(&json!({
-        "discordApplicationId": APP,
+        "applicationId": APP,
         "remoteStoreClient": {"id": "x"},
         "future": 1
     }));
     assert_eq!(params.application_id(), Some(APP));
     let typed: HostParams =
-        serde_json::from_value(json!({ "discordApplicationId": APP, "other": true })).unwrap();
+        serde_json::from_value(json!({ "applicationId": APP, "other": true })).unwrap();
     assert_eq!(typed, params);
     assert_eq!(
         HostParams::from_value(&json!("text")),
         HostParams::default()
     );
     assert_eq!(
-        HostParams::from_value(&json!({ "discordApplicationId": 5 })),
+        HostParams::from_value(&json!({ "applicationId": 5 })),
         HostParams::default()
     );
 }

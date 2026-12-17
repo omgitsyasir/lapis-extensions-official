@@ -1,0 +1,42 @@
+{
+  "source": "lapis-launcher@a7fb284 src/lib/discord-defaults.ts DEFAULT_DISCORD",
+  "value": {
+    "enabled": true,
+    "privacy": "full",
+    "rules": [],
+    "hideAdult": false,
+    "hideUnfocused": false,
+    "idleHideMinutes": null,
+    "memberList": "name",
+    "line1": {
+      "preset": "status",
+      "template": ""
+    },
+    "line2": {
+      "preset": "none",
+      "template": ""
+    },
+    "steamFields": "status",
+    "steamKeys": [],
+    "unresolved": "fallback",
+    "fallbackText": "In game",
+    "achievementFlashSeconds": null,
+    "party": true,
+    "timer": "session",
+    "largeImage": "cover",
+    "smallImage": "lapis",
+    "smallImageText": "",
+    "clickable": "off",
+    "buttons": [
+      {
+        "kind": "store"
+      },
+      {
+        "kind": "none"
+      }
+    ],
+    "name": "game",
+    "applicationId": "",
+    "browsing": false
+  }
+}

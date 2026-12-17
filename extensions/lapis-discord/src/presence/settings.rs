@@ -1,6 +1,10 @@
-//! The Discord settings: [`Settings`] are the defaults for all games (every P8 option with
+//! The Discord settings model: [`Settings`] are the defaults for all games (every P8 option with
 //! its ROADMAP default); [`GameOverrides`] hold the same fields per game, each optional
 //! (absent means "Use default"). Unknown JSON fields are ignored for forward compatibility.
+//!
+//! This is the internal model. The stored format (the extension config and the per-game
+//! settings) is the launcher's `DiscordSettings` key set, read by
+//! [`settings_wire`](super::settings_wire); the serde names here are not the stored format.
 
 use serde::{Deserialize, Serialize};
 
@@ -114,7 +118,9 @@ pub enum NameChoice {
     Lapis,
 }
 
-/// The defaults for all games. `Default` gives the ROADMAP defaults.
+/// The defaults for all games (internal model; the stored keys are read by
+/// [`parse_layers`](super::settings_wire::parse_layers)). `Default` gives the ROADMAP defaults,
+/// equal to the `config.schema.json` defaults.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -177,9 +183,10 @@ impl Default for Settings {
     }
 }
 
-/// Per-game overrides: every field of [`Settings`], each optional (absent or `null` means
-/// "Use default"), plus the per-game Discord application id. `GameOverrides::default()` is
-/// "Reset to default" for every field.
+/// Per-game overrides (internal model): every field of [`Settings`] except
+/// `browsing_library` (defaults only), each optional (absent or `null` means "Use default"),
+/// plus the per-game Discord application id. `GameOverrides::default()` is "Reset to default"
+/// for every field.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct GameOverrides {
@@ -217,7 +224,6 @@ pub struct GameOverrides {
     pub clickable_art: Option<bool>,
     pub buttons: Option<Vec<ButtonKind>>,
     pub name: Option<NameChoice>,
-    pub browsing_library: Option<bool>,
     /// Per game only: a Discord application id (17 to 20 digits) used instead of the host's.
-    pub discord_application_id: Option<String>,
+    pub application_id: Option<String>,
 }

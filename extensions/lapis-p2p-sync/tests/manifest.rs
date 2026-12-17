@@ -56,7 +56,7 @@ fn templates_are_exact() {
     );
 }
 
-/// Read the way a beta.9 host reads the packed manifest, with the `files` that
+/// Read the way a beta.10 host reads the packed manifest, with the `files` that
 /// `lapis-extpack` adds stood in by one entry per entry point.
 #[test]
 fn the_host_reads_the_templates() {
