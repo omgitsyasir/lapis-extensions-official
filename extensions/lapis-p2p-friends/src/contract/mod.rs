@@ -7,6 +7,9 @@
 pub mod limits;
 pub mod mapping;
 pub mod names;
+pub mod notify;
+pub mod pair;
+pub mod send;
 pub mod topics;
 pub mod transport;
 pub mod wrapper;

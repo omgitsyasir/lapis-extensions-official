@@ -236,7 +236,7 @@ Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-
 Overview, data folders and environment: [lapis-p2p/README.md](lapis-p2p/README.md).
 Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 
-### lapis-p2p-friends (9 surfaces)
+### lapis-p2p-friends (13 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
@@ -249,6 +249,10 @@ Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 | error-code | `p2p.daemon-not-configured` | [errors.md](lapis-p2p-friends/errors.md#p2pdaemon-not-configured) |
 | error-code | `p2p.daemon-unavailable` | [errors.md](lapis-p2p-friends/errors.md#p2pdaemon-unavailable) |
 | error-code | `p2p.topics-failed` | [errors.md](lapis-p2p-friends/errors.md#p2ptopics-failed) |
+| daemon-rpc | `v1.capabilities` | [daemon.md](lapis-p2p-friends/daemon.md#v1capabilities) |
+| daemon-rpc | `v1.pair.accept` | [daemon.md](lapis-p2p-friends/daemon.md#v1pairaccept) |
+| daemon-rpc | `v1.pair.start` | [daemon.md](lapis-p2p-friends/daemon.md#v1pairstart) |
+| daemon-rpc | `v1.peers.list` | [daemon.md](lapis-p2p-friends/daemon.md#v1peerslist) |
 
 Overview, the channel seam and contract constants: [lapis-p2p-friends/README.md](lapis-p2p-friends/README.md).
 

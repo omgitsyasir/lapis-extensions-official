@@ -119,7 +119,8 @@ async fn a_queued_message_stays_queued_on_no_receiver_until_someone_subscribes()
         drain(&mut events),
         [ChannelEvent::Delivered {
             id: sent.id,
-            device_id: t.b.id().clone()
+            device_id: t.b.id().clone(),
+            topic: TOPIC.into()
         }]
     );
 }

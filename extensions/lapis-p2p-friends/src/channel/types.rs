@@ -63,6 +63,9 @@ pub struct PeerInfo {
     pub online: bool,
     /// Absent until the daemon reports last-seen times.
     pub last_seen_at_ms: Option<u64>,
+    /// The wire features the peer announced in its hello (v0.2.0 A1); empty while it is
+    /// disconnected or for a v0.1.0 peer.
+    pub features: Vec<String>,
 }
 
 /// A topic and the roles that may deliver to it.
@@ -138,11 +141,13 @@ pub enum ChannelEvent {
     Delivered {
         id: String,
         device_id: PeerId,
+        topic: String,
     },
-    /// A queued message will never arrive (`ttl`, or `denied`).
+    /// A queued message will never arrive. `reason` is `ttl` or `topic not available`.
     Expired {
         id: String,
         device_id: PeerId,
+        topic: String,
         reason: String,
     },
     /// This device refused a message of `device_id` for `topic`.
@@ -155,11 +160,14 @@ pub enum ChannelEvent {
 }
 
 impl ChannelEvent {
-    /// The topic of a topic-scoped event (`app.message`, `app.denied`).
+    /// The topic of a topic-scoped event (`app.message`, `app.delivered`, `app.expired`,
+    /// `app.denied`).
     pub fn topic(&self) -> Option<&str> {
         match self {
             ChannelEvent::Message(m) => Some(&m.topic),
-            ChannelEvent::Denied { topic, .. } => Some(topic),
+            ChannelEvent::Delivered { topic, .. }
+            | ChannelEvent::Expired { topic, .. }
+            | ChannelEvent::Denied { topic, .. } => Some(topic),
             _ => None,
         }
     }
@@ -196,6 +204,9 @@ pub enum SendError {
     QueueFull(String),
     #[error("invalid send: {0}")]
     Invalid(String),
+    /// The peer is not paired with this device (reason `unknown-peer`).
+    #[error("unknown peer: {0}")]
+    UnknownPeer(String),
     #[error("daemon unavailable")]
     Unavailable,
     #[error("daemon error {code}: {message}")]

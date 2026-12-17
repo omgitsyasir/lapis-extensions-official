@@ -53,6 +53,11 @@ impl AppChannel for FakeNode {
                 role: role.clone(),
                 online: w.nodes.get(id).is_some_and(|n| n.online),
                 last_seen_at_ms: None,
+                features: if w.nodes.get(id).is_some_and(|n| n.app_messages) {
+                    vec!["app.messages".to_owned()]
+                } else {
+                    Vec::new()
+                },
             })
             .collect())
     }
@@ -98,10 +103,9 @@ impl AppChannel for FakeNode {
         topics: &[String],
     ) -> Result<UnboundedReceiver<ChannelEvent>, ChannelError> {
         let mut w = lock(&self.shared);
+        // Peer events work without app messages, as on a daemon that predates them; such a
+        // node never receives a message.
         let node = up_mut(&mut w, &self.id)?;
-        if !node.app_messages {
-            return Err(ChannelError::Missing);
-        }
         let (tx, rx) = unbounded_channel();
         node.subscribers.push(Subscriber {
             tx,
@@ -174,7 +178,7 @@ impl FakeNode {
         }
     }
 
-    /// The raw registration of an app that allows every trusted peer (`full` or `admin`).
+    /// The raw registration of an app that allows every trusted (paired) peer.
     pub fn allow_all_trusted(&self, topic: &str) {
         if let Some(n) = lock(&self.shared).nodes.get_mut(&self.id) {
             n.topics.allow_all_trusted(topic);

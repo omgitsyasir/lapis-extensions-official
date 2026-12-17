@@ -148,8 +148,43 @@ async fn allow_list_by_device_id_allows_only_listed_peers() {
             .unwrap_err();
     assert_eq!(err.code(), Some(-32005));
     t.b.allow_all_trusted("t.list");
+    // Every paired peer is trusted, restricted included.
+    t.c.send(t.b.id(), "t.list", payload("x"), now())
+        .await
+        .unwrap();
     t.net.set_role(&t.b, &t.c, Role::full());
     t.c.send(t.b.id(), "t.list", payload("x"), now())
+        .await
+        .unwrap();
+    // An unpaired device is never trusted.
+    t.net.remove_peer(&t.b, &t.c);
+    let err =
+        t.c.send(t.b.id(), "t.list", payload("x"), now())
+            .await
+            .unwrap_err();
+    assert_eq!(err.code(), Some(-32005));
+}
+
+#[tokio::test(start_paused = true)]
+async fn set_topic_replaces_the_whole_entry() {
+    let t = Trio::new();
+    t.net.pair(&t.b, &t.c);
+    t.b.allow_peers("t.list", &[t.a.id().clone()]);
+    t.b.allow_all_trusted("t.list");
+    let _rx = listen(&t.b, &["t.list"]).await;
+    // The helper replaces the entry: the allow list and allowAllTrusted are gone.
+    t.b.set_topic(spec("t.list", &[Role::full()]))
+        .await
+        .unwrap();
+    for from in [&t.a, &t.c] {
+        let err = from
+            .send(t.b.id(), "t.list", payload("x"), now())
+            .await
+            .unwrap_err();
+        assert_eq!(err.code(), Some(-32005));
+    }
+    t.net.set_role(&t.b, &t.a, Role::full());
+    t.a.send(t.b.id(), "t.list", payload("x"), now())
         .await
         .unwrap();
 }
@@ -187,7 +222,7 @@ async fn peer_not_connected_is_minus_32003() {
 async fn old_peer_without_a_handler_times_out_with_minus_32003_after_10_virtual_seconds() {
     let t = Trio::new();
     let _rx = t.b_listens().await;
-    t.net.set_old_peer(&t.b, true);
+    t.net.set_never_acks(&t.b, true);
     let start = Instant::now();
     let err =
         t.a.send(t.b.id(), TOPIC, payload("x"), now())
@@ -206,7 +241,7 @@ async fn unknown_peer_is_minus_32602() {
             .await
             .unwrap_err();
     assert_eq!(err.code(), Some(-32602));
-    assert_eq!(err.reason(), Some("invalid"));
+    assert_eq!(err.reason(), Some("unknown-peer"));
 }
 
 #[tokio::test(start_paused = true)]

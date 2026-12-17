@@ -41,8 +41,8 @@ pub struct NodeState {
     pub connected: bool,
     /// The daemon offers app messages.
     pub app_messages: bool,
-    /// An old peer: it has no app handler, so a send times out.
-    pub old_peer: bool,
+    /// A connected peer that never acknowledges (no app handler): a send times out.
+    pub never_acks: bool,
     /// The role this node grants each paired peer.
     pub peers: BTreeMap<PeerId, Role>,
     pub topics: Topics,
@@ -80,7 +80,7 @@ impl World {
             online: true,
             connected: true,
             app_messages: true,
-            old_peer: false,
+            never_acks: false,
             peers: BTreeMap::new(),
             topics: Topics::default(),
             subscribers: Vec::new(),

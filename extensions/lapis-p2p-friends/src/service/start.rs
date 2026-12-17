@@ -1,0 +1,179 @@
+//! The connection loop: start sequence, events, reconnect with backoff.
+//!
+//! One session is: capability probe, local id (`friend.transportIds` when new), topics (only
+//! with app messages), event subscription, snapshot of peer state, then the event loop. Any
+//! failure or loss ends the session; the next one starts after 1, 2, 4, 8, 16, 30 s (30 s from
+//! then on), and a session that got as far as the event loop starts the schedule over.
+
+use std::time::Duration;
+
+use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::watch;
+
+use super::status::{AppMessages, Problem, Status};
+use super::{Notification, Shared};
+use crate::channel::{AppChannel, ChannelError, ChannelEvent, Pairing, PeerId, Role, TopicSpec};
+use crate::contract::notify::TransportIdsParams;
+use crate::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS, TOPIC_OWN};
+use crate::contract::TransportId;
+use crate::error::ErrorCode;
+
+/// The reconnect delays; the last one repeats.
+pub const BACKOFF_SECONDS: [u64; 6] = [1, 2, 4, 8, 16, 30];
+
+/// The delay after `fails` failed attempts in a row.
+pub fn backoff(fails: u32) -> Duration {
+    let last = BACKOFF_SECONDS.len() - 1;
+    let index = usize::try_from(fails).map_or(last, |n| n.min(last));
+    Duration::from_secs(BACKOFF_SECONDS[index])
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ended {
+    /// The session never reached the event loop.
+    Failed,
+    /// The connection to the daemon ended after a good start.
+    Lost,
+}
+
+async fn stopped(rx: &mut watch::Receiver<bool>) {
+    while !*rx.borrow() {
+        if rx.changed().await.is_err() {
+            break;
+        }
+    }
+}
+
+impl<C: AppChannel, P: Pairing> Shared<C, P> {
+    pub(super) async fn run(&self) {
+        let mut stop = self.stop.subscribe();
+        if let Some(why) = self.deps.not_configured.clone() {
+            self.log(&why);
+            self.set_status(Status::disconnected(ErrorCode::DaemonNotConfigured, &why));
+            stopped(&mut stop).await;
+            return;
+        }
+        let mut fails = 0u32;
+        loop {
+            let ended = tokio::select! {
+                () = stopped(&mut stop) => return,
+                ended = self.session() => ended,
+            };
+            if ended == Ended::Lost {
+                fails = 0;
+            }
+            let delay = backoff(fails);
+            fails = fails.saturating_add(1);
+            tokio::select! {
+                () = stopped(&mut stop) => return,
+                () = tokio::time::sleep(delay) => {}
+            }
+        }
+    }
+
+    async fn session(&self) -> Ended {
+        let features = match self.channel.features().await {
+            Ok(features) => features,
+            Err(e) => return self.daemon_down(&e),
+        };
+        match self.channel.local_id().await {
+            Ok(id) => self.announce(&id),
+            Err(e) => return self.daemon_down(&e),
+        }
+        let mut app = features.app_messages;
+        if app {
+            match self.register_topics().await {
+                Ok(()) => {}
+                Err(ChannelError::Missing) => app = false,
+                Err(ChannelError::Unavailable) => {
+                    return self.daemon_down(&ChannelError::Unavailable)
+                }
+                Err(e) => {
+                    self.log(&format!("registering the topics failed: {e}"));
+                    let problem = Problem {
+                        code: ErrorCode::TopicsFailed,
+                        message: "the daemon refused the friend topics".to_owned(),
+                    };
+                    self.set_status(Status::connected(AppMessages::Available, Some(problem)));
+                    return Ended::Failed;
+                }
+            }
+        }
+        let topics = [TOPIC_FRIENDS.to_owned(), TOPIC_OWN.to_owned()];
+        let mut events = match self.channel.subscribe(&topics).await {
+            Ok(events) => events,
+            Err(e) => return self.daemon_down(&e),
+        };
+        if app {
+            self.set_status(Status::connected(AppMessages::Available, None));
+        } else {
+            let problem = Problem {
+                code: ErrorCode::AppMessagesMissing,
+                message: "the lapis-p2p daemon has no app messages; sends are unreachable"
+                    .to_owned(),
+            };
+            self.set_status(Status::connected(AppMessages::Missing, Some(problem)));
+        }
+        self.begin_seen().await;
+        self.lock_state().ready = app;
+        self.event_loop(&mut events).await;
+        self.lock_state().ready = false;
+        self.set_status(Status::disconnected(
+            ErrorCode::DaemonUnavailable,
+            "the lapis-p2p daemon is not reachable",
+        ));
+        Ended::Lost
+    }
+
+    fn daemon_down(&self, error: &ChannelError) -> Ended {
+        self.log(&format!("the lapis-p2p daemon is not usable: {error}"));
+        self.lock_state().ready = false;
+        self.set_status(Status::disconnected(
+            ErrorCode::DaemonUnavailable,
+            "the lapis-p2p daemon is not reachable",
+        ));
+        Ended::Failed
+    }
+
+    async fn register_topics(&self) -> Result<(), ChannelError> {
+        for registration in REGISTRATIONS {
+            let roles = registration.roles.iter().map(|r| Role::new(*r)).collect();
+            let spec = TopicSpec {
+                topic: registration.topic.to_owned(),
+                roles,
+            };
+            self.channel.set_topic(spec).await?;
+        }
+        Ok(())
+    }
+
+    /// `friend.transportIds`, only when this device's id is new to core. Never empty: a lost
+    /// connection says nothing (core re-issues certificates on every change).
+    fn announce(&self, id: &PeerId) {
+        {
+            let mut state = self.lock_state();
+            if state.announced_id.as_ref() == Some(id) {
+                return;
+            }
+            state.announced_id = Some(id.clone());
+        }
+        self.emit(Notification::TransportIds(TransportIdsParams {
+            ids: vec![TransportId::p2p(id)],
+        }));
+    }
+
+    async fn event_loop(&self, events: &mut UnboundedReceiver<ChannelEvent>) {
+        while let Some(event) = events.recv().await {
+            match event {
+                ChannelEvent::Message(incoming) => self.on_message(incoming).await,
+                ChannelEvent::PeerOnline(peer) => self.on_peer_state(&peer, true),
+                ChannelEvent::PeerOffline(peer) => self.on_peer_state(&peer, false),
+                ChannelEvent::PeersChanged => self.resync_seen().await,
+                ChannelEvent::Lost => return,
+                ChannelEvent::Delivered { .. }
+                | ChannelEvent::Expired { .. }
+                | ChannelEvent::Denied { .. } => {}
+            }
+        }
+    }
+}

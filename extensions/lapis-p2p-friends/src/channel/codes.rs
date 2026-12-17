@@ -34,6 +34,7 @@ impl SendError {
             Some("no-receiver") => SendError::NoReceiver(message),
             Some("rate-limited") => SendError::RateLimited(message),
             Some("not-found") => SendError::NotFound(message),
+            Some("unknown-peer") => SendError::UnknownPeer(message),
             _ => Self::from_code(code, message),
         }
     }
@@ -49,6 +50,7 @@ impl SendError {
             SendError::RateLimited(_) => Some("rate-limited"),
             SendError::QueueFull(_) => Some("queue-full"),
             SendError::Invalid(_) => Some("invalid"),
+            SendError::UnknownPeer(_) => Some("unknown-peer"),
             SendError::NotFound(_) => Some("not-found"),
             SendError::Unavailable | SendError::Other { .. } => None,
         }
@@ -63,7 +65,9 @@ impl SendError {
             | SendError::NoReceiver(_) => Some(NOT_CONNECTED),
             SendError::TopicUnavailable(_) => Some(NOT_AVAILABLE),
             SendError::QueueFull(_) | SendError::RateLimited(_) => Some(QUEUE_FULL),
-            SendError::Invalid(_) | SendError::NotFound(_) => Some(INVALID),
+            SendError::Invalid(_) | SendError::UnknownPeer(_) | SendError::NotFound(_) => {
+                Some(INVALID)
+            }
             SendError::Unavailable => None,
             SendError::Other { code, .. } => Some(*code),
         }

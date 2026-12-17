@@ -59,28 +59,30 @@ impl Queues {
         Ok(())
     }
 
-    /// Puts a message back at the end of its queue (no caps: it was already counted).
+    /// Puts a message back at the front of its queue (no caps: it was already counted), so
+    /// nothing queued after it overtakes it.
     fn restore(&mut self, from: &PeerId, to: &PeerId, msg: QueuedMessage) {
         self.map
             .entry((from.clone(), to.clone()))
             .or_default()
-            .push_back(msg);
+            .push_front(msg);
+    }
+
+    fn pop_front(&mut self, from: &PeerId, to: &PeerId) -> Option<QueuedMessage> {
+        self.map.get_mut(&(from.clone(), to.clone()))?.pop_front()
+    }
+
+    /// The senders that have something queued for `to`.
+    fn senders_for(&self, to: &PeerId) -> Vec<PeerId> {
+        self.map
+            .iter()
+            .filter(|((_, t), q)| t == to && !q.is_empty())
+            .map(|((f, _), _)| f.clone())
+            .collect()
     }
 
     fn has_queued_for(&self, to: &PeerId) -> bool {
         self.map.iter().any(|((_, t), q)| t == to && !q.is_empty())
-    }
-
-    /// Everything queued for `to`, per sender in queue order.
-    fn take_for(&mut self, to: &PeerId) -> Vec<(PeerId, QueuedMessage)> {
-        let keys: Vec<_> = self.map.keys().filter(|(_, t)| t == to).cloned().collect();
-        let mut out = Vec::new();
-        for key in keys {
-            for msg in self.map.remove(&key).unwrap_or_default() {
-                out.push((key.0.clone(), msg));
-            }
-        }
-        out
     }
 
     fn take_expired(&mut self, now: Instant) -> Vec<(PeerId, PeerId, QueuedMessage)> {
@@ -133,34 +135,48 @@ impl World {
                 ChannelEvent::Expired {
                     id: msg.id,
                     device_id: to,
+                    topic: msg.topic,
                     reason: "ttl".into(),
                 },
             );
         }
     }
 
-    /// `to` is online (or subscribed): delivers its queued messages in order. A message with no
-    /// receiver stays queued; a topic the receiver does not offer ends it with `Expired`.
+    /// `to` is online (or subscribed): delivers its queued messages, each sender's queue in
+    /// order. A message the receiver cannot take yet (no receiver, rate limited) stays at its
+    /// place and holds back the ones behind it until the next try; a topic the receiver does
+    /// not offer ends the message with `Expired`. A peer without `app.messages` gets nothing:
+    /// its queue waits for the feature or the ttl.
     pub fn flush_to(&mut self, to: &PeerId) {
         self.expire_due();
-        for (from, msg) in self.queues.take_for(to) {
-            match try_deliver(self, &from, to, &msg.id, &msg.topic, &msg.data, false) {
-                Outcome::Delivered => self.emit(
-                    &from,
-                    ChannelEvent::Delivered {
-                        id: msg.id,
-                        device_id: to.clone(),
-                    },
-                ),
-                Outcome::NoReceiver | Outcome::RateLimited => self.queues.restore(&from, to, msg),
-                Outcome::TopicDenied => self.emit(
-                    &from,
-                    ChannelEvent::Expired {
-                        id: msg.id,
-                        device_id: to.clone(),
-                        reason: "topic-not-available".into(),
-                    },
-                ),
+        if !self.nodes.get(to).is_some_and(|n| n.app_messages) {
+            return;
+        }
+        for from in self.queues.senders_for(to) {
+            while let Some(msg) = self.queues.pop_front(&from, to) {
+                match try_deliver(self, &from, to, &msg.id, &msg.topic, &msg.data, true) {
+                    Outcome::Delivered => self.emit(
+                        &from,
+                        ChannelEvent::Delivered {
+                            id: msg.id,
+                            device_id: to.clone(),
+                            topic: msg.topic,
+                        },
+                    ),
+                    Outcome::TopicDenied => self.emit(
+                        &from,
+                        ChannelEvent::Expired {
+                            id: msg.id,
+                            device_id: to.clone(),
+                            topic: msg.topic,
+                            reason: "topic not available".into(),
+                        },
+                    ),
+                    Outcome::NoReceiver | Outcome::RateLimited => {
+                        self.queues.restore(&from, to, msg);
+                        break;
+                    }
+                }
             }
         }
     }

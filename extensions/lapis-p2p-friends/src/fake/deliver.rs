@@ -113,10 +113,10 @@ fn plan(
         _ => DEFAULT_TTL_SECONDS,
     };
     if !me.peers.contains_key(peer) {
-        return Err(SendError::Invalid("unknown peer".into()));
+        return Err(SendError::UnknownPeer("unknown peer".into()));
     }
     let receiver = w.nodes.get(peer).ok_or(SendError::Unavailable)?;
-    let (online, supported, no_ack) = (receiver.online, receiver.app_messages, receiver.old_peer);
+    let (online, supported, no_ack) = (receiver.online, receiver.app_messages, receiver.never_acks);
     if !online {
         if !deadline_passed {
             return Ok(Plan::Wait);

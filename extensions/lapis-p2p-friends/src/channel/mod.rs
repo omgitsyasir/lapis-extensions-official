@@ -49,7 +49,7 @@ pub trait AppChannel: Send + Sync + 'static {
 
     /// A stream of events: `app.message` (only for `topics`; empty means all), `app.delivered`,
     /// `app.expired`, `app.denied`, peer online state, and [`ChannelEvent::Lost`] once when the
-    /// connection ends. A live subscription for a topic is what makes a peer a receiver: without
+    /// connection ends. Peer events work without app messages (the daemon predates them). A live subscription for a topic is what makes a peer a receiver: without
     /// one a send is nacked `no receiver`.
     fn subscribe(
         &self,

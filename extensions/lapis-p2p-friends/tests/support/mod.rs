@@ -1,6 +1,10 @@
 //! Shared helpers of the fake-network tests (paused time only).
 #![allow(dead_code)]
 
+pub mod rig;
+pub mod scripted_daemon;
+pub mod sends;
+
 use lapis_p2p_friends::channel::{
     AppChannel, ChannelEvent, Incoming, PeerId, Role, SendMode, TopicSpec,
 };
@@ -75,6 +79,11 @@ pub async fn settle() {
     for _ in 0..8 {
         tokio::task::yield_now().await;
     }
+}
+
+pub async fn advance(seconds: u64) {
+    tokio::time::advance(std::time::Duration::from_secs(seconds)).await;
+    settle().await;
 }
 
 pub fn drain(rx: &mut Events) -> Vec<ChannelEvent> {

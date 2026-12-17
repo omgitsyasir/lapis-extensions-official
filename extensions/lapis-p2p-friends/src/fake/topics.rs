@@ -17,18 +17,18 @@ pub struct Topics {
 }
 
 impl Topics {
-    /// The typed helper: replaces the roles of one topic, idempotent, other topics untouched.
+    /// The typed helper (`v1.app.topics.set`): replaces the whole entry of one topic (an allow
+    /// list or `allowAllTrusted` set earlier is gone), idempotent, other topics untouched.
     pub fn set(&mut self, spec: &TopicSpec) {
-        let rule = self.rules.entry(spec.topic.clone()).or_default();
-        rule.roles = spec.roles.iter().cloned().collect();
+        let rule = Rule {
+            roles: spec.roles.iter().cloned().collect(),
+            ..Rule::default()
+        };
+        self.rules.insert(spec.topic.clone(), rule);
     }
 
     pub fn remove(&mut self, topic: &str) {
         self.rules.remove(topic);
-    }
-
-    pub fn clear(&mut self) {
-        self.rules.clear();
     }
 
     pub fn list(&self) -> Vec<TopicSpec> {
@@ -47,7 +47,8 @@ impl Topics {
         rule.allow.extend(peers.iter().cloned());
     }
 
-    /// Allows every trusted peer (role `full` or `admin`) on a topic (creating the topic).
+    /// Allows every trusted peer on a topic (creating the topic): every paired peer, whatever
+    /// its role. An unpaired peer has no role and is never trusted.
     pub fn allow_all_trusted(&mut self, topic: &str) {
         self.rules.entry(topic.to_owned()).or_default().all_trusted = true;
     }
@@ -58,8 +59,6 @@ impl Topics {
         let (Some(rule), Some(role)) = (self.rules.get(topic), role) else {
             return false;
         };
-        rule.roles.contains(role)
-            || rule.allow.contains(peer)
-            || (rule.all_trusted && role.is_own())
+        rule.roles.contains(role) || rule.allow.contains(peer) || rule.all_trusted
     }
 }

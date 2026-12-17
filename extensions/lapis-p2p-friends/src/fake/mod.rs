@@ -11,22 +11,25 @@
 //! - an offline peer: the send waits `connectTimeoutSeconds` (default 30, 0 no wait), then is
 //!   `-32003` peer-not-connected, or queued when the send asks for it. A peer without the
 //!   `app.messages` feature is `-32003` peer-unsupported at once; a connected peer without a
-//!   handler gives `no-ack` after 10 virtual seconds.
+//!   handler (`set_never_acks`) gives `no-ack` after 10 virtual seconds.
 //! - a peer with no live subscription for the topic nacks `no receiver` (`-32003`); a queued
 //!   message then stays queued (retried on subscribe, on connect and every 60 s).
 //! - the receiver drops a repeated message id of one peer (last 1024 within 10 minutes) but
 //!   still acknowledges it.
 //! - a missing or forbidden topic is an immediate nack (`-32005`, same message) and the receiver
 //!   sees a `Denied` event. Topics allow by role (every paired peer of that role, now and later,
-//!   never an unpaired one), by device id, or all trusted peers (modelled as `full` or `admin`).
-//! - typed topic helpers set, remove and list, idempotent per topic.
+//!   never an unpaired one), by device id, or all trusted peers (every paired peer, restricted
+//!   included: pairing is the trust).
+//! - typed topic helpers set (replaces the whole entry), remove and list, idempotent per topic.
 //! - the queue: in order on reconnect with `Delivered` events, ttl expiry with `Expired`, 256
-//!   messages and 4 MiB per peer (`-32002`), pending and cancel (see `queue.rs`).
+//!   messages and 4 MiB per peer (`-32002`), pending and cancel (see `queue.rs`). A message
+//!   the receiver cannot take yet (no receiver, rate limited) stays at its place; nothing
+//!   overtakes it. A peer without `app.messages` is never flushed to.
 //! - a receiver rate limit of 50 messages per second per peer across topics (`-32002` reason
 //!   rate-limited, see `rate.rs`).
 //! - per node: the app-messages feature flag, a dropped and restored connection (`Lost`, then
-//!   `Unavailable`), a daemon restart (topics and open pairings are lost, queues survive) and
-//!   single-use pairing codes with a virtual-time lifetime.
+//!   `Unavailable`), a daemon restart (open pairings are lost; topics are config and queues are
+//!   on disk, so both survive) and single-use pairing codes with a virtual-time lifetime.
 //!
 //! The fake has no wire literals of the real daemon and no wall-clock calls.
 
@@ -131,16 +134,25 @@ impl FakeNet {
 
     /// A connected peer without an app handler never acknowledges: a send gives up with `no-ack`
     /// after 10 virtual seconds.
-    pub fn set_old_peer(&self, node: &FakeNode, old: bool) {
+    pub fn set_never_acks(&self, node: &FakeNode, never: bool) {
         if let Some(n) = lock(&self.shared).nodes.get_mut(&node.id) {
-            n.old_peer = old;
+            n.never_acks = never;
         }
     }
 
-    /// Whether the daemon offers app messages.
+    /// Whether the daemon offers app messages. Gaining the feature delivers what is queued
+    /// for the node (it was held back while the feature was missing).
     pub fn set_app_messages(&self, node: &FakeNode, available: bool) {
-        if let Some(n) = lock(&self.shared).nodes.get_mut(&node.id) {
+        let online = {
+            let mut w = lock(&self.shared);
+            let Some(n) = w.nodes.get_mut(&node.id) else {
+                return;
+            };
             n.app_messages = available;
+            n.online
+        };
+        if available && online {
+            queue::flush(&self.shared, &node.id);
         }
     }
 
@@ -159,13 +171,13 @@ impl FakeNet {
         }
     }
 
-    /// A daemon restart: subscribers get `Lost`, registered topics and open pairings are gone,
-    /// queued messages survive, and the connection can be opened again at once.
+    /// A daemon restart: subscribers get `Lost` and open pairings are gone; registered topics
+    /// are daemon config and queued messages are on disk, so both survive. The connection can
+    /// be opened again at once.
     pub fn restart(&self, node: &FakeNode) {
         let mut w = lock(&self.shared);
         w.pairings.retain(|_, p| p.inviter != node.id);
         if let Some(n) = w.nodes.get_mut(&node.id) {
-            n.topics.clear();
             n.connected = true;
         }
         lose(&mut w, &node.id);

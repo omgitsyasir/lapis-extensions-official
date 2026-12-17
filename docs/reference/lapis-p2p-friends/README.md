@@ -34,4 +34,13 @@ handover, on virtual time. See [channel.md](channel.md).
 | Transport | kind `p2p`, id the peer's full device id |
 | `ttlSeconds` | 1 to 604800 |
 
+## Configuration
+
+The launcher writes the extension config (`LAPIS_EXTENSION_CONFIG`, a file of at most 64 KiB).
+Only one key is read: `daemon.controlAddress`, the lapis-p2p daemon's control address (a named
+pipe `\\.\pipe\...` on Windows, an absolute socket path elsewhere; at most 1024 bytes, no NUL).
+Without it the sidecar still starts and its status names `p2p.daemon-not-configured`
+(`src/config.rs`). The real channel, `DaemonChannel` (`src/daemon/`), connects lazily and again
+after a loss; see [daemon.md](daemon.md).
+
 Errors: [errors.md](errors.md). The seam and the fake: [channel.md](channel.md).

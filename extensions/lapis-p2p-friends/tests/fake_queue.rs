@@ -83,11 +83,13 @@ async fn sender_gets_delivered_events_after_reconnect() {
         [
             ChannelEvent::Delivered {
                 id: one,
-                device_id: to.clone()
+                device_id: to.clone(),
+                topic: TOPIC.into()
             },
             ChannelEvent::Delivered {
                 id: two,
-                device_id: to
+                device_id: to,
+                topic: TOPIC.into()
             },
         ]
     );
@@ -111,6 +113,7 @@ async fn ttl_expiry_emits_expired_and_the_message_never_arrives() {
         [ChannelEvent::Expired {
             id,
             device_id: t.b.id().clone(),
+            topic: TOPIC.into(),
             reason: "ttl".into()
         }]
     );
@@ -264,7 +267,8 @@ async fn queueing_to_a_peer_that_denies_the_topic_still_fails_when_it_comes_back
         [ChannelEvent::Expired {
             id,
             device_id: t.b.id().clone(),
-            reason: "topic-not-available".into()
+            topic: "t.priv".into(),
+            reason: "topic not available".into()
         }]
     );
     assert!(t.a.pending().unwrap().is_empty());
