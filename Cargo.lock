@@ -1627,9 +1627,9 @@ dependencies = [
 
 [[package]]
 name = "lapis-discord"
-version = "0.1.0"
+version = "0.1.0-beta.1"
 dependencies = [
- "lapis-domain 0.1.0-beta.9 (git+https://github.com/omgitsyasir/lapis-core?rev=c778ca9)",
+ "lapis-domain",
  "serde",
  "serde_json",
  "thiserror",
@@ -1641,22 +1641,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-domain"
-version = "0.1.0-beta.9"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9#9e2bece1f988aa8109da29ecbc021506a91f43ef"
-dependencies = [
- "blake3",
- "chrono",
- "regex",
- "serde",
- "serde_json",
- "thiserror",
- "uuid",
-]
-
-[[package]]
-name = "lapis-domain"
-version = "0.1.0-beta.9"
-source = "git+https://github.com/omgitsyasir/lapis-core?rev=c778ca9#c778ca9097a85b2817578a26a18c829c4971c279"
+version = "0.1.0-beta.10"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.10#249a438993d08595bd9da8be3eeecd6ee179edcc"
 dependencies = [
  "blake3",
  "chrono",
@@ -1669,12 +1655,12 @@ dependencies = [
 
 [[package]]
 name = "lapis-extensions"
-version = "0.1.0-beta.9"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9#9e2bece1f988aa8109da29ecbc021506a91f43ef"
+version = "0.1.0-beta.10"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.10#249a438993d08595bd9da8be3eeecd6ee179edcc"
 dependencies = [
  "chrono",
  "keyring 4.2.0",
- "lapis-domain 0.1.0-beta.9 (git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9)",
+ "lapis-domain",
  "lapis-fs",
  "lapis-store",
  "lapis-transfers",
@@ -1692,12 +1678,12 @@ dependencies = [
 
 [[package]]
 name = "lapis-fs"
-version = "0.1.0-beta.9"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9#9e2bece1f988aa8109da29ecbc021506a91f43ef"
+version = "0.1.0-beta.10"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.10#249a438993d08595bd9da8be3eeecd6ee179edcc"
 dependencies = [
  "blake3",
  "chrono",
- "lapis-domain 0.1.0-beta.9 (git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9)",
+ "lapis-domain",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -1710,7 +1696,7 @@ name = "lapis-meta-steam"
 version = "0.7.0-beta.1"
 dependencies = [
  "chrono",
- "lapis-domain 0.1.0-beta.9 (git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9)",
+ "lapis-domain",
  "lapis-extensions",
  "regex",
  "serde",
@@ -1724,7 +1710,7 @@ name = "lapis-p2p"
 version = "0.2.0-beta.1"
 dependencies = [
  "blake3",
- "lapis-domain 0.1.0-beta.9 (git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9)",
+ "lapis-domain",
  "lapis-fs",
  "regex",
  "serde",
@@ -1737,7 +1723,7 @@ dependencies = [
 name = "lapis-p2p-sync"
 version = "0.1.0-beta.2"
 dependencies = [
- "lapis-domain 0.1.0-beta.9 (git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9)",
+ "lapis-domain",
  "lapis-p2p",
  "serde",
  "serde_json",
@@ -1757,7 +1743,7 @@ dependencies = [
  "hkdf 0.12.4",
  "hmac 0.12.1",
  "keyring 3.6.3",
- "lapis-domain 0.1.0-beta.9 (git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9)",
+ "lapis-domain",
  "opendal",
  "reqwest",
  "serde",
@@ -1772,11 +1758,11 @@ dependencies = [
 
 [[package]]
 name = "lapis-store"
-version = "0.1.0-beta.9"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9#9e2bece1f988aa8109da29ecbc021506a91f43ef"
+version = "0.1.0-beta.10"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.10#249a438993d08595bd9da8be3eeecd6ee179edcc"
 dependencies = [
  "chrono",
- "lapis-domain 0.1.0-beta.9 (git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9)",
+ "lapis-domain",
  "rusqlite",
  "serde",
  "serde_json",
@@ -1786,11 +1772,11 @@ dependencies = [
 
 [[package]]
 name = "lapis-transfers"
-version = "0.1.0-beta.9"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9#9e2bece1f988aa8109da29ecbc021506a91f43ef"
+version = "0.1.0-beta.10"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.10#249a438993d08595bd9da8be3eeecd6ee179edcc"
 dependencies = [
  "chrono",
- "lapis-domain 0.1.0-beta.9 (git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.9)",
+ "lapis-domain",
  "lapis-fs",
  "lapis-store",
  "serde",

@@ -32,6 +32,9 @@ pub enum EngineError {
     LibraryMissing,
     /// `game.notFound`.
     NotFound,
+    /// `engine.invalidLanguageTag`: the host language is not usable for presence text; not
+    /// retried until the host language changes.
+    InvalidLanguage,
     /// `extension.rateLimited`, still after the retries.
     RateLimited,
     /// No answer within the request timeout.

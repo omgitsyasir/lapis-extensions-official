@@ -21,8 +21,8 @@ fn ended(game: &str, run: &str) -> ServiceEvent {
     ServiceEvent::RunEnded {
         game_id: game.into(),
         run_id: run.into(),
-        ended_at_ms: 0,
-        session_seconds: 0,
+        ended_at_ms: Some(0),
+        session_seconds: Some(0),
     }
 }
 
@@ -107,8 +107,14 @@ fn a_not_found_game_is_skipped() {
     known(&mut s, "b");
     s.games.get_mut("b").unwrap().not_found = true;
     assert_eq!(shown(&s), Some("ra"));
-    s.library_missing = true;
-    assert_eq!(shown(&s), None, "library missing shows nothing for runs");
+    s.text_call_refused = true;
+    assert_eq!(
+        shown(&s),
+        Some("ra"),
+        "a refused getPresenceText alone hides nothing"
+    );
+    s.game_call_refused = true;
+    assert_eq!(shown(&s), None, "a refused getGame shows nothing for runs");
 }
 
 #[test]
@@ -120,7 +126,7 @@ fn events_of_an_unknown_run_are_ignored() {
     s.apply(ServiceEvent::RichPresence {
         game_id: "a".into(),
         run_id: "other".into(),
-        platform: "steam".into(),
+        platform: Some("steam".into()),
         status: Some("x".into()),
         fields: BTreeMap::new(),
     });

@@ -1,8 +1,8 @@
-//! The P8-core-02 shapes from `contracts/p8-service-context.md` (agreed draft): the `event`
-//! notification params, the `getGame` and `getPresenceText` requests and their results, and
-//! the engine's error codes. This is the only code that knows those member names; the service
-//! layer sees typed values. Part B phase 2b replays core's fixtures against this module once
-//! P8-core-02 lands.
+//! The Service shapes of the stamped contract `p8-service-context` as core v0.1.0-beta.10
+//! publishes them (lapis-extension-sidecar.md "Events (engine to Service)" and "Requests
+//! (Service to engine)"): the `event` notification params, the `getGame` and
+//! `getPresenceText` requests and their results, and the engine's error codes. This is the
+//! only code that knows those member names; the service layer sees typed values.
 
 pub mod events;
 pub mod game;

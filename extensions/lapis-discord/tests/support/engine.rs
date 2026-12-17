@@ -77,10 +77,15 @@ fn answer_line(id: &Value, reply: &Reply) -> Option<String> {
 impl Harness {
     /// Starts `serve()` with `config` as the config file; the fake Discord is up.
     pub fn start(config: Value) -> Harness {
+        Harness::start_at(config, NOW)
+    }
+
+    /// [`Harness::start`] with the clock at `now_ms` (Unix milliseconds).
+    pub fn start_at(config: Value, now_ms: u64) -> Harness {
         let fake = Fake::default();
         fake.set_up(true);
         let probe = FakeProbe::default();
-        let clock = TokioClock::new(NOW);
+        let clock = TokioClock::new(now_ms);
         let logs: Arc<Mutex<Vec<String>>> = Arc::default();
         let seen: Arc<Mutex<Seen>> = Arc::default();
         let tables: Arc<Mutex<Tables>> = Arc::default();

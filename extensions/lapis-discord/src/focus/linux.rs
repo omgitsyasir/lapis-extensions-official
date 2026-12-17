@@ -104,11 +104,13 @@ fn idle(c: &Conn) -> Result<Option<u64>, ()> {
 
 impl X11Probe {
     /// Runs `read` on the connection, connecting first (at most once a minute); a failure
-    /// drops the connection.
+    /// drops the connection. The locks are only tried: a read still running (a hung X
+    /// server) or a poisoned lock reads as unknown at once, so blocked probe threads never
+    /// pile up.
     fn with<T>(&self, read: impl FnOnce(&Conn) -> Result<Option<T>, ()>) -> Option<T> {
-        let mut slot = self.conn.lock().ok()?;
+        let mut slot = self.conn.try_lock().ok()?;
         if slot.is_none() {
-            let mut last = self.last_attempt.lock().ok()?;
+            let mut last = self.last_attempt.try_lock().ok()?;
             if last.is_some_and(|at| at.elapsed() < RECONNECT) {
                 return None;
             }
@@ -133,5 +135,22 @@ impl FocusProbe for X11Probe {
 
     fn idle_seconds(&self) -> Option<u64> {
         self.with(idle)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn busy_lock_reads_unknown() {
+        let probe = X11Probe::default();
+        let held = probe.conn.lock().unwrap();
+        assert_eq!(probe.foreground_pid(), None);
+        assert_eq!(probe.idle_seconds(), None);
+        drop(held);
+        let attempt = probe.last_attempt.lock().unwrap();
+        assert_eq!(probe.foreground_pid(), None);
+        drop(attempt);
     }
 }

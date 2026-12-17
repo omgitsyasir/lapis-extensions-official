@@ -1,4 +1,4 @@
-//! `event` params to typed events (the P8-core-02 contract shapes).
+//! `event` params to typed events (the stamped Service contract, core v0.1.0-beta.10).
 
 use std::collections::BTreeMap;
 
@@ -63,8 +63,8 @@ fn every_contract_event_type_parses() {
         ServiceEvent::RunEnded {
             game_id: "g".into(),
             run_id: "r".into(),
-            ended_at_ms: 9,
-            session_seconds: 3
+            ended_at_ms: Some(9),
+            session_seconds: Some(3)
         }
     );
     assert_eq!(
@@ -72,7 +72,7 @@ fn every_contract_event_type_parses() {
         ServiceEvent::RichPresence {
             game_id: "g".into(),
             run_id: "r".into(),
-            platform: "steam".into(),
+            platform: Some("steam".into()),
             status: Some("Menu".into()),
             fields: map(&[("steam_display", "#Main")]),
         }
@@ -104,8 +104,8 @@ fn missing_or_mistyped_required_member_ignores_the_event() {
         json!({"type": "runStarted", "gameId": "g", "runId": "r", "pids": [4294967296u64], "startedAtMs": 1}),
         json!({"type": "runStarted", "gameId": 5, "runId": "r", "pids": [], "startedAtMs": 1}),
         json!({"type": "runStarted", "gameId": "g", "runId": "r", "pids": [], "startedAtMs": 1, "attributes": []}),
-        json!({"type": "runEnded", "gameId": "g", "runId": "r", "endedAtMs": "9", "sessionSeconds": 3}),
-        json!({"type": "richPresence", "gameId": "g", "runId": "r", "platform": "steam"}),
+        json!({"type": "runEnded", "gameId": "g", "endedAtMs": 9, "sessionSeconds": 3}),
+        json!({"type": "richPresence", "runId": "r", "platform": "steam", "fields": {}}),
         json!({"type": "achievementUnlocked", "gameId": "g", "unlockedAtMs": 7}),
         json!({"type": "eventsDropped", "count": -1}),
         json!({"type": "gameChanged"}),
@@ -168,4 +168,55 @@ fn non_string_field_and_attribute_values_are_skipped() {
     assert!(
         matches!(e, ServiceEvent::RunAttributesChanged { attributes, .. } if attributes == map(&[("mode", "coop")]))
     );
+}
+
+#[test]
+fn run_ended_without_ended_at_or_session_seconds_is_kept() {
+    let e = event(json!({"type": "runEnded", "gameId": "g", "runId": "r"}));
+    let want = ServiceEvent::RunEnded {
+        game_id: "g".into(),
+        run_id: "r".into(),
+        ended_at_ms: None,
+        session_seconds: None,
+    };
+    assert_eq!(e, want);
+    // Mistyped optional members count as absent: the end is never lost.
+    let e = event(
+        json!({"type": "runEnded", "gameId": "g", "runId": "r", "endedAtMs": "9", "sessionSeconds": -3}),
+    );
+    assert_eq!(e, want);
+}
+
+#[test]
+fn rich_presence_without_platform_or_fields_is_kept_with_empty_fields() {
+    let e = event(json!({"type": "richPresence", "gameId": "g", "runId": "r"}));
+    assert_eq!(
+        e,
+        ServiceEvent::RichPresence {
+            game_id: "g".into(),
+            run_id: "r".into(),
+            platform: None,
+            status: None,
+            fields: BTreeMap::new(),
+        }
+    );
+    let e = event(
+        json!({"type": "richPresence", "gameId": "g", "runId": "r", "platform": 7, "status": "Menu"}),
+    );
+    assert!(matches!(
+        e,
+        ServiceEvent::RichPresence { platform: None, status: Some(_), fields, .. } if fields.is_empty()
+    ));
+}
+
+#[test]
+fn rich_presence_with_non_object_fields_is_ignored() {
+    for fields in [json!([]), json!("x"), json!(5), json!(null)] {
+        let case = json!({"type": "richPresence", "gameId": "g", "runId": "r", "fields": fields});
+        assert_eq!(
+            parse(&case),
+            Parsed::Ignored("richPresence".into()),
+            "{case}"
+        );
+    }
 }

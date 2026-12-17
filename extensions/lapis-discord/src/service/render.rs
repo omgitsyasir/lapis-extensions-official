@@ -103,7 +103,7 @@ pub(crate) fn render(state: &State, now_ms: u64, sample: &Sample) -> Rendered {
         .err()
         .map(|_| Problem::invalid_host_application_id());
     out.problem = state
-        .library_missing
+        .game_call_refused
         .then(Problem::library_missing)
         .or(host_problem)
         .or(run_problem);

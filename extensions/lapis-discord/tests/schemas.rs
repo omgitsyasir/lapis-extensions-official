@@ -1,5 +1,5 @@
 //! `config.schema.json` and `game-settings.schema.json` against lapis-core's own checker
-//! (lapis-domain at the pinned rev) and against `parse_layers`.
+//! (lapis-domain at the pinned tag) and against `parse_layers`.
 
 use std::collections::BTreeSet;
 

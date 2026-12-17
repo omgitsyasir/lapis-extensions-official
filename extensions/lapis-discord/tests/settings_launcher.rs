@@ -1,5 +1,5 @@
 //! The launcher's own settings (copied into `fixtures/discord/launcher-*.json`) read by
-//! `parse_layers` and checked by lapis-core's checker (lapis-domain at the pinned rev).
+//! `parse_layers` and checked by lapis-core's checker (lapis-domain at the pinned tag).
 
 use lapis_discord::presence::{ButtonKind, Rule, RuleMatch, Timer};
 use lapis_discord::{parse_layers, Privacy, Settings};

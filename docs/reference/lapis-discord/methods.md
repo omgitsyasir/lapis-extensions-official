@@ -2,10 +2,11 @@
 
 The sidecar `lapis-discord` speaks the `Service` protocol v1: the
 [long-lived sidecar][sidecar] rules ("Long-lived sidecars (`Service`)") plus the engine context
-of the agreed contract `p8-service-context` (P8-core-02: `event` notifications and the
-`getGame` / `getPresenceText` requests). P8-core-02 has not landed in core yet: phase 2a is
-tested against a fake engine, and phase 2b replays core's fixtures once they exist. Every
-contract member name lives in `src/contract/`. `METHODS` and `NOTIFICATIONS_IN` are in
+of the stamped contract `p8-service-context` as core v0.1.0-beta.10 publishes it ([sidecar]
+"Events (engine to Service)" and "Requests (Service to engine)": `event` notifications and the
+`getGame` / `getPresenceText` requests). Every Service fixture core publishes (vendored in
+`fixtures/core/sidecar/`) is replayed by `tests/core_fixtures_*.rs`. Every contract member
+name lives in `src/contract/`. `METHODS` and `NOTIFICATIONS_IN` are in
 `src/wire.rs`.
 
 Framing: one JSON object per line on stdin and stdout. Incoming lines over 8 MiB, lines that
@@ -17,7 +18,7 @@ params, settings values, titles, rich-presence text or artwork URLs.
 
 ### `initialize`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** `{protocolVersion: 1, kind: "Service", deviceId, engineVersion, hostParams}`. Read
 from `hostParams` (missing or not an object: the defaults):
@@ -48,7 +49,7 @@ logged.
 
 ### `status`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** none (any params are ignored).
 
@@ -77,7 +78,7 @@ Every code `problem` can carry, in order of precedence (the first that applies i
 
 | `problem.code` | Meaning | Fix the launcher should offer |
 | :--- | :--- | :--- |
-| [`discord.library-missing`](errors.md#discordlibrary-missing) | The engine answered `getGame` or `getPresenceText` with `-32601`: the extension lacks the `library` permission, or the engine is older than P8. Not retried; no game presence is shown; browsing can still show, but only while no run is live. Cleared by the next successful `getGame` or `getPresenceText` (any non-error answer, a `null` presence text included), with a `statusChanged`. | "Grant permission": open Extensions → lapis-discord permissions. If the permission is already granted, the engine is too old; show "Update Lapis". |
+| [`discord.library-missing`](errors.md#discordlibrary-missing) | The engine answered `getGame` with `-32601`: the extension lacks the `library` permission, or the engine is older than v0.1.0-beta.10. Not retried; no game presence is shown; browsing can still show, but only while no run is live. Cleared only by a successful `getGame`, with a `statusChanged`. A `-32601` from `getPresenceText` alone never sets it (presence text is just off, see [Requests to the engine](#requests-to-the-engine)). | "Grant permission": open Extensions → lapis-discord permissions. If the permission is already granted, the engine is too old; show "Update Lapis". |
 | [`discord.invalid-setting`](errors.md#discordinvalid-setting) | The host param `applicationId` is not 17 to 20 digits. It is treated as absent. Reported whether or not anything would show. | No user fix: the launcher build's `LAPIS_DISCORD_APP_ID` is malformed. Show the message and do not offer an action. |
 | [`discord.application-id-missing`](errors.md#discordapplication-id-missing) | A run is selected and its privacy is not off, but there is no application id: no per-game `applicationId` and no host param. | Open the game's settings → Discord → application id. Or, if the build has no host id, explain that this build ships without one. |
 
@@ -89,7 +90,7 @@ the sidecar anyway; clearing `discord.library-missing` without a restart covers 
 
 ### `hostParamsChanged`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** `{hostParams}`: the whole new object, read as in [`initialize`](#initialize).
 
@@ -107,25 +108,29 @@ the sidecar anyway; clearing `discord.library-missing` without a restart covers 
 
 ### `event`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** `{type, ...}`, one run event of this device (contract `p8-service-context`):
 
 | `type` | Members read | Effect |
 | :--- | :--- | :--- |
-| `runStarted` | `gameId`, `runId`, `pids`, `startedAtMs`, `attributes` (absent: empty) | A live run; `getGame` for its game unless known. |
-| `runPidsChanged` | `runId`, `pids` | Replaces the run's process set (focus). |
-| `runEnded` | `runId` (`endedAtMs`, `sessionSeconds` checked, not used) | Removes the run; the next live run shows, or nothing / browsing. |
-| `runAttributesChanged` | `runId`, `attributes` | Replaces the attributes; `private` exactly `"true"` turns the presence off. |
-| `richPresence` | `runId`, `platform`, `status?`, `fields` | Replaces the rich-presence map (empty clears); `status` is added as the `status` key when `fields` has none. |
-| `achievementUnlocked` | `gameId`, `apiName`, `displayName?`, `unlockedAtMs`, `source?` | With `displayName`, the live runs of the game flash `Achievement unlocked: <displayName>` for `achievementFlashSeconds`; without it, nothing. |
-| `gameChanged` | `gameId` | `getGame` again for a live game. |
-| `gameExtensionSettingsChanged` | `gameId` | `getGame` again (its `settings` are the game's settings). |
-| `eventsDropped` | `count` | Every live run's pids count as stale (focus unknown until its next `runPidsChanged`), rich presence is kept until the next `richPresence`, and `getGame` runs again for every live game. Logged once with the count. |
+| `type` | Required | Optional | Effect |
+| :--- | :--- | :--- | :--- |
+| `runStarted` | `gameId`, `runId`, `pids`, `startedAtMs` | `attributes` (absent: empty) | A live run; `getGame` for its game unless known. |
+| `runPidsChanged` | `gameId`, `runId`, `pids` | | Replaces the run's process set (focus). |
+| `runEnded` | `gameId`, `runId` | `endedAtMs`, `sessionSeconds` (read, not used) | Removes the run; the next live run shows, or nothing / browsing. |
+| `runAttributesChanged` | `gameId`, `runId`, `attributes` | | Replaces the attributes; `private` exactly `"true"` turns the presence off. |
+| `richPresence` | `gameId`, `runId` | `platform`, `status`, `fields` (absent: empty) | Replaces the rich-presence map (empty clears); `status` is added as the `status` key when `fields` has none. |
+| `achievementUnlocked` | `gameId`, `apiName`, `unlockedAtMs` | `displayName`, `source` | With `displayName`, the live runs of the game flash `Achievement unlocked: <displayName>` for `achievementFlashSeconds`; without it, nothing. |
+| `gameChanged` | `gameId` | | `getGame` again for a live game, then `getPresenceText` again (the old table stays in use until the new answer). |
+| `gameExtensionSettingsChanged` | `gameId` | | `getGame` again (its `settings` are the game's settings); the presence text is not asked again. |
+| `eventsDropped` | `count` | | Every live run's pids count as stale (focus unknown until its next `runPidsChanged`), rich presence is kept until the next `richPresence`, and `getGame` and then `getPresenceText` run again for every live game (a dropped `gameChanged` may hide behind it). Logged once with the count. Core sends it unasked. |
 
-`statsUpdated` and unknown types are ignored silently. A known type with a missing or mistyped
-required member is ignored with one stderr line naming only the type; a mistyped optional
-member (`status`, `displayName`, `source`) counts as absent; non-string values in `fields` and
+Only the members the service uses are required, so an end or a rich-presence update is never
+lost to a member it does not need. `statsUpdated` and unknown types are ignored silently. A
+known type with a missing or mistyped required member is ignored with one stderr line naming
+only the type; a mistyped optional member counts as absent, except a `fields` or `attributes`
+that is present but not an object, which drops the event; non-string values in `fields` and
 `attributes` are skipped; `pids` must all be `u32`. Events naming a run that is not live are
 ignored.
 
@@ -144,7 +149,7 @@ not return attributes, so after `eventsDropped` the last known attributes stay (
 
 ### `shutdown`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** none.
 
@@ -161,7 +166,7 @@ grace), stdout is flushed and the process exits 0. The end of stdin does the sam
 
 ### `$/cancel`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** `{id}`.
 
@@ -177,7 +182,7 @@ grace), stdout is flushed and the process exits 0. The end of stdin does the sam
 
 ### `statusChanged`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** The [`status`](#status) result object, `{discord, showing, problem?}`, sent
 whenever it changes (bursts are coalesced; the engine forwards it to the application as
@@ -196,7 +201,8 @@ whenever it changes (bursts are coalesced; the engine forwards it to the applica
 ## Requests to the engine
 
 The service sends two requests of the contract (not surfaces of this extension: they are
-core's methods). They need the manifest permission `library` (phase 2b).
+core's methods). They need the manifest permission `library`, which both
+[manifests](manifest.md) list.
 
 - `getGame {gameId}`: the game record (title, tags, collections, links, provider ids, artwork,
   platform, playtime, achievements, device, and this extension's effective `settings` for the
@@ -222,13 +228,21 @@ Rules:
   60 s and 300 s (at most 3 per game and language); meanwhile `steam_display` tokens are
   unresolved (the `unresolved` setting decides what shows). Only the format
   `steam-rich-presence` is used (`tokens` in the language, `fallback.tokens` as English);
-  another format is ignored and not asked again.
-- `-32601` from `getGame` or `getPresenceText` (a core without these calls, or no `library`
-  permission) sets the problem [`discord.library-missing`](errors.md#discordlibrary-missing):
-  that call is not retried and nothing is shown for runs (browsing still can while no run is
-  live). Later triggers (`runStarted`, game changed, `eventsDropped`, a language change) still
-  ask, and the next successful `getGame` or `getPresenceText` (`null` text included) clears
-  it.
+  another format is ignored and not asked again until the next `gameChanged`. After
+  `gameChanged` (or `eventsDropped`) the text is asked again; the old table stays in use until
+  a new table arrives, and a failed refetch keeps it (retried as above).
+- `engine.invalidLanguageTag` from `getPresenceText` is not retried until the host language
+  changes (one stderr line naming `getPresenceText` and the code). Any other error, `-32602`
+  included, is retried as above.
+- `-32601` is tracked per call (a core without these calls, or no `library` permission), and
+  neither call is retried. From `getGame` it sets the problem
+  [`discord.library-missing`](errors.md#discordlibrary-missing) and nothing is shown for runs
+  (browsing still can while no run is live); later triggers (`runStarted`, `gameChanged`,
+  `eventsDropped`) still ask, and only a successful `getGame` clears it. From
+  `getPresenceText` it only turns presence text off: no problem, the run stays shown and
+  unresolved tokens follow the `unresolved` setting. The next successful `getPresenceText`
+  (`null` included) turns it on again, and so does a successful `getGame`, after which the text
+  is asked once more. One stderr line per change, without values.
 
 ## Which run is shown
 
@@ -240,4 +254,9 @@ browsing shows when the config's `browsing` is on, `launcherVisible` is true, th
 idle probe is polled every 2 s while browsing could show and the setting is set; unknown idle
 never hides); otherwise nothing.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md
+A presence that reads focus or idle time (`hideUnfocused`, `idleHideMinutes`) waits for the
+first probe reading before Discord is updated, at most 1 s (a slower reading counts as unknown,
+which never hides), so a presence that should be hidden is never shown first. `status.showing`
+follows what was actually sent.
+
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md

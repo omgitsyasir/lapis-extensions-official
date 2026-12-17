@@ -5,7 +5,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `memberList`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** `name` | `line1` | `line2` | `appName`. Default `name`. Per game: yes.
 
@@ -21,7 +21,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `line1`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** `{preset, template}`: `preset` is `title` | `status` | `achievements` | `playtime` | `none` | `custom`; `template` (at most 512 characters) is used for `custom` only. Default `{preset: status, template: ""}`. Per game: yes.
 
@@ -37,7 +37,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `line2`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** As `line1`. Default `{preset: none, template: ""}`. Per game: yes.
 
@@ -53,7 +53,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `steamFields`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** `none` | `status` | `keys`. Default `status`. Per game: yes.
 
@@ -69,7 +69,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `steamKeys`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** List of strings, each 1 to 64 characters. Default `[]`. Per game: yes.
 
@@ -85,7 +85,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `unresolved`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** `hide` | `fallback` | `raw`. Default `fallback`. Per game: yes.
 
@@ -101,7 +101,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `fallbackText`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** Text, at most 512 characters. Default `In game`. Per game: yes.
 
@@ -117,7 +117,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `achievementFlashSeconds`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** Whole seconds, at least 1, or `null` (never). No default (absent: never). Untyped in the schemas. Per game: yes.
 
@@ -133,7 +133,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `largeImage`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** `cover` | `hero` | `icon` | `logo`. Default `cover`. Per game: yes.
 
@@ -149,7 +149,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `largeImageText`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** Template, at most 512 characters. Default `{title}`. Per game: yes.
 
@@ -165,7 +165,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `smallImage`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** `lapis` | `platform` | `device` | `none`. Default `lapis`. Per game: yes.
 
@@ -181,7 +181,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `smallImageText`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** Template, at most 512 characters. Default `Lapis`. Per game: yes.
 
@@ -197,7 +197,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `clickable`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** `off` | `title` | `line2` | `art`. Default `off`. Per game: yes.
 
@@ -213,7 +213,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 ### `buttons`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** List of `{kind: none | store | website | pcgamingwiki | custom, label?: 1 to 32 characters, url?: https, at most 512 characters}`. Default `[{kind: store}, {kind: none}]`. Per game: yes.
 

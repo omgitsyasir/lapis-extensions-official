@@ -1,6 +1,6 @@
 # `lapis-p2p-sync` methods and notifications
 
-The sidecar `lapis-p2p-sync` speaks the Remote protocol v1 of lapis-core `v0.1.0-beta.9`:
+The sidecar `lapis-p2p-sync` speaks the Remote protocol v1 of lapis-core `v0.1.0-beta.10`:
 [lapis-sync.md section 6][sync] and the [long-lived sidecar][sidecar] rules. `METHODS` and
 `NOTIFICATIONS_IN` are in `src/wire.rs`; params are decoded in `src/wire/setup.rs` and
 `src/wire/sync.rs` into the typed `Request` of `src/backend.rs`, which `P2pBackend`
@@ -318,5 +318,5 @@ envelope shape only (`tests/conformance.rs`, tests named `*_shape_*`).
 
 **Notes** New store notes and skipped batches, at most one per second (16 queued). Never params, op text or host params.
 
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-extension-sidecar.md#long-lived-sidecars-remote
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md#long-lived-sidecars-remote

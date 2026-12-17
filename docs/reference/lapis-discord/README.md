@@ -6,14 +6,15 @@ overrides of every option, privacy levels and rules.
 
 ## Status
 
-Part B phase 2a: a `Service` sidecar binary (`lapis-discord`, `src/main.rs`) plus its library
-(`publish = false`). It serves the protocol v1 Service wire on stdin and stdout
-([methods.md](methods.md)) on the agreed contract `p8-service-context`: `initialize` with host
-params, `hostParamsChanged`, the run `event`s, the `getGame` / `getPresenceText` requests,
-`status` / `statusChanged` and `shutdown`. P8-core-02 (the engine side) has not landed yet, so
-phase 2a is tested against a fake engine; phase 2b replays core's fixtures, adds the manifests
-(kind `Service`, permission `library`, `service.events`), the package and the release. There
-is no manifest, package or release yet.
+0.1.0-beta.1: a `Service` package for lapis-core v0.1.0-beta.10. The sidecar binary
+(`lapis-discord`, `src/main.rs`) plus its library (`publish = false`) serves the protocol v1
+Service wire on stdin and stdout ([methods.md](methods.md)) on the stamped contract
+`p8-service-context`: `initialize` with host params, `hostParamsChanged`, the run `event`s, the
+`getGame` / `getPresenceText` requests, `status` / `statusChanged` and `shutdown`. It is tested
+against every Service fixture core publishes (`tests/core_fixtures_*.rs`) and a fake engine.
+The manifests (kind `Service`, permission `library`, `service.events`, both settings schemas
+inline) are described in [manifest.md](manifest.md); `just package lapis-discord <platform>`
+packs it and the tag `lapis-discord-v*` releases it.
 
 Only the device actually playing posts: the engine sends run events of this device only.
 
@@ -26,7 +27,7 @@ counts only (never host params, settings values, titles, rich-presence text or a
 
 ### `LAPIS_EXTENSION_CONFIG`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -45,7 +46,7 @@ the service when it changes.
 
 ### `LAPIS_EXTENSION_KIND`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -62,7 +63,7 @@ protocol is served anyway.
 
 ### `DISPLAY`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -93,8 +94,10 @@ The newest live run whose game is known is shown; when it ends the next one is; 
 run the browsing presence may show. The service reads each game with `getGame` (at most one in
 flight per game, retried after 15, 60 and 300 s while it has no facts) and its Steam
 localization with `getPresenceText` (retried after 15, 60 and 300 s on `null`), at most 20
-requests a second, with its own string ids. `-32601` means no `library` permission
-([`discord.library-missing`](errors.md#discordlibrary-missing)). Details:
+requests a second, with its own string ids. `gameChanged` reads the game and its text again.
+`-32601` from `getGame` means no `library` permission
+([`discord.library-missing`](errors.md#discordlibrary-missing)); from `getPresenceText` it only
+turns presence text off. Details:
 [methods.md](methods.md#requests-to-the-engine) and
 [methods.md](methods.md#which-run-is-shown).
 
@@ -134,7 +137,7 @@ started through a store client (Steam, Epic, ...) is not among the run's pids, s
 | Module | Purpose |
 | :--- | :--- |
 | `wire` | The Service wire: framing (lines up to 8 MiB), `initialize`, `status`, the notifications, `statusChanged`, and the engine client (`wire::engine_calls`: ids, 20/s, timeouts, retries). |
-| `contract` | The only code that knows the P8-core-02 member names: `event` params (`contract::events`), the `getGame` and `getPresenceText` results, the request names and the engine's error codes. |
+| `contract` | The only code that knows the contract's member names (core v0.1.0-beta.10): `event` params (`contract::events`), the `getGame` and `getPresenceText` results, the request names and the engine's error codes. |
 | `service` | `state` (live runs, games, selection), `mapping` (engine values to presence inputs), `fetch` (requests and retries), `driver` (the one task that owns the state and the supervisor), `status`, `clock`. |
 | `focus` | `FocusProbe`, the Windows and Linux probes, `NoProbe`, and the focus and idle policy. |
 | `ipc::frame` | Discord IPC framing: little-endian `u32` opcode, `u32` length, UTF-8 JSON. Opcodes Handshake 0, Frame 1, Close 2, Ping 3, Pong 4; frames over 64 KiB are rejected before reading the body. |
@@ -250,7 +253,7 @@ Formatted the way the Steam client does it:
   `steam_display` value (`raw`).
 
 The localization comes from the engine's `getPresenceText` in the host language (provided by a
-metadata provider such as meta-steam, part B phase 3); until it answers, tokens are unresolved.
+metadata provider such as meta-steam's `presenceText`); until it answers, tokens are unresolved.
 
 Field filter (`steamFields`): `none` gives no Steam data at all (no `{status}` either);
 `status` gives `{status}` only; `keys` also allows `{field:<key>}` for the keys in `steamKeys`.

@@ -5,7 +5,7 @@ are kebab-case because the sidecar protocol requires `data.code` to match
 `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain secrets and are cut to 2 KiB.
 `ErrorCode::retryable` is true for `discord.not-running`, `discord.closed` and `discord.io`.
 
-On the wire (phase 2a) neither method fails: `initialize` and `status` always answer, and an
+On the wire neither method fails: `initialize` and `status` always answer, and an
 unknown method is [`-32601`](#-32601). The codes reach the host as the `problem` of
 [`status`](methods.md#status) and [`statusChanged`](methods.md#statuschanged)
 (`discord.library-missing`, `discord.invalid-setting`, `discord.application-id-missing`); the
@@ -17,7 +17,7 @@ show as `discord: "disconnected"`. The envelope for a failing method would be
 
 ### `-32000`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -25,8 +25,9 @@ show as `discord: "disconnected"`. The envelope for a failing method would be
 
 **Errors** The JSON-RPC server error with `data: {code, retryable}`. This service sends none
 today. It reads it in the engine's answers to its own requests: `data.code` `game.notFound`
-drops the game, `extension.rateLimited` is retried after 1 s (at most 3 times), any other code
-counts as a failed request (retried per the schedule in [methods.md](methods.md#requests-to-the-engine)).
+drops the game, `extension.rateLimited` is retried after 1 s (at most 3 times),
+`engine.invalidLanguageTag` stops `getPresenceText` until the host language changes, any other
+code counts as a failed request (retried per the schedule in [methods.md](methods.md#requests-to-the-engine)).
 
 **Events** n/a
 
@@ -36,15 +37,17 @@ counts as a failed request (retried per the schedule in [methods.md](methods.md#
 
 ### `-32601`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
 **Result** n/a
 
 **Errors** Sent for any request other than `initialize` and `status` (no `data`). Received in
-an answer to `getGame` or `getPresenceText`, it means the engine does not offer them (no
-`library` permission, or a core before P8-core-02): [`discord.library-missing`](#discordlibrary-missing).
+an answer to `getGame` or `getPresenceText`, it means the engine does not offer that call (no
+`library` permission, or a core before v0.1.0-beta.10). Tracked per call and never retried:
+from `getGame` it is [`discord.library-missing`](#discordlibrary-missing); from
+`getPresenceText` it only turns presence text off (no problem, the run stays shown).
 
 **Events** n/a
 
@@ -56,7 +59,7 @@ an answer to `getGame` or `getPresenceText`, it means the engine does not offer 
 
 ### `discord.not-running`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -72,7 +75,7 @@ an answer to `getGame` or `getPresenceText`, it means the engine does not offer 
 
 ### `discord.handshake`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -88,7 +91,7 @@ an answer to `getGame` or `getPresenceText`, it means the engine does not offer 
 
 ### `discord.protocol`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -104,7 +107,7 @@ an answer to `getGame` or `getPresenceText`, it means the engine does not offer 
 
 ### `discord.closed`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -120,7 +123,7 @@ an answer to `getGame` or `getPresenceText`, it means the engine does not offer 
 
 ### `discord.rejected`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -136,7 +139,7 @@ an answer to `getGame` or `getPresenceText`, it means the engine does not offer 
 
 ### `discord.invalid-setting`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -152,7 +155,7 @@ an answer to `getGame` or `getPresenceText`, it means the engine does not offer 
 
 ### `discord.application-id-missing`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -168,7 +171,7 @@ an answer to `getGame` or `getPresenceText`, it means the engine does not offer 
 
 ### `discord.io`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
@@ -184,22 +187,22 @@ an answer to `getGame` or `getPresenceText`, it means the engine does not offer 
 
 ### `discord.library-missing`
 
-**Since** 0.1.0-beta.1 (unreleased; part B phase 2a)
+**Since** 0.1.0-beta.1
 
 **Params** n/a
 
 **Result** n/a
 
-**Errors** Retryable: No. The engine answered `getGame` or `getPresenceText` with `-32601`: the
-extension lacks the `library` permission, or core is older than P8-core-02.
+**Errors** Retryable: No. The engine answered `getGame` with `-32601`: the extension lacks the
+`library` permission, or core is older than v0.1.0-beta.10. A `-32601` from `getPresenceText`
+alone never sets it.
 
 **Events** Reported as the `problem` of [`status`](methods.md#status) and
 [`statusChanged`](methods.md#statuschanged), ahead of every other problem.
 
-**Example** `{"code":"discord.library-missing","message":"the engine does not answer getGame: grant the library permission or update Lapis"}`
+**Example** `{"code":"discord.library-missing","message":"the engine refuses getGame and getPresenceText (-32601): grant the library permission or update Lapis"}`
 
 **Notes** The failed call is not retried and nothing is shown for runs (the browsing presence
-still shows when no run is live). Later triggers still ask, and the next successful `getGame` or
-`getPresenceText` (any non-error answer, `null` text included) clears it with a
-`statusChanged`. The user grants the `library` permission or updates Lapis; both normally
+still shows when no run is live). Later triggers still ask, and only a successful `getGame`
+clears it, with a `statusChanged` (a successful `getPresenceText` does not). The user grants the `library` permission or updates Lapis; both normally
 reinstall or update the extension, which restarts the sidecar anyway.

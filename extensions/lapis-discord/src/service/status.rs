@@ -41,7 +41,7 @@ impl Problem {
     pub fn library_missing() -> Self {
         Self::new(
             ErrorCode::LibraryMissing,
-            "the engine does not answer getGame: grant the library permission or update Lapis",
+            "the engine refuses getGame and getPresenceText (-32601): grant the library permission or update Lapis",
         )
     }
 

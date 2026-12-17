@@ -7,7 +7,7 @@ Apache OpenDAL 0.57, with client-side encryption on by default.
 ## Status
 
 0.1.0-beta.2: a `Remote` extension (manifest kind `Remote`, provides `remote:store`) for
-lapis-core `v0.1.0-beta.9`. The binary `lapis-remote-store` is one long-lived sidecar for every
+lapis-core `v0.1.0-beta.10`. The binary `lapis-remote-store` is one long-lived sidecar for every
 instance (`remoteId`) of the extension; it speaks the Remote protocol v1 of
 [lapis-sync.md section 6][sync] over JSON-RPC lines on stdin/stdout.
 
@@ -276,4 +276,4 @@ Every library failure is a `store.*` code and every wire error a `remote.*` code
 - Derived keys are wiped from memory on drop (`zeroize`); copies made inside the AEAD, HKDF and
   keychain libraries are outside its reach.
 
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.9/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06

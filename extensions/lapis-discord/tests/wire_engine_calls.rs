@@ -4,7 +4,7 @@ mod support;
 
 use std::time::Duration;
 
-use serde_json::json;
+use serde_json::{json, Value};
 use support::engine::{ready, Harness, Reply};
 use support::events::{game_json, run_started};
 use support::{until, APP, STARTED};
@@ -179,30 +179,114 @@ async fn method_not_found_reports_library_missing_without_retries() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn library_missing_clears_after_a_successful_engine_call() {
+async fn library_missing_problem_names_both_calls() {
     let mut h = Harness::start(json!({}));
     h.game(GAME, Reply::Error(-32601, None));
     h.initialize(host()).await;
     h.event(run_started(GAME, "r1", &[1], STARTED));
     until(|| last_problem(&h) == "discord.library-missing").await;
-    // getGame answers now: cleared (statusChanged), the run is shown.
+    let status = h.request("status", json!({})).await;
+    let message = status["result"]["problem"]["message"].as_str().unwrap();
+    assert!(message.contains("getGame") && message.contains("getPresenceText"));
+    assert!(message.contains("-32601"), "{message}");
+    // Only a successful getGame clears it; the run is shown then.
     h.game(GAME, Reply::Result(game_json(GAME, TITLE)));
-    h.text(GAME, "en", Reply::Result(serde_json::Value::Null));
+    h.text(GAME, "en", Reply::Result(Value::Null));
     h.event(json!({"type": "gameChanged", "gameId": GAME}));
     h.wait_shown(TITLE).await;
     until(|| last_problem(&h).is_null()).await;
-    // getPresenceText -32601 sets it again; a later `null` text answer alone clears it.
-    let lang = |l: &str| json!({"hostParams": {"applicationId": APP, "language": l}});
-    h.text(GAME, "de", Reply::Error(-32601, None));
-    h.notify("hostParamsChanged", lang("de"));
-    until(|| last_problem(&h) == "discord.library-missing").await;
-    h.wait_cleared().await;
-    let games = h.requests("getGame").len();
-    h.text(GAME, "fr", Reply::Result(serde_json::Value::Null));
-    h.notify("hostParamsChanged", lang("fr"));
-    until(|| last_problem(&h).is_null()).await;
+    let logs = h.logs();
+    assert_eq!(
+        logs.iter()
+            .filter(|l| l.contains("getGame answered -32601"))
+            .count(),
+        1
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn presence_text_refused_alone_does_not_blip_the_run() {
+    let h = ready(json!({}), host(), GAME, TITLE).await;
+    h.text(GAME, "en", Reply::Error(-32601, None));
+    h.event(run_started(GAME, "r1", &[1], STARTED));
     h.wait_shown(TITLE).await;
-    assert_eq!(h.requests("getGame").len(), games);
+    until(|| h.requests("getPresenceText").len() == 1).await;
+    tokio::time::sleep(Duration::from_secs(400)).await;
+    // Not retried, no problem, and the run was never hidden.
+    assert_eq!(h.requests("getPresenceText").len(), 1);
+    assert!(
+        h.statuses().iter().all(|s| s["problem"].is_null()),
+        "{:?}",
+        h.statuses()
+    );
+    assert!(h.activities().iter().all(|a| a["name"] == TITLE));
+    let logs = h.logs();
+    assert!(
+        logs.iter()
+            .any(|l| l.contains("getPresenceText answered -32601")),
+        "{logs:?}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn get_game_success_does_not_clear_a_presence_text_refusal() {
+    let h = ready(json!({}), host(), GAME, TITLE).await;
+    h.text(GAME, "en", Reply::Error(-32601, None));
+    h.event(run_started(GAME, "r1", &[1], STARTED));
+    h.wait_shown(TITLE).await;
+    until(|| h.requests("getPresenceText").len() == 1).await;
+    // A successful getGame lets the text be asked once more; refused again, it stays off.
+    h.event(json!({"type": "gameChanged", "gameId": GAME}));
+    until(|| h.requests("getPresenceText").len() == 2).await;
+    tokio::time::sleep(Duration::from_secs(400)).await;
+    assert_eq!(h.requests("getGame").len(), 2);
+    assert_eq!(h.requests("getPresenceText").len(), 2);
+    assert!(h.statuses().iter().all(|s| s["problem"].is_null()));
+    assert_eq!(h.last_activity().unwrap()["name"], TITLE);
+    // Answered at last (null is a value), nothing hidden meanwhile.
+    h.text(GAME, "en", Reply::Result(Value::Null));
+    h.event(json!({"type": "gameChanged", "gameId": GAME}));
+    until(|| h.requests("getPresenceText").len() == 3).await;
+    // On again: a null answer is retried after 15 s, as usual.
+    tokio::time::sleep(Duration::from_secs(16)).await;
+    assert_eq!(h.requests("getPresenceText").len(), 4);
+    assert!(h.activities().iter().all(|a| a["name"] == TITLE));
+}
+
+#[tokio::test(start_paused = true)]
+async fn invalid_language_tag_is_not_retried() {
+    let lang = |l: &str| json!({"hostParams": {"applicationId": APP, "language": l}});
+    let h = ready(json!({}), lang("x-bad")["hostParams"].clone(), GAME, TITLE).await;
+    h.text(
+        GAME,
+        "x-bad",
+        Reply::Error(-32000, Some("engine.invalidLanguageTag")),
+    );
+    h.event(run_started(GAME, "r1", &[1], STARTED));
+    h.wait_shown(TITLE).await;
+    until(|| h.requests("getPresenceText").len() == 1).await;
+    tokio::time::sleep(Duration::from_secs(400)).await;
+    assert_eq!(h.requests("getPresenceText").len(), 1);
+    // A trigger reads the game again, not the text in that language.
+    h.event(json!({"type": "gameChanged", "gameId": GAME}));
+    until(|| h.requests("getGame").len() == 2).await;
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert_eq!(h.requests("getPresenceText").len(), 1);
+    let logs = h.logs();
+    let line = logs
+        .iter()
+        .find(|l| l.contains("engine.invalidLanguageTag"))
+        .unwrap();
+    assert!(
+        line.contains("getPresenceText") && !line.contains("x-bad"),
+        "{line}"
+    );
+    assert!(h.statuses().iter().all(|s| s["problem"].is_null()));
+    // Another host language is asked for at once.
+    h.text(GAME, "fr", Reply::Result(Value::Null));
+    h.notify("hostParamsChanged", lang("fr"));
+    until(|| h.requests("getPresenceText").len() == 2).await;
+    assert_eq!(h.requests("getPresenceText")[1].params["language"], "fr");
 }
 
 #[tokio::test(start_paused = true)]

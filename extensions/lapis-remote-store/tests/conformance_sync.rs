@@ -1,4 +1,4 @@
-//! Core's Remote fixtures (v0.1.0-beta.9, vendored in fixtures/core/sidecar) for ops, blobs,
+//! Core's Remote fixtures (v0.1.0-beta.10, vendored in fixtures/core/sidecar) for ops, blobs,
 //! cancellation and notifications, replayed against the wire in process.
 
 mod support;
@@ -74,6 +74,43 @@ async fn pull_ops_pages() {
         request["params"]["cursor"] = json!(cursor);
     }
     assert_eq!(got, want);
+}
+
+/// Settings maps (a game's extension settings with a null value and a tombstone, an
+/// extension's config, a host's settings) pass through as received: pushed with the
+/// fixture's ops, pulled back unchanged. Only the cursor is the store's own.
+#[tokio::test]
+async fn pull_ops_settings_ops_pass_through() {
+    let mut w = Wire::start();
+    w.ready_fs("none").await;
+    let fixture = steps(&load("pullOps/settings-ops"));
+    let want = fixture[1]["expect"]["result"]["ops"].clone();
+    let kinds: Vec<&str> = want
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|op| op["kind"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            "gameExtensionSettings",
+            "gameExtensionSettings",
+            "gameExtensionSettings",
+            "extensionConfig",
+            "hostSettings"
+        ]
+    );
+    let batch = "7f9c0000-0000-4000-8000-000000000101";
+    let params = json!({"remoteId": RID, "batchId": batch, "ops": want});
+    assert_eq!(w.ok("pushOps", params).await, json!({"accepted": 5}));
+    let request = fixture[0]["send"].clone();
+    w.send(&request).await;
+    let got = w.response(&request["id"]).await;
+    assert_eq!(got["id"], 7);
+    assert_eq!(got["result"]["ops"], want);
+    assert_eq!(got["result"]["more"], false);
+    assert!(got["result"]["cursor"].is_string());
 }
 
 #[tokio::test]

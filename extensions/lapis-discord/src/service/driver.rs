@@ -1,6 +1,8 @@
 //! The driver: one task that owns the state and the Discord [`Supervisor`]. Its inputs are
 //! events, host params, fetch results, timers, probe samples and link changes; after each it
-//! renders and calls [`Supervisor::set`] only when the plan changed.
+//! renders and calls [`Supervisor::set`] only when the plan changed. When a presence starts
+//! reading focus or idle time, the first update waits for the first probe reading (at most
+//! [`focus::PROBE_TIMEOUT`]), so a presence that should be hidden is never shown first.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -95,6 +97,8 @@ pub(crate) struct Driver<E> {
     sample: Sample,
     /// The probe is being polled (a setting of the selected run needs it).
     probing: bool,
+    /// Probing just turned on: Discord is not updated until the first reading arrives.
+    awaiting_sample: bool,
     next_probe: Option<Instant>,
     next_render: Option<Instant>,
 }
@@ -122,6 +126,7 @@ pub fn spawn<C: Connector, E: EngineApi>(
         timer_seq: 0,
         sample: Sample::default(),
         probing: false,
+        awaiting_sample: false,
         next_probe: None,
         next_render: None,
     };
@@ -165,6 +170,7 @@ impl<E: EngineApi> Driver<E> {
                 let old = self.state.host.language_or_default().to_owned();
                 self.state.host = host;
                 if self.state.host.language_or_default() != old {
+                    self.state.invalid_language = None;
                     for game_id in self.state.live_games() {
                         self.request_text(&game_id);
                     }
@@ -195,6 +201,7 @@ impl<E: EngineApi> Driver<E> {
             Input::Probe(sample) => {
                 if self.probing {
                     self.sample = sample;
+                    self.awaiting_sample = false;
                     self.next_probe = Some(Instant::now() + focus::POLL);
                 }
             }
@@ -237,33 +244,37 @@ impl<E: EngineApi> Driver<E> {
         }
     }
 
-    /// Renders, sends a changed plan to Discord, updates the status and the timers.
+    /// Renders, sends a changed plan to Discord (unless the first probe reading is awaited),
+    /// updates the status from the plan actually sent, and the timers.
     fn refresh(&mut self) {
         let now_ms = self.clock.now_unix_ms();
         let rendered = render(&self.state, now_ms, &self.sample);
-        if self.last_plan.as_ref() != Some(&rendered.plan) {
+        let now = Instant::now();
+        if rendered.needs_probe && !self.probing {
+            self.probing = true;
+            self.awaiting_sample = true;
+            self.next_probe = Some(now);
+        } else if !rendered.needs_probe {
+            self.probing = false;
+            self.awaiting_sample = false;
+            self.next_probe = None;
+            self.sample = Sample::default();
+        }
+        if !self.awaiting_sample && self.last_plan.as_ref() != Some(&rendered.plan) {
             self.supervisor.set(rendered.plan.clone());
             self.last_plan = Some(rendered.plan.clone());
         }
-        let status = Status::new(&self.link, rendered.plan.is_some(), rendered.problem);
+        let showing = self.last_plan.as_ref().is_some_and(Option::is_some);
+        let status = Status::new(&self.link, showing, rendered.problem);
         self.status.send_if_modified(|current| {
             let changed = *current != status;
             *current = status;
             changed
         });
-        let now = Instant::now();
         let flash = rendered
             .wake_at_ms
             .map(|at| now + Duration::from_millis(at.saturating_sub(now_ms)));
         let minute = rendered.run_selected.then(|| now + RERENDER);
         self.next_render = [flash, minute].into_iter().flatten().min();
-        if rendered.needs_probe && !self.probing {
-            self.probing = true;
-            self.next_probe = Some(now);
-        } else if !rendered.needs_probe {
-            self.probing = false;
-            self.next_probe = None;
-            self.sample = Sample::default();
-        }
     }
 }

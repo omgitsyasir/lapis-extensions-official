@@ -1,9 +1,23 @@
-//! The `event` notification: params `{type, ...}`, one per run event of this device.
+//! The `event` notification: params `{type, ...}`, one per run event of this device (core
+//! v0.1.0-beta.10 lapis-extension-sidecar.md "Events (engine to Service)").
 //!
-//! Parsing is tolerant: a missing or mistyped required member drops the event
-//! ([`Parsed::Ignored`], logged by type only); a mistyped optional member (`status`,
-//! `displayName`, `source`) counts as absent; non-string values of string maps are skipped;
-//! unknown types and `statsUpdated` are [`Parsed::Unknown`] (ignored silently).
+//! Only the members the service uses are required; a missing or mistyped required member
+//! drops the event ([`Parsed::Ignored`], logged by type only). Required per type:
+//!
+//! - `runStarted`: `gameId`, `runId`, `pids` (focus), `startedAtMs` (elapsed time, choice of
+//!   the run to show); `attributes` absent is empty, any other non-object drops the event.
+//! - `runPidsChanged`: `gameId`, `runId`, `pids`.
+//! - `runEnded`: `gameId`, `runId`. `endedAtMs` and `sessionSeconds` are read when present
+//!   (mistyped = absent) but never needed: an end must never be lost.
+//! - `runAttributesChanged`: `gameId`, `runId`, `attributes` (an object).
+//! - `richPresence`: `gameId`, `runId`. `platform` and `status` are optional (mistyped =
+//!   absent); `fields` absent is empty, a non-object `fields` drops the event.
+//! - `achievementUnlocked`: `gameId`, `apiName`, `unlockedAtMs` (the flash timer);
+//!   `displayName` and `source` optional.
+//! - `gameChanged`, `gameExtensionSettingsChanged`: `gameId`. `eventsDropped`: `count`.
+//!
+//! Non-string values of string maps are skipped; unknown types and `statsUpdated` are
+//! [`Parsed::Unknown`] (ignored silently).
 
 use std::collections::BTreeMap;
 
@@ -29,8 +43,8 @@ pub enum ServiceEvent {
     RunEnded {
         game_id: String,
         run_id: String,
-        ended_at_ms: u64,
-        session_seconds: u64,
+        ended_at_ms: Option<u64>,
+        session_seconds: Option<u64>,
     },
     RunAttributesChanged {
         game_id: String,
@@ -40,7 +54,7 @@ pub enum ServiceEvent {
     RichPresence {
         game_id: String,
         run_id: String,
-        platform: String,
+        platform: Option<String>,
         status: Option<String>,
         fields: BTreeMap<String, String>,
     },
@@ -81,9 +95,9 @@ fn pids(obj: &Map<String, Value>) -> Option<Vec<u32>> {
         .collect()
 }
 
-/// `attributes` of `runStarted`: absent is empty, anything but an object drops the event.
-fn optional_attributes(obj: &Map<String, Value>) -> Option<BTreeMap<String, String>> {
-    match obj.get("attributes") {
+/// A string map member that may be absent (empty); anything but an object drops the event.
+fn optional_map(obj: &Map<String, Value>, key: &str) -> Option<BTreeMap<String, String>> {
+    match obj.get(key) {
         None => Some(BTreeMap::new()),
         some => string_map(some),
     }
@@ -98,7 +112,7 @@ fn typed(kind: &str, obj: &Map<String, Value>) -> Option<ServiceEvent> {
             run_id: run_id()?,
             pids: pids(obj)?,
             started_at_ms: uint(obj, "startedAtMs")?,
-            attributes: optional_attributes(obj)?,
+            attributes: optional_map(obj, "attributes")?,
         },
         "runPidsChanged" => ServiceEvent::RunPidsChanged {
             game_id: game_id()?,
@@ -108,8 +122,8 @@ fn typed(kind: &str, obj: &Map<String, Value>) -> Option<ServiceEvent> {
         "runEnded" => ServiceEvent::RunEnded {
             game_id: game_id()?,
             run_id: run_id()?,
-            ended_at_ms: uint(obj, "endedAtMs")?,
-            session_seconds: uint(obj, "sessionSeconds")?,
+            ended_at_ms: uint(obj, "endedAtMs"),
+            session_seconds: uint(obj, "sessionSeconds"),
         },
         "runAttributesChanged" => ServiceEvent::RunAttributesChanged {
             game_id: game_id()?,
@@ -119,9 +133,9 @@ fn typed(kind: &str, obj: &Map<String, Value>) -> Option<ServiceEvent> {
         "richPresence" => ServiceEvent::RichPresence {
             game_id: game_id()?,
             run_id: run_id()?,
-            platform: string(obj, "platform")?,
+            platform: string(obj, "platform"),
             status: string(obj, "status"),
-            fields: string_map(obj.get("fields"))?,
+            fields: optional_map(obj, "fields")?,
         },
         "achievementUnlocked" => ServiceEvent::AchievementUnlocked {
             game_id: game_id()?,

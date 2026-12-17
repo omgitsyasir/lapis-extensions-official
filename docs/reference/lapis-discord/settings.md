@@ -11,7 +11,9 @@ The stored settings format is the launcher's `DiscordSettings` (lapis-launcher
   (every key except `browsing`, plus `applicationId`; no defaults). `{}` inherits everything.
 
 Both schemas pass lapis-core's own checker (`check_config_schema`,
-`check_game_settings_schema`, P8-core-01); the tests use lapis-domain at the pinned rev.
+`check_game_settings_schema`); the tests use lapis-domain at the pinned tag v0.1.0-beta.10.
+Both are copied verbatim into the manifests as `configSchema` and `gameSettingsSchema`
+([manifest.md](manifest.md)); a test keeps the copies equal.
 
 `presence::settings_wire::parse_layers(config, game)` reads both into the internal `Settings`
 model, key by key and tolerantly: unknown keys are ignored, and a value that does not map
@@ -47,19 +49,25 @@ unset. Those two keys are untyped in the schemas until core accepts
 
 Text, image, card and button keys are in [settings-card.md](settings-card.md).
 
-### Per-game only: `applicationId`
+### `applicationId`
 
-A game's own Discord application id: 17 to 20 digits (schema pattern `^([0-9]{17,20})?$`);
-empty, or anything else, uses the host param `applicationId`. Ignored at privacy `generic`
-(a per-game application would make Discord show the game's name). Read from the game layer
-only; a config-layer value is never used, and a game value equal to the config's own
-`applicationId` is ignored as inherited: core's merged game settings carry the config's
-keys, and the launcher stores `applicationId: ""` with the defaults. It is not a config key,
-so it has no docs-check category.
+**Since** 0.1.0-beta.1
+
+**Params** string: a game's own Discord application id, 17 to 20 digits (schema pattern `^([0-9]{17,20})?$`). No default. Per game only (a `game-setting` key, not a config key).
+
+**Result** n/a
+
+**Errors** Empty, or anything else, counts as unset: the host param `applicationId` is used.
+
+**Events** n/a
+
+**Example** `{"applicationId": "123456789012345678"}`
+
+**Notes** Internal `EffectiveSettings.application_id`. Ignored at privacy `generic` (a per-game application would make Discord show the game's name). Read from the game layer only; a config-layer value is never used, and a game value equal to the config's own `applicationId` is ignored as inherited: core's merged game settings carry the config's keys, and the launcher stores `applicationId: ""` with the defaults.
 
 ### `enabled`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** bool. Default `true`. Per game: yes.
 
@@ -75,7 +83,7 @@ so it has no docs-check category.
 
 ### `privacy`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** `full` | `gameOnly` | `generic` | `off`. Default `full`. Per game: yes.
 
@@ -91,7 +99,7 @@ so it has no docs-check category.
 
 ### `rules`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** List of `{kind: tag | collection, value: 1 to 128 characters, privacy}`. Default `[]`. Per game: yes.
 
@@ -107,7 +115,7 @@ so it has no docs-check category.
 
 ### `hideAdult`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** bool. Default `false`. Per game: yes.
 
@@ -123,7 +131,7 @@ so it has no docs-check category.
 
 ### `hideUnfocused`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** bool. Default `false`. Per game: yes.
 
@@ -135,11 +143,11 @@ so it has no docs-check category.
 
 **Example** `{"hideUnfocused": true}`
 
-**Notes** Internal `Settings.hide_when_unfocused`. Hides only while the game's process is known and not in front (`RunState.focused == Some(false)`). Only processes Lapis started count: a game started through a store client (Steam, Epic, ...) is never seen as focused, so this option cannot hide it reliably. While no game process is known, or focus cannot be read, the presence stays shown.
+**Notes** Internal `Settings.hide_when_unfocused`. Hides only while the game's process is known and not in front (`RunState.focused == Some(false)`). Only processes Lapis started count: a game started through a store client (Steam, Epic, ...) is never seen as focused, so this option cannot hide it reliably. While no game process is known, or focus cannot be read, the presence stays shown. A presence that reads focus waits for the first reading, at most 1 s, before Discord is updated.
 
 ### `idleHideMinutes`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** Whole minutes, at least 1, or `null` (never). No default (absent: never). Untyped in the schemas. Per game: yes.
 
@@ -151,11 +159,11 @@ so it has no docs-check category.
 
 **Example** `{"idleHideMinutes": 15}`
 
-**Notes** Internal `Settings.hide_after_idle_minutes`. A stored 0, negative, fractional (also `5.0`) or non-number value counts as unset; `null` turns it off even when the config sets a value.
+**Notes** Internal `Settings.hide_after_idle_minutes`. A stored 0, negative, fractional (also `5.0`) or non-number value counts as unset; `null` turns it off even when the config sets a value. A presence that reads idle time waits for the first reading, at most 1 s, before Discord is updated.
 
 ### `party`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** bool. Default `true`. Per game: yes.
 
@@ -171,7 +179,7 @@ so it has no docs-check category.
 
 ### `timer`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** `session` | `none` | `total`. Default `session`. Per game: yes.
 
@@ -187,7 +195,7 @@ so it has no docs-check category.
 
 ### `name`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** `game` | `lapis`. Default `game`. Per game: yes.
 
@@ -203,7 +211,7 @@ so it has no docs-check category.
 
 ### `browsing`
 
-**Since** 0.1.0 (unreleased)
+**Since** 0.1.0-beta.1
 
 **Params** bool. Default `false`. Per game: defaults only.
 

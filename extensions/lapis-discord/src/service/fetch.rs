@@ -1,8 +1,10 @@
 //! Fetching from the engine: at most one `getGame` in flight per game (a trigger meanwhile
-//! runs it once more after), `getPresenceText` once the game is known, retries after 15 s,
-//! 60 s and 300 s, and the library-missing state (set by `-32601`, not retried, cleared by the
-//! next successful call). Results come back to the driver as [`Input::GameFetched`] and
-//! [`Input::TextFetched`].
+//! runs it once more after), `getPresenceText` once the game is known and again after
+//! `gameChanged`, retries after 15 s, 60 s and 300 s, and `-32601` tracked per call (not
+//! retried): a refused `getGame` hides runs and reports `discord.library-missing` until a
+//! `getGame` succeeds; a refused `getPresenceText` only turns presence text off.
+//! `engine.invalidLanguageTag` is not retried until the host language changes. Results come
+//! back to the driver as [`Input::GameFetched`] and [`Input::TextFetched`].
 
 use std::time::Duration;
 
@@ -26,6 +28,7 @@ fn kind(err: &EngineError) -> String {
     match err {
         EngineError::LibraryMissing => "library-missing".to_owned(),
         EngineError::NotFound => "not-found".to_owned(),
+        EngineError::InvalidLanguage => "invalid-language-tag".to_owned(),
         EngineError::RateLimited => "rate-limited".to_owned(),
         EngineError::Timeout => "timeout".to_owned(),
         EngineError::Other(code) => code.clone(),
@@ -58,13 +61,19 @@ impl<E: EngineApi> Driver<E> {
     }
 
     /// Asks for the presence text in the host language, once the game is known and unless it
-    /// is known, in flight or waiting for a retry.
+    /// is known (and not stale), in flight or waiting for a retry, the engine refused the call
+    /// (`-32601`) or the language (`engine.invalidLanguageTag`).
     pub(crate) fn request_text(&mut self, game_id: &str) {
         let language = self.state.host.language_or_default().to_owned();
+        if self.state.text_call_refused
+            || self.state.invalid_language.as_deref() == Some(language.as_str())
+        {
+            return;
+        }
         let Some(entry) = self.state.games.get_mut(game_id) else {
             return;
         };
-        let busy = entry.texts.contains_key(&language)
+        let busy = (entry.texts.contains_key(&language) && !entry.text_stale)
             || entry.text_in_flight.contains(&language)
             || entry.text_waiting.contains(&language);
         if entry.facts.is_none() || busy {
@@ -84,18 +93,43 @@ impl<E: EngineApi> Driver<E> {
         });
     }
 
-    fn set_library_missing(&mut self) {
-        if !self.state.library_missing {
-            self.state.library_missing = true;
-            (self.log)("the engine does not offer getGame (-32601): not retried");
+    fn set_game_call_refused(&mut self) {
+        if !self.state.game_call_refused {
+            self.state.game_call_refused = true;
+            (self.log)(
+                "getGame answered -32601 (no library permission or an older engine): not retried",
+            );
         }
     }
 
-    /// A successful `getGame` or `getPresenceText` (`null` included) clears library-missing.
-    fn clear_library_missing(&mut self) {
-        if self.state.library_missing {
-            self.state.library_missing = false;
-            (self.log)("the engine answered again: library-missing cleared");
+    fn set_text_call_refused(&mut self) {
+        if !self.state.text_call_refused {
+            self.state.text_call_refused = true;
+            (self.log)(
+                "getPresenceText answered -32601: presence text off until the engine answers it",
+            );
+        }
+    }
+
+    /// A successful `getGame` clears its own refusal and lets presence text be asked for
+    /// once more; it never clears what `getPresenceText` caused beyond that.
+    fn on_game_answered(&mut self) {
+        if self.state.game_call_refused {
+            self.state.game_call_refused = false;
+            (self.log)("getGame answered again: library-missing cleared");
+        }
+        self.state.text_call_refused = false;
+    }
+
+    /// A successful `getPresenceText` (`null` included) clears its refusal and asks every
+    /// live game's text again.
+    fn on_text_answered(&mut self) {
+        if self.state.text_call_refused {
+            self.state.text_call_refused = false;
+            (self.log)("getPresenceText answered again: presence text on");
+            for game_id in self.state.live_games() {
+                self.request_text(&game_id);
+            }
         }
     }
 
@@ -106,7 +140,7 @@ impl<E: EngineApi> Driver<E> {
         result: Result<Box<GameDto>, EngineError>,
     ) {
         if result.is_ok() {
-            self.clear_library_missing();
+            self.on_game_answered();
         }
         let Some(entry) = self
             .state
@@ -128,7 +162,7 @@ impl<E: EngineApi> Driver<E> {
                 (self.log)(&format!("getGame {game_id}: not found"));
             }
             Err(EngineError::LibraryMissing) => {
-                self.set_library_missing();
+                self.set_game_call_refused();
                 return;
             }
             Err(EngineError::Closed) => return,
@@ -158,25 +192,38 @@ impl<E: EngineApi> Driver<E> {
         language: String,
         result: Result<Option<PresenceTextDto>, EngineError>,
     ) {
-        if result.is_ok() {
-            self.clear_library_missing();
-        }
+        let answered = result.is_ok();
         let Some(entry) = self
             .state
             .games
             .get_mut(&game_id)
             .filter(|e| e.generation == generation)
         else {
+            if answered {
+                self.on_text_answered();
+            }
             return;
         };
         entry.text_in_flight.remove(&language);
         match result {
-            // Another format is ignored: kept as an empty table, not asked again.
+            // Another format is ignored: kept as an empty table, not asked again. A stale
+            // table is replaced only now.
             Ok(Some(dto)) => {
                 let loc = localization_from(Some(&dto)).unwrap_or_default();
                 entry.texts.insert(language, loc);
+                entry.text_stale = false;
             }
-            Err(EngineError::LibraryMissing) => self.set_library_missing(),
+            Err(EngineError::LibraryMissing) => {
+                self.set_text_call_refused();
+                return;
+            }
+            Err(EngineError::InvalidLanguage) => {
+                if self.state.invalid_language.as_deref() != Some(language.as_str()) {
+                    (self.log)("getPresenceText answered engine.invalidLanguageTag: not retried until the host language changes");
+                }
+                self.state.invalid_language = Some(language);
+                return;
+            }
             Err(EngineError::Closed | EngineError::NotFound) => {}
             Ok(None) | Err(_) => {
                 let tries = entry.text_retries.entry(language.clone()).or_insert(0);
@@ -192,6 +239,9 @@ impl<E: EngineApi> Driver<E> {
                     self.schedule(TEXT_RETRY[index], timer);
                 }
             }
+        }
+        if answered {
+            self.on_text_answered();
         }
     }
 

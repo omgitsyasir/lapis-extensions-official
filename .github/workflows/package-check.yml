@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LAPIS_CORE_REF: ${{ vars.LAPIS_CORE_REF || 'v0.1.0-beta.9' }}
+  LAPIS_CORE_REF: ${{ vars.LAPIS_CORE_REF || 'v0.1.0-beta.10' }}
 
 jobs:
   package:
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        extension: [lapis-meta-steam, lapis-p2p, lapis-p2p-sync, lapis-remote-store]
+        extension: [lapis-discord, lapis-meta-steam, lapis-p2p, lapis-p2p-sync, lapis-remote-store]
         platform: [windows, linux]
     runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 45

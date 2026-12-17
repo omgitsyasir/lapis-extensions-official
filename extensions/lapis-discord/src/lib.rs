@@ -1,15 +1,15 @@
 //! `lapis-discord`: Discord Rich Presence for Lapis (P8-ext-01, ROADMAP D11).
 //!
 //! A `Service` sidecar (the `lapis-discord` binary, [`serve`]) and its library. The wire
-//! follows the agreed P8 contract (`p8-service-context`) and is tested against fakes until
-//! core ships it (P8-core-02); the manifest and package come in part B phase 2b. The crate
-//! holds:
+//! follows the stamped P8 contract (`p8-service-context`) as core v0.1.0-beta.10 publishes it
+//! and is tested against core's Service fixtures; the manifests are
+//! `lapis-extension.{windows,linux}.json`. The crate holds:
 //!
 //! - [`wire`]: the protocol v1 Service wire on stdin and stdout (`initialize`, `status`,
 //!   `hostParamsChanged`, `event`, `shutdown`, `statusChanged`) and the engine client
 //!   (`getGame`, `getPresenceText`).
-//! - [`contract`]: the only code that knows the P8-core-02 member names (event params,
-//!   request and result shapes); phase 2b replays core's fixtures against it.
+//! - [`contract`]: the only code that knows the contract's member names (event params,
+//!   request and result shapes); `tests/core_fixtures_*.rs` replay core's fixtures against it.
 //! - [`service`]: run state from events, the run to show, fetching, and the driver task.
 //! - [`focus`]: the foreground process and idle time (Windows, Linux X11), unknown elsewhere.
 //! - [`ipc`]: the Discord IPC client (Windows named pipe, Unix socket), with a supervisor that

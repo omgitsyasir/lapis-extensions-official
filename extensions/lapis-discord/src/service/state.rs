@@ -51,6 +51,9 @@ pub struct GameEntry {
     pub text_retries: HashMap<String, u8>,
     pub text_in_flight: HashSet<String>,
     pub text_waiting: HashSet<String>,
+    /// Set by `gameChanged` (and `eventsDropped`): the presence text is asked for again; the
+    /// old table stays in use until the new answer arrives.
+    pub text_stale: bool,
 }
 
 /// What an event asks of the driver.
@@ -70,9 +73,16 @@ pub struct State {
     pub host: HostParams,
     /// The extension config file (the defaults layer of the settings).
     pub config: Map<String, Value>,
-    /// The engine answered `-32601` (not retried; runs are not shown); the next successful
-    /// `getGame` or `getPresenceText` clears it.
-    pub library_missing: bool,
+    /// `getGame` answered `-32601` (not retried; runs are not shown, the problem
+    /// `discord.library-missing` is reported); only a successful `getGame` clears it.
+    pub game_call_refused: bool,
+    /// `getPresenceText` answered `-32601` (not retried; no problem, tokens use the fallback
+    /// setting); cleared by a successful `getPresenceText`, or by a successful `getGame`
+    /// after which the text is asked for once more.
+    pub text_call_refused: bool,
+    /// The language `getPresenceText` refused with `engine.invalidLanguageTag`; not asked
+    /// again until the host language changes.
+    pub invalid_language: Option<String>,
     next_seq: u64,
     next_generation: u64,
 }
@@ -188,8 +198,15 @@ impl State {
                     });
                 }
             }
-            ServiceEvent::GameChanged { game_id }
-            | ServiceEvent::GameExtensionSettingsChanged { game_id } => {
+            ServiceEvent::GameChanged { game_id } => {
+                if self.is_live(&game_id) {
+                    if let Some(entry) = self.games.get_mut(&game_id) {
+                        entry.text_stale = true;
+                    }
+                    fx.fetch.push(game_id);
+                }
+            }
+            ServiceEvent::GameExtensionSettingsChanged { game_id } => {
                 if self.is_live(&game_id) {
                     fx.fetch.push(game_id);
                 }
@@ -197,6 +214,10 @@ impl State {
             ServiceEvent::EventsDropped { count } => {
                 for run in self.runs.values_mut() {
                     run.stale_pids = true;
+                }
+                // A dropped gameChanged may have changed the presence text too.
+                for entry in self.games.values_mut() {
+                    entry.text_stale = true;
                 }
                 fx.fetch = self.live_games();
                 fx.dropped = Some(count);
@@ -223,7 +244,7 @@ impl State {
     /// among runs whose game has facts and was found. While a newer run's game is still being
     /// fetched, the previous one stays the choice.
     pub fn select(&self) -> Option<&Run> {
-        if self.library_missing {
+        if self.game_call_refused {
             return None;
         }
         self.runs

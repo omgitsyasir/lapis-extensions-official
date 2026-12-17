@@ -102,3 +102,58 @@ async fn presence_text_is_requested_in_english_without_a_language() {
     let req = &h.requests("getPresenceText")[0];
     assert_eq!(req.params, json!({"gameId": GAME, "language": "en"}));
 }
+
+#[tokio::test(start_paused = true)]
+async fn text_is_fetched_again_after_game_changed() {
+    let h = started(json!({ "applicationId": APP })).await;
+    let table = steam_table("en", json!({"#Status_Main": "Main menu"}), json!({}));
+    h.text(GAME, "en", Reply::Result(table));
+    h.event(run_started(GAME, "r1", &[1], STARTED));
+    let fields = json!({"steam_display": "#Status_Main"});
+    h.event(rich_presence(GAME, "r1", fields));
+    h.wait_activity(|a| a["details"] == "Main menu").await;
+    // A settings change reads the game only; a game change reads the text too.
+    h.event(json!({"type": "gameExtensionSettingsChanged", "gameId": GAME}));
+    until(|| h.requests("getGame").len() == 2).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(h.requests("getPresenceText").len(), 1);
+    let table = steam_table("en", json!({"#Status_Main": "Title screen"}), json!({}));
+    h.text(GAME, "en", Reply::Result(table));
+    h.event(json!({"type": "gameChanged", "gameId": GAME}));
+    until(|| h.requests("getPresenceText").len() == 2).await;
+    h.wait_activity(|a| a["details"] == "Title screen").await;
+    assert_eq!(h.requests("getGame").len(), 3);
+}
+
+#[tokio::test(start_paused = true)]
+async fn old_table_stays_until_the_refetch_answers() {
+    let h = started(json!({ "applicationId": APP })).await;
+    let table = steam_table("en", json!({"#Status_Main": "Main menu"}), json!({}));
+    h.text(GAME, "en", Reply::Result(table));
+    h.event(run_started(GAME, "r1", &[1], STARTED));
+    let fields = json!({"steam_display": "#Status_Main"});
+    h.event(rich_presence(GAME, "r1", fields));
+    h.wait_activity(|a| a["details"] == "Main menu").await;
+    // The refetch is not answered, then answered null (a failed refetch): the old table stays.
+    let before = h.activities().len();
+    h.text(GAME, "en", Reply::Silent);
+    h.event(json!({"type": "gameChanged", "gameId": GAME}));
+    until(|| h.requests("getPresenceText").len() == 2).await;
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert_eq!(h.last_activity().unwrap()["details"], "Main menu");
+    h.text(GAME, "en", Reply::Result(Value::Null));
+    tokio::time::sleep(Duration::from_secs(30)).await;
+    assert!(
+        h.requests("getPresenceText").len() >= 3,
+        "retried after the timeout"
+    );
+    let since = h.activities().split_off(before);
+    assert!(
+        since.iter().all(|a| a["details"] == "Main menu"),
+        "{since:?}"
+    );
+    // The next answer with a table replaces it.
+    let table = steam_table("en", json!({"#Status_Main": "Title screen"}), json!({}));
+    h.text(GAME, "en", Reply::Result(table));
+    h.wait_activity(|a| a["details"] == "Title screen").await;
+}
