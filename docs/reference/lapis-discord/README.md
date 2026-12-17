@@ -184,7 +184,8 @@ hold its own values (`extensions/lapis-discord/game-settings.schema.json`; `{}` 
 everything). `parse_layers` reads them key by key: unknown keys are ignored and an unparseable
 value counts as unset, so a game value wins, else the config value, else the default. Every
 key, its shape, default and internal field: [settings.md](settings.md) and
-[settings-card.md](settings-card.md).
+[settings-card.md](settings-card.md). How a Steam `#token` becomes the status text, with a
+shared case table: [presence-text.md](presence-text.md).
 
 Validation of the internal model (`discord.invalid-setting`): templates at most 512
 characters, at most 2 buttons, a custom label 1 to 32 characters, a custom URL https and at
