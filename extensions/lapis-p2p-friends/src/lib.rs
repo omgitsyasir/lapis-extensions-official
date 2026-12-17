@@ -13,7 +13,7 @@
 //! - [`channel`]: the seam. [`channel::AppChannel`] (peers, topics, send, events) and
 //!   [`channel::Pairing`] are small traits the service is generic over.
 //! - [`daemon`]: the real channel over `lapis_p2p::daemon` (everything today's daemon offers;
-//!   the app half is a gated stub until lapis-p2p ships app messages), and [`config`].
+//!   app messages need a daemon with `app.messages`), and [`config`].
 //! - [`service`]: the contract's behaviour on the seam (send, pairing, topics, transport ids,
 //!   receive, peerSeen, status), free of JSON-RPC.
 //! - [`error`]: the `friends.*` and `p2p.*` codes.

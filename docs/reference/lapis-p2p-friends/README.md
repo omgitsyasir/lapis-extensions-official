@@ -6,10 +6,9 @@ knows. Core owns friend records, envelopes, signatures, forwarding and deduplica
 sidecar never reads a message.
 
 **Status:** the manifests and wire follow lapis-core v0.1.0-beta.12, whose friends fixtures are
-replayed offline. Pending is the lapis-p2p app channel (`app.messages`, `v1.app.*`): against
-today's daemon transport ids, online state and pairing are live, every send is `unreachable`,
-and the status names `p2p.app-messages-missing` (or `p2p.app-messages-unsupported-client` for a
-daemon that has the feature). See [channel.md](channel.md) ("Replace when real"). Wire:
+replayed offline. Messages go over the lapis-p2p app channel (`app.messages`, `v1.app.*`,
+v0.2.0); against a daemon without it, transport ids, online state and pairing are live, every
+send is `unreachable` and the status names `p2p.app-messages-missing`. See [channel.md](channel.md). Wire:
 [methods.md](methods.md); manifest: [manifest.md](manifest.md).
 
 ## The seam
@@ -19,8 +18,8 @@ The sidecar is generic over two small traits in `src/channel/`:
 - `AppChannel`: local device id, capability probe, peers with their roles, removal of a peer only
   if it is `restricted` (`remove_restricted_peer`), typed topic registration, `send` and an event
   stream (messages, delivery, expiry, denial, peer online state, connection loss). Specified by the
-  lapis-p2p handover "app messages"; not shipped.
-- `Pairing`: single-use invites (`pair_start`, `pair_accept`). Exists in today's daemon.
+  lapis-p2p handover "app messages"; in the daemon since v0.2.0.
+- `Pairing`: single-use invites (`pair_start`, `pair_accept`). In the daemon since v0.1.0.
 
 The `fake` cargo feature (off in the binary, on for every test through a self dev-dependency)
 adds `src/fake/`, an in-process network that implements both traits with the semantics of the

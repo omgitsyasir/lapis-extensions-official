@@ -1,62 +1,85 @@
-//! The app half of the channel: gated stubs until lapis-p2p ships app messages.
-//!
-//! REPLACE WHEN REAL (lapis-p2p v0.2.0 A2, `contracts/p2p-v0.2.0.md`). With the capability
-//! `app.messages` these become:
-//!
-//! - `set_topic`: `v1.app.topics.set {topic, roles}` (replaces that topic's whole entry).
-//! - `remove_topic`: `v1.app.topics.remove {topic}`.
-//! - `send`: `v1.app.send {peer, topic, data, queue?, ttlSeconds?, connectTimeoutSeconds?}`
-//!   giving `{id, state}`; `error.code` plus `error.data.reason` map through
-//!   [`SendError::from_reason`](crate::channel::SendError::from_reason).
-//! - events: subscribe to `app.message`, `app.delivered`, `app.expired` and `app.denied`. The
-//!   `topics` member of `v1.events.subscribe` filters `app.*` events, and it must be omitted
-//!   (not sent empty) when the filter is empty.
-//!
-//! Until then every one of them answers [`ChannelError::Missing`] (no feature) or
-//! [`ChannelError::Unsupported`] (the daemon has it, this client cannot yet) or
-//! [`SendError::Unavailable`], and never calls the daemon for app messages. The probe itself
-//! is the one `v1.capabilities` call of `features.rs`.
+//! The app half of the channel: `v1.app.topics.set`, `v1.app.topics.remove` and `v1.app.send`
+//! (lapis-p2p v0.2.0 A2). A daemon without the feature `app.messages` is never asked.
 
-use serde_json::Value;
+use lapis_p2p::daemon::RpcError;
+use serde_json::{json, Value};
 
-use super::DaemonChannel;
-use crate::channel::{AppChannel, ChannelError, PeerId, SendError, SendMode, Sent, TopicSpec};
+use super::{channel_error, DaemonChannel};
+use crate::channel::{
+    AppChannel, ChannelError, PeerId, SendError, SendMode, SendState, Sent, TopicSpec,
+};
 
 impl DaemonChannel {
-    /// Whether the daemon has app messages (probed once per connection).
-    async fn has_app_messages(&self) -> Result<bool, ChannelError> {
-        match self.cached_app() {
-            Some(known) => Ok(known),
-            None => Ok(self.features().await?.app_messages),
-        }
+    /// [`ChannelError::Missing`] unless the daemon has app messages (probed once per
+    /// connection).
+    async fn require_app_messages(&self) -> Result<(), ChannelError> {
+        let known = match self.cached_app() {
+            Some(known) => known,
+            None => self.features().await?.app_messages,
+        };
+        known.then_some(()).ok_or(ChannelError::Missing)
     }
 
-    /// What an app call answers until it is real: [`ChannelError::Missing`] for a daemon
-    /// without the feature, [`ChannelError::Unsupported`] for one that has it (the daemon is
-    /// fine, this client is not ready), so the status never blames the daemon wrongly.
-    async fn not_yet(&self) -> ChannelError {
-        match self.has_app_messages().await {
-            Ok(true) => ChannelError::Unsupported,
-            Ok(false) => ChannelError::Missing,
-            Err(e) => e,
-        }
+    async fn topic_call(&self, method: &str, params: Value) -> Result<(), ChannelError> {
+        self.require_app_messages().await?;
+        self.call(method, params).await.map_err(channel_error)?;
+        Ok(())
     }
 
-    pub(super) async fn app_set_topic(&self, _spec: TopicSpec) -> Result<(), ChannelError> {
-        Err(self.not_yet().await)
+    pub(super) async fn app_set_topic(&self, spec: TopicSpec) -> Result<(), ChannelError> {
+        let roles: Vec<&str> = spec.roles.iter().map(|r| r.as_str()).collect();
+        let params = json!({ "topic": spec.topic, "roles": roles });
+        self.topic_call("v1.app.topics.set", params).await
     }
 
-    pub(super) async fn app_remove_topic(&self, _topic: &str) -> Result<(), ChannelError> {
-        Err(self.not_yet().await)
+    pub(super) async fn app_remove_topic(&self, topic: &str) -> Result<(), ChannelError> {
+        let params = json!({ "topic": topic });
+        self.topic_call("v1.app.topics.remove", params).await
     }
 
     pub(super) async fn app_send(
         &self,
-        _peer: &PeerId,
-        _topic: &str,
-        _data: Value,
-        _mode: SendMode,
+        peer: &PeerId,
+        topic: &str,
+        data: Value,
+        mode: SendMode,
     ) -> Result<Sent, SendError> {
-        Err(SendError::Unavailable)
+        self.require_app_messages()
+            .await
+            .map_err(|_| SendError::Unavailable)?;
+        let mut params = json!({ "peer": peer.as_str(), "topic": topic, "data": data });
+        if mode.queue {
+            params["queue"] = json!(true);
+            if let Some(ttl) = mode.ttl_seconds {
+                params["ttlSeconds"] = json!(ttl);
+            }
+        }
+        if let Some(seconds) = mode.connect_timeout_seconds {
+            params["connectTimeoutSeconds"] = json!(seconds);
+        }
+        let result =
+            self.call_reasoned("v1.app.send", params)
+                .await
+                .map_err(|(e, reason)| match e {
+                    RpcError::Unavailable(_) => SendError::Unavailable,
+                    RpcError::Rpc { code, message } => {
+                        SendError::from_reason(code, reason.as_deref(), message)
+                    }
+                })?;
+        sent(&result).ok_or_else(|| SendError::Other {
+            code: -32603,
+            message: "the daemon gave no send state".to_owned(),
+        })
     }
+}
+
+/// `{id, state}` of a `v1.app.send` result.
+fn sent(result: &Value) -> Option<Sent> {
+    let state = match result.get("state")?.as_str()? {
+        "delivered" => SendState::Delivered,
+        "queued" => SendState::Queued,
+        _ => return None,
+    };
+    let id = result.get("id")?.as_str()?.to_owned();
+    Some(Sent { id, state })
 }

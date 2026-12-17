@@ -12,10 +12,9 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-use lapis_p2p::daemon::events::open_address;
 use lapis_p2p::daemon::{RpcError, SystemConnector};
 use lapis_p2p_friends::config::daemon_address;
-use lapis_p2p_friends::daemon::{DaemonChannel, Opened, Opener, EVENT_TYPES};
+use lapis_p2p_friends::daemon::{opener_for, DaemonChannel, Opener};
 use lapis_p2p_friends::{serve, WireDeps};
 
 /// How long one daemon call may take.
@@ -30,15 +29,7 @@ fn log_line(line: &str) {
 fn opener(address: Result<String, String>) -> (Opener, Option<String>) {
     match address {
         Ok(address) => {
-            let opener: Opener = Box::new(move || {
-                let (client, events, local_id) =
-                    open_address(&address, &SystemConnector, &EVENT_TYPES, DAEMON_TIMEOUT)?;
-                Ok(Opened {
-                    daemon: Arc::new(client),
-                    events,
-                    local_id,
-                })
-            });
+            let opener = opener_for(address, Arc::new(SystemConnector), DAEMON_TIMEOUT);
             (opener, None)
         }
         Err(why) => {

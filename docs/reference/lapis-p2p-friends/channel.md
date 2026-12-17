@@ -13,24 +13,23 @@ name, not copied.
 ## The two implementations
 
 - `FakeNode` (`src/fake/`, cargo feature `fake`): everything, from the texts above.
-- `DaemonChannel` (`src/daemon/`): the real part that exists in today's daemon: local id,
-  capability probe, peers with role, online state and features, the removal of a `restricted`
-  peer (lapis-p2p v0.2.0), peer events, reconnect and the real pairing. Its app methods are gated stubs (`set_topic` and `remove_topic` answer
-  `Missing`, or `Unsupported` when the daemon does list `app.messages` (it has the feature, this
-  client cannot use it yet); `send` answers `Unavailable`) and never call the daemon for app messages. Its
-  `subscribe` gives peer and pairing events only (`pair.succeeded` is `ChannelEvent::Paired`). See [daemon.md](daemon.md).
+- `DaemonChannel` (`src/daemon/`): the real daemon: local id, capability probe, peers with role,
+  online state and features, the removal of a `restricted` peer, pairing, peer events, reconnect
+  and, when the daemon lists `app.messages` (lapis-p2p v0.2.0), the topic calls, `v1.app.send`
+  and the `app.*` events. Without that feature `set_topic` and `remove_topic` answer `Missing`,
+  `send` answers `Unavailable`, and no `v1.app.*` call is made. See [daemon.md](daemon.md).
 
 Both are tested on the same traits; `tests/daemon_*.rs` use a scripted `Daemon`, never a
 socket or a pipe.
 
-## When the real app channel arrives (A2)
+## Receiving: acknowledgement and duplicates
 
-Only `src/daemon/app.rs` and `events.rs` change: `v1.app.topics.set {topic, roles}`,
-`v1.app.topics.remove {topic}`, `v1.app.send {peer, topic, data, queue?, ttlSeconds?,
-connectTimeoutSeconds?}`, and a subscription to the `app.*` events. `v1.events.subscribe` must
-leave the `topics` member out when the filter is empty (never send an empty list); `error.data.reason`
-maps through `SendError::from_reason`. `peers.Status.lastSeenAt` goes into
-`PeerInfo::last_seen_at_ms`.
+Both are the daemon's (v0.2.0 A2 and section 11.1). It acknowledges a message once it handed the
+`app.message` event to a live subscription whose topic filter matches, nacks it `no receiver`
+without one, and drops duplicate ids per peer (last 1024 ids, 10 minutes, held in memory). The
+client has no `ack` or `nack` call, so the sidecar sends none and keeps no id list. The
+subscription is filtered to exactly `lapis.friends` (`lapis.friends.*` would not match it) and the
+service checks the topic again.
 
 ## Removal and queued messages
 
@@ -42,7 +41,7 @@ shown). The seam has no unconditional removal and no cancel.
 
 A removal that fails leaves a record that is retried. While there is a record the service sends
 nothing to the peer and drops what arrives from it: the seam has no way to refuse a message
-already handed to the subscription. A pairing never ends a record. The daemon refuses to accept an
+already handed to the subscription (the daemon has acknowledged it). A pairing never ends a record. The daemon refuses to accept an
 invite of a device it still trusts, so `friend.pairAccept` makes an unfinished removal of the
 inviter before it pairs (see [methods.md](methods.md#friendforgetpeer)).
 
@@ -130,7 +129,8 @@ sequence starts again after 1, 2, 4, 8, 16, 30 s.
 | A peer list that keeps failing is read again after 1, 2, 4, 8, 16, 32 and then every 60 s, logged at most once per 60 s with one recovery line, across sessions too (a read that finds the daemon unavailable follows the reconnect delays instead and adds no other log line); a full host queue is still resent after a second | `service_peer_reads.rs`: `a_failing_peer_list_read_backs_off_exponentially_up_to_60_seconds`, `a_failing_peer_list_logs_the_first_failure_then_at_most_once_a_minute`, `a_recovered_peer_list_logs_recovery_once_and_the_backoff_starts_over`, `a_peer_list_that_stays_unavailable_across_reconnects_logs_once_a_minute_and_recovery_once`, `a_full_host_queue_is_still_resent_after_a_second_while_the_peer_list_is_backing_off` |
 | A daemon that is not usable is logged once, then at most once per 60 s across reconnects, with one recovery line once a session is live and has read the peers | `service_daemon_log.rs`: `a_daemon_that_is_not_running_logs_once_then_at_most_once_a_minute`, `a_daemon_that_comes_back_logs_recovery_once_and_a_later_outage_logs_at_once` |
 | The reconnect backoff is 1, 2, 4, 8, 16 and then 30 s for ever | `service_start.rs`: `the_backoff_between_attempts_is_capped_at_30_seconds` |
-| Real channel, today's daemon: `config.changed` re-reads the peers (today's daemon has no `peer.added`/`removed`/`updated`); a daemon that lists `app.messages` is answered `Unsupported` (status problem `p2p.app-messages-unsupported-client`, not `p2p.app-messages-missing`); dropping the event stream closes the reader thread's connection within about 100 ms | `daemon_events.rs` |
+| Real channel: topic calls, sends with and without ttl, errors by reason, `app.*` events, the subscription (no `topics` member without app messages) and a connection per send | `daemon_app.rs`, `daemon_open.rs` |
+| Real channel: `config.changed` and `peer.*` re-read the peers; dropping the event stream closes the reader thread's connection within about 100 ms | `daemon_events.rs` |
 | Real pairing: a failed peer-list read is retried once and never treated as "everyone is new"; a `deviceId` in the result needs no list | `daemon_pairing.rs`: `pair_accept_retries_a_failed_peer_list_once`, `pair_accept_does_not_treat_every_peer_as_new_when_the_list_stays_unreadable`, `pair_accept_with_a_device_id_in_the_result_needs_no_peer_list` |
 | The wire: initialize, refusals, framing, shutdown (topics stay), the six requests, in-flight limit and cancel, every notification as one line | `wire_lifecycle.rs`, `wire_friend.rs`, `wire_forget.rs`, `wire_notifications.rs`, `binary.rs` (the real process, no daemon) |
 | Core's friends fixtures and their replay | `contract_fixtures.rs`, `contract_replay.rs` |
@@ -146,16 +146,11 @@ The checklist for the day lapis-p2p ships `app.messages`
 
 The lapis-p2p side, in this crate:
 
-- [ ] `src/daemon/app.rs` only: `set_topic` (`v1.app.topics.set {topic, roles}`), `remove_topic`
-  (`v1.app.topics.remove {topic}`), `send` (`v1.app.send {peer, topic, data, queue?, ttlSeconds?,
-  connectTimeoutSeconds?}` giving `{id, state}`; map `-32003`, `-32005`, `-32002`, `-32602` and
-  `error.data.reason` to `SendError`), and the `v1.app.*` literals. Drop `ChannelError::Unsupported`
-  and the status problem `p2p.app-messages-unsupported-client` with it.
-- [ ] `src/daemon/events.rs`: when the daemon has `app.messages`, subscribe to `app.message` (with
-  the `topics` filter `[lapis.friends]`), `app.delivered`, `app.expired` and
-  `app.denied` and map them to `ChannelEvent`. **Omit the `topics` member of
-  `v1.events.subscribe` when the filter is empty, and when the daemon lacks `app.messages`**
-  (never send an empty list).
+- [x] `src/daemon/app.rs`: `set_topic`, `remove_topic`, `send` with the error mapping;
+  `ChannelError::Unsupported` and the status problem `p2p.app-messages-unsupported-client` are gone.
+- [x] `src/daemon/events.rs` and `open.rs`: the `app.*` events, subscribed only with
+  `app.messages`, filtered to `lapis.friends`; no `topics` member otherwise.
+- [x] `v1.pair.start` passes `maxBytes: 2048`.
 - [ ] If lapis-p2p adds a way to refuse (nack or deny) a received message, use it for the messages
   of a peer whose forget is not finished (today they are acknowledged and dropped).
 - [ ] `src/daemon/peers.rs`: read `peers.Status.lastSeenAt` into `PeerInfo::last_seen_at_ms`.

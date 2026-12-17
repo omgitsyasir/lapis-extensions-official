@@ -1,8 +1,7 @@
 //! [`DaemonChannel`]: the real [`AppChannel`] and [`Pairing`] over `lapis_p2p::daemon`.
 //!
-//! Today's daemon gives the real local id, capability probe, peers with roles and online state,
-//! peer events, reconnect and pairing. App messages (`v1.app.*`) are not shipped, so
-//! `set_topic`, `remove_topic` and `send` are gated stubs (see `app.rs`).
+//! The daemon gives the local id, capability probe, peers with roles and online state, peer
+//! events, reconnect, pairing and, with the feature `app.messages` (v0.2.0), app messages.
 //!
 //! The daemon client is blocking (`std` threads and channels), so every call runs on
 //! `spawn_blocking` and the event connection is bridged by one reader thread. The connection
@@ -12,6 +11,7 @@ mod app;
 mod events;
 mod features;
 mod forget;
+mod open;
 mod pairing;
 mod peers;
 
@@ -20,8 +20,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-pub use events::EVENT_TYPES;
+pub use events::{APP_EVENT_TYPES, EVENT_TYPES};
+use lapis_p2p::daemon::rpc::Failure;
 use lapis_p2p::daemon::{Daemon, DaemonInput, RpcError};
+pub use open::{opener_for, SEND_TIMEOUT};
 use serde_json::Value;
 use tokio::sync::mpsc::UnboundedReceiver;
 
@@ -148,13 +150,25 @@ impl DaemonChannel {
     /// One daemon call on a blocking thread. A lost connection is forgotten so the next call
     /// opens it again.
     pub(crate) async fn call(&self, method: &str, params: Value) -> Result<Value, RpcError> {
-        let link = self.link().await?;
+        self.call_reasoned(method, params).await.map_err(|(e, _)| e)
+    }
+
+    /// [`Self::call`] that keeps the daemon's `error.data.reason`.
+    pub(crate) async fn call_reasoned(
+        &self,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, Failure> {
+        let link = self.link().await.map_err(|e| (e, None))?;
         let method = method.to_owned();
         let daemon = link.daemon.clone();
-        let result = tokio::task::spawn_blocking(move || daemon.call(&method, params))
+        let result = tokio::task::spawn_blocking(move || daemon.call_reasoned(&method, params))
             .await
-            .map_err(|_| RpcError::Unavailable("the daemon call task failed".to_owned()))?;
-        if matches!(result, Err(RpcError::Unavailable(_))) {
+            .map_err(|_| {
+                let why = "the daemon call task failed".to_owned();
+                (RpcError::Unavailable(why), None)
+            })?;
+        if matches!(result, Err((RpcError::Unavailable(_), _))) {
             self.drop_link(link.id);
         }
         result

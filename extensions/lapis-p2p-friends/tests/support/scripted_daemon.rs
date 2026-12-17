@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
+use lapis_p2p::daemon::rpc::Failure;
 use lapis_p2p::daemon::{Daemon, DaemonInput, Event, RpcError};
 use lapis_p2p_friends::daemon::{DaemonChannel, Opened, Opener};
 use serde_json::{json, Value};
@@ -21,6 +22,8 @@ struct Inner {
     sticky: HashMap<String, Answer>,
     log: Vec<(String, Value)>,
     gate: Option<Receiver<()>>,
+    /// `error.data.reason` of the failures of a method.
+    reasons: HashMap<String, String>,
     /// Told once, when the last holder of the daemon lets go of it.
     on_drop: Option<Sender<()>>,
 }
@@ -57,6 +60,13 @@ impl ScriptedDaemon {
     pub fn fail(self, method: &str, error: RpcError) -> Self {
         self.with(|i| i.sticky.insert(method.to_owned(), Err(error)));
         self
+    }
+
+    /// Always fails `method` with this code and `error.data.reason`.
+    pub fn refuse(self, method: &str, code: i64, reason: &str) -> Self {
+        self.with(|i| i.reasons.insert(method.to_owned(), reason.to_owned()));
+        let message = reason.to_owned();
+        self.fail(method, RpcError::Rpc { code, message })
     }
 
     /// The next call of `method` gets this answer, once.
@@ -101,6 +111,11 @@ impl ScriptedDaemon {
 }
 
 impl Daemon for ScriptedDaemon {
+    fn call_reasoned(&self, method: &str, params: Value) -> Result<Value, Failure> {
+        self.call(method, params)
+            .map_err(|e| (e, self.with(|i| i.reasons.get(method).cloned())))
+    }
+
     fn call(&self, method: &str, params: Value) -> Answer {
         let gate = self.with(|i| i.gate.take());
         if let Some(gate) = gate {

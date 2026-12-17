@@ -1,8 +1,7 @@
 //! The seam: what the service needs from the lapis-p2p daemon.
 //!
 //! Two small traits. [`Pairing`] exists in today's daemon; [`AppChannel`] (app messages) is
-//! specified by `handover/p2p-app-messages.md` and not shipped yet, so the in-process `fake`
-//! implements it from that text. The service is generic over both (no `dyn`).
+//! in the daemon since lapis-p2p v0.2.0; the in-process `fake` models it for offline tests. The service is generic over both (no `dyn`).
 
 mod codes;
 mod types;

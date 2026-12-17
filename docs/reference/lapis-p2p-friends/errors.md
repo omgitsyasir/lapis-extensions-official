@@ -176,22 +176,6 @@ reasons.
 
 **Notes** `ErrorCode::TopicsFailed`. Cleared on the next success.
 
-### `p2p.app-messages-unsupported-client`
-
-**Since** 0.1.0-beta.1
-
-**Params** n/a
-
-**Result** n/a
-
-**Errors** Status problem: the daemon lists `app.messages`, but this build of the sidecar cannot use it yet (the real app channel is not written). The sidecar registers no topic and every send is `unreachable`; peer state and pairing work. Retryable: no (a newer sidecar fixes it).
-
-**Events** n/a
-
-**Example** `{"code":"p2p.app-messages-unsupported-client","message":"..."}` as the `problem` of `status`, with `appMessages` `available`
-
-**Notes** `ErrorCode::AppMessagesUnsupportedClient`; provisional, to be removed when `src/daemon/app.rs` is real ([channel.md](channel.md)); until then it is the honest answer. The fix it asks for: update this extension (`lapis-p2p-friends`), because the daemon already has the feature and this build cannot use it. It exists so the status never tells a user to update the daemon when the daemon is fine; the two codes are kept apart on purpose and both stay.
-
 ### `-32000`
 
 **Since** 0.1.0-beta.1

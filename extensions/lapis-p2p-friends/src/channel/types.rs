@@ -238,10 +238,6 @@ pub enum ChannelError {
     /// The daemon does not offer app messages.
     #[error("app messages missing")]
     Missing,
-    /// The daemon lists app messages but this client cannot use them yet (provisional: gone
-    /// when the real app channel is written).
-    #[error("app messages not supported by this client")]
-    Unsupported,
     #[error("daemon unavailable")]
     Unavailable,
     /// The daemon's own text may hold device names: it is kept in `message` but never shown

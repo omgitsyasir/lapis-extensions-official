@@ -1,23 +1,60 @@
 //! The events connection: one reader thread turns daemon events into [`ChannelEvent`]s.
 //!
-//! Only `peer.*`, `pair.*`, `config.changed` and `events.dropped` are subscribed (see [`EVENT_TYPES`]); app
-//! events are added with the real app channel.
+//! `peer.*`, `pair.*`, `config.changed` and `events.dropped` are always subscribed
+//! ([`EVENT_TYPES`]); with `app.messages` also [`APP_EVENT_TYPES`] (see `open.rs`). The daemon
+//! acknowledges a message itself once it handed it to this subscription, and drops duplicate
+//! ids, so nothing is acknowledged here.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
 
 use lapis_p2p::daemon::{DaemonInput, Event};
+use serde_json::Value;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 
 use super::{channel_error, DaemonChannel};
-use crate::channel::{ChannelError, ChannelEvent, PeerId};
+use crate::channel::{ChannelError, ChannelEvent, Incoming, PeerId};
 
 /// The event types the opener must subscribe to.
 ///
 /// `config.changed` is there because today's daemon has no `peer.added`, `peer.removed` or
 /// `peer.updated`: a role or peer-list change shows up as a config change.
 pub const EVENT_TYPES: [&str; 4] = ["peer.*", "pair.*", "config.changed", "events.dropped"];
+
+/// The further types for a daemon with app messages.
+pub const APP_EVENT_TYPES: [&str; 4] =
+    ["app.message", "app.delivered", "app.expired", "app.denied"];
+
+/// An `app.*` event; `None` when a member is missing or malformed.
+fn app_event(kind: &str, data: &Value) -> Option<ChannelEvent> {
+    let text = |name: &str| data.get(name).and_then(Value::as_str).map(str::to_owned);
+    let device_id = PeerId::parse(&text("deviceId")?)?;
+    let topic = text("topic")?;
+    Some(match kind {
+        "app.message" => ChannelEvent::Message(Incoming {
+            id: text("id")?,
+            device_id,
+            topic,
+            data: data.get("data")?.clone(),
+            // The daemon sends `receivedAt` as text and nothing reads the time.
+            received_at_ms: 0,
+        }),
+        "app.delivered" => ChannelEvent::Delivered {
+            id: text("id")?,
+            device_id,
+            topic,
+        },
+        "app.expired" => ChannelEvent::Expired {
+            id: text("id")?,
+            device_id,
+            topic,
+            reason: text("reason").unwrap_or_default(),
+        },
+        "app.denied" => ChannelEvent::Denied { device_id, topic },
+        _ => return None,
+    })
+}
 
 /// What one daemon event means to the service.
 #[derive(Debug, PartialEq)]
@@ -48,6 +85,9 @@ pub fn map_event(event: &Event) -> Mapped {
         "peer.added" | "peer.removed" | "peer.updated" | "peer.introduced"
         | "peer.unintroduced" | "config.changed" | "events.dropped" => {
             channel(ChannelEvent::PeersChanged)
+        }
+        kind if kind.starts_with("app.") => {
+            app_event(kind, &event.data).map_or(Mapped::Ignored, channel)
         }
         "pair.succeeded" => device(event).map_or(Mapped::Ignored, Mapped::Paired),
         _ => Mapped::Ignored,
@@ -98,8 +138,9 @@ fn bridge(
 }
 
 impl DaemonChannel {
-    /// A stream of peer events. A second subscription opens a new connection. `topics` is not
-    /// used: there are no app events yet.
+    /// A stream of peer and app events. A second subscription opens a new connection.
+    /// `topics` is not used: the daemon subscription is made when the connection is opened,
+    /// filtered to the friends topic (`open.rs`), and the service checks the topic again.
     pub(super) async fn subscribe_events(
         &self,
         _topics: &[String],

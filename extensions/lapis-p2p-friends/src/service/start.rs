@@ -97,15 +97,10 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             Err(e) => return self.daemon_down(&e),
         }
         let mut app = features.app_messages;
-        let mut unsupported = false;
         if app {
             match self.register_topics().await {
                 Ok(()) => {}
                 Err(ChannelError::Missing) => app = false,
-                Err(ChannelError::Unsupported) => {
-                    app = false;
-                    unsupported = true;
-                }
                 Err(ChannelError::Unavailable) => {
                     let ended = self.daemon_down(&ChannelError::Unavailable);
                     return self.give_up(ended).await;
@@ -131,13 +126,6 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         };
         if app {
             self.set_status(Status::connected(AppMessages::Available, None));
-        } else if unsupported {
-            let problem = Problem {
-                code: ErrorCode::AppMessagesUnsupportedClient,
-                message: "the daemon has app messages but this sidecar cannot use them yet; sends are unreachable"
-                    .to_owned(),
-            };
-            self.set_status(Status::connected(AppMessages::Available, Some(problem)));
         } else {
             let problem = Problem {
                 code: ErrorCode::AppMessagesMissing,

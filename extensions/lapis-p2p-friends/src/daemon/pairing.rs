@@ -55,11 +55,23 @@ impl DaemonChannel {
 
 impl Pairing for DaemonChannel {
     async fn pair_start(&self, ttl_seconds: u64) -> Result<String, PairError> {
-        let params = json!({ "mode": "invite", "ttlSeconds": ttl_seconds });
-        let result = self
-            .call("v1.pair.start", params)
-            .await
-            .map_err(pair_error)?;
+        let mut params = json!({
+            "mode": "invite", "ttlSeconds": ttl_seconds, "maxBytes": MAX_PAIRING_BYTES
+        });
+        let mut answer = self.call_reasoned("v1.pair.start", params.clone()).await;
+        // lapis-p2p v0.1.0 decodes strictly and refuses `maxBytes`.
+        if matches!(answer, Err((RpcError::Rpc { code: -32602, .. }, _))) {
+            if let Some(members) = params.as_object_mut() {
+                members.remove("maxBytes");
+            }
+            answer = self.call_reasoned("v1.pair.start", params).await;
+        }
+        let result = answer.map_err(|(e, reason)| match reason.as_deref() {
+            Some("invite-too-large") => {
+                PairError::Failed(format!("no invite fits into {MAX_PAIRING_BYTES} bytes"))
+            }
+            _ => pair_error(e),
+        })?;
         let text = invite_text(&result)
             .ok_or_else(|| PairError::Failed("the daemon gave no invite".to_owned()))?;
         if text.len() > MAX_PAIRING_BYTES {

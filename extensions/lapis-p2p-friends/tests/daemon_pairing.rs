@@ -29,7 +29,7 @@ async fn pair_start_sends_invite_mode_and_ttl_without_intent() {
     // Exactly the documented members: the daemon decodes strictly.
     assert_eq!(
         daemon.params_of("v1.pair.start"),
-        [json!({ "mode": "invite", "ttlSeconds": 900 })]
+        [json!({ "mode": "invite", "ttlSeconds": 900, "maxBytes": 2048 })]
     );
 }
 

@@ -6,15 +6,17 @@ for the transport: two connections, NDJSON JSON-RPC, 10 s per call). This page l
 `src/daemon/` itself sends. The daemon decodes params strictly, so only the documented members
 are sent and absent optionals are left out.
 
-Calls made for this crate by `daemon::events::open_address`, which the opener in `main.rs`
-uses: `v1.status` (checks the daemon and gives this device's own id, which must be a valid
-device id) and `v1.events.subscribe` with the types `peer.*`, `pair.*`, `config.changed` and `events.dropped`
-(`EVENT_TYPES`; today's daemon has no `peer.added`, `peer.removed` or `peer.updated`, so
-`config.changed` is what tells the sidecar that roles or the peer list changed). They have entries in [../lapis-p2p/daemon.md](../lapis-p2p/daemon.md).
+The opener (`src/daemon/open.rs`) uses `daemon::events::open_address_with`: it asks
+`v1.capabilities`, calls `v1.events.subscribe` with the types `peer.*`, `pair.*`,
+`config.changed` and `events.dropped` (`EVENT_TYPES`) and, only when the daemon lists
+`app.messages`, also `app.message`, `app.delivered`, `app.expired`, `app.denied`
+(`APP_EVENT_TYPES`) with `topics: ["lapis.friends"]` (the member is left out otherwise), and then
+`v1.status` (checks the daemon and gives this device's own id). These have entries in
+[../lapis-p2p/daemon.md](../lapis-p2p/daemon.md).
 
 Every call runs on a blocking thread (`spawn_blocking`); an `Unavailable` answer drops the
-connection so the next call opens it again. The app calls (`v1.app.*`) are not made yet: see
-[channel.md](channel.md).
+connection so the next call opens it again. Every `v1.app.send` uses a request connection of
+its own with a 20 s limit, because the daemon may take 10 s to answer; other calls have 10 s.
 
 ## Calls
 
@@ -86,15 +88,15 @@ connection so the next call opens it again. The app calls (`v1.app.*`) are not m
 
 **Since** 0.1.0-beta.1
 
-**Params** `{"mode": "invite", "ttlSeconds": <1 to 604800>}`
+**Params** `{"mode": "invite", "ttlSeconds": <1 to 604800>, "maxBytes": 2048}`; after a `-32602` (lapis-p2p v0.1.0 refuses `maxBytes`) once more without it
 
 **Result** An object with `uri` (the `lapis://pair` invite) or the text itself. An invite over 2048 bytes (an assumed limit of the invite payload), an empty one or none is [`friends.pair-failed`](errors.md#friendspair-failed); an oversize one is first cancelled with [`v1.pair.cancel`](#v1paircancel).
 
-**Errors** `-32003` (networking is not running) and a transport failure are [`friends.unavailable`](errors.md#friendsunavailable); any other daemon error is `friends.pair-failed`.
+**Errors** `-32003` with reason `invite-too-large` is [`friends.pair-failed`](errors.md#friendspair-failed); any other `-32003` (networking is not running) and a transport failure are [`friends.unavailable`](errors.md#friendsunavailable); any other daemon error is `friends.pair-failed`.
 
 **Events** The daemon later sends `pair.succeeded` when the invite is accepted.
 
-**Example** `{"jsonrpc":"2.0","id":4,"method":"v1.pair.start","params":{"mode":"invite","ttlSeconds":900}}` → `{"result":{"sessionId":"...","mode":"invite","uri":"lapis://pair?v=1&..."}}`
+**Example** `{"jsonrpc":"2.0","id":4,"method":"v1.pair.start","params":{"mode":"invite","ttlSeconds":900,"maxBytes":2048}}` → `{"result":{"sessionId":"...","mode":"invite","uri":"lapis://pair?v=1&..."}}`
 
 **Notes** `Pairing::pair_start`. Invite mode works across networks (the URI snapshots the host's addresses); the LAN `code` mode is not used. No `intent` member is sent: the strict decoder refuses it until the daemon ships pairing intent. Pairings made today are `restricted`, which is a contact.
 
@@ -129,3 +131,51 @@ connection so the next call opens it again. The app calls (`v1.app.*`) are not m
 **Example** `{"jsonrpc":"2.0","id":5,"method":"v1.pair.accept","params":{"code":"lapis://pair?v=1&..."}}` → `{"result":{"deviceId":"BBBB-0002","role":"restricted"}}`
 
 **Notes** `Pairing::pair_accept`. lapis-p2p v0.2.0 section 11.7 answers the open question: the result is `peers.Status` with `deviceId`. Today's daemon may answer less, so the fallbacks stay: the peer list is read before the call (a failed read is retried once) and after it, and the devices that are new decide (a `pair.succeeded` event picks among several). If the list before could not be read the call fails with `friends.pair-failed` rather than treat every peer as new, and an event alone is never trusted.
+
+### `v1.app.topics.set`
+
+**Since** 0.1.0-beta.1
+
+**Params** `{"topic": "lapis.friends", "roles": ["restricted", "full", "admin"]}`
+
+**Result** Ignored.
+
+**Errors** As for `v1.capabilities`; a daemon refusal is [`p2p.topics-failed`](errors.md#p2ptopics-failed).
+
+**Events** n/a
+
+**Example** `{"jsonrpc":"2.0","id":8,"method":"v1.app.topics.set","params":{"topic":"lapis.friends","roles":["restricted","full","admin"]}}`
+
+**Notes** `AppChannel::set_topic`, at each session start. Never sent without `app.messages`.
+
+### `v1.app.topics.remove`
+
+**Since** 0.1.0-beta.1
+
+**Params** `{"topic": "<topic>"}`
+
+**Result** Ignored.
+
+**Errors** As for `v1.capabilities`.
+
+**Events** n/a
+
+**Example** `{"jsonrpc":"2.0","id":9,"method":"v1.app.topics.remove","params":{"topic":"lapis.friends"}}`
+
+**Notes** `AppChannel::remove_topic`. The service does not call it: the topic stays on stop.
+
+### `v1.app.send`
+
+**Since** 0.1.0-beta.1
+
+**Params** `{"peer", "topic", "data", "connectTimeoutSeconds": 0}`, plus `"queue": true, "ttlSeconds"` for a send with a ttl.
+
+**Result** `{id, state}` with `state` `delivered` or `queued`.
+
+**Errors** `error.data.reason` (with the code as a fallback) gives the `SendError`; a transport failure is `Unavailable`. The service answers `unreachable` for every one of them.
+
+**Events** `app.delivered` or `app.expired` for a queued message.
+
+**Example** `{"jsonrpc":"2.0","id":1,"method":"v1.app.send","params":{"peer":"BBBB-0002","topic":"lapis.friends","data":{"v":1,"m":"eA=="},"connectTimeoutSeconds":0}}` → `{"result":{"id":"...","state":"delivered"}}`
+
+**Notes** `AppChannel::send`, on a connection of its own.
