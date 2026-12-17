@@ -1,7 +1,7 @@
 # `lapis-p2p-sync`
 
 The device-group Remote of Lapis sync: kind `Remote`, capability `remote:p2p-group`, package
-`lapis-p2p-sync` (separate from the `lapis-p2p` acquisition package), version 0.1.0-beta.2.
+`lapis-p2p-sync` (separate from the `lapis-p2p` acquisition package), version 0.1.1-beta.1.
 One long-lived sidecar keeps the op log and blobs in step across the user's own devices
 through the lapis-p2p daemon the launcher supervises. The group itself (share layout, heads,
 pull engine) is the library `lapis_p2p::group` documented in
@@ -14,7 +14,7 @@ pull engine) is the library `lapis_p2p::group` documented in
 
 ## Status and scope
 
-- Speaks the Remote protocol v1 of lapis-core `v0.1.0-beta.10` ([lapis-sync.md section
+- Speaks the Remote protocol v1 of lapis-core `v0.1.0-beta.11` ([lapis-sync.md section
   6][sync], [long-lived sidecars][sidecar]). Core's sidecar fixtures are vendored in
   `fixtures/core/sidecar/` and replayed by `tests/conformance.rs` and
   `tests/conformance_sync.rs` (methods it does not have, `authorize`, `unlock`, `lock`, as
@@ -23,6 +23,34 @@ pull engine) is the library `lapis_p2p::group` documented in
   pairs devices and sets roles (`v1.peer.role {peer, role}`, `full` on both sides); this
   sidecar never pairs, sets roles, unpairs or relays.
 - One instance (`maxInstances` 1).
+
+## Trust boundary
+
+Only the daemon's `full` and `admin` peers may read the sync data. The sidecar keeps the
+`lapis-sync` share closed (`allow` empty, `allowAllTrusted` off): it checks when it opens the
+daemon, before every pass and before publishing, repairs an open share, and publishes, sends
+and pulls nothing when the repair fails
+([Share registration](../lapis-p2p/group.md#share-registration)). The daemon serves the share
+itself, so a change made between two checks is served until the next one. The host must never
+add peers to the `allow` list of `lapis-sync`.
+
+No other share may open the same folder: if an open share of another name covers the
+`lapis-sync` folder or lies inside it, the sidecar fails with `group.config`, names that share
+and leaves it unchanged. What is already in the folder stays readable through that share until
+the host closes or moves it.
+
+The manifest declares `remote.encryption` `endToEnd` ([manifest.md](manifest.md#the-remote-section)),
+so core also pushes the private datasets (`identity` in core 0.1.0-beta.11) to this remote.
+Every `full` or `admin` peer receives them: the host must give these roles only to the user's
+own devices. Friends stay `restricted`, and a `restricted` peer cannot read the sync data. On
+each device the data is stored as plaintext.
+
+### Security fix in 0.1.1-beta.1
+
+0.1.0-beta.1 and 0.1.0-beta.2 accepted an existing `lapis-sync` share when only its path
+matched. A `restricted` peer could pull the sync data if that share had it in `allow` or had
+`allowAllTrusted` set; the sidecar itself set neither, so something else had to. 0.1.1-beta.1
+closes such a share the first time it opens the daemon.
 
 ## Process and environment
 
@@ -141,7 +169,8 @@ starts again.
 
 1. Run the lapis-p2p daemon and set `daemon.controlAddress` in this extension's config.
 2. Pair the user's devices and set each peer's role with `v1.peer.role {peer, role: "full"}`
-   on both sides (`admin` also counts as a member; `restricted` does not).
+   on both sides (`admin` also counts as a member; `restricted` does not). Never add a peer
+   to the `allow` list of the share `lapis-sync`.
 3. Add one remote instance of `remote:p2p-group` on each device.
 4. Set `transfer.directory` in the daemon, or the group runs without file transfers.
 
@@ -153,5 +182,5 @@ starts again.
   for role changes yet.
 - See also the [group limits](../lapis-p2p/group.md#limits).
 
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md#long-lived-sidecars-remote
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-sidecar.md#long-lived-sidecars-remote

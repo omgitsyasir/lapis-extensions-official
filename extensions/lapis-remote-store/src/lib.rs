@@ -1,6 +1,6 @@
 //! The `remote:store` Remote extension: a cloud remote store for Lapis sync on Apache
 //! OpenDAL, with client-side encryption on by default. The library (P5-ext-01a) and the
-//! sidecar wire of protocol v1 on core v0.1.0-beta.10 ([`wire`], served by the
+//! sidecar wire of protocol v1 on core v0.1.0-beta.11 ([`wire`], served by the
 //! `lapis-remote-store` binary; P5-ext-01b). Drive backends take their OAuth client from the
 //! host (or the user's `clientId` override); nothing is compiled in.
 

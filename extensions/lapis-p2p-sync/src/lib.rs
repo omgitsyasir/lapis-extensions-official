@@ -1,7 +1,7 @@
 //! The `remote:p2p-group` Remote extension: the user's own devices as one Lapis sync remote,
 //! over the lapis-p2p daemon the launcher supervises. The device group itself is
 //! `lapis_p2p::group` (its [`GroupRemote`](lapis_p2p::group::GroupRemote) adapter); this crate
-//! is the sidecar wire of protocol v1 on core v0.1.0-beta.10 ([`wire`], served by the
+//! is the sidecar wire of protocol v1 on core v0.1.0-beta.11 ([`wire`], served by the
 //! `lapis-p2p-sync` binary), its [`backend`] seam, the `remote.*` [`error`] codes and the
 //! extension [`config`].
 

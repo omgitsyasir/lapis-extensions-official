@@ -3,7 +3,7 @@
 Two manifest templates, [lapis-extension.windows.json](../../../extensions/lapis-remote-store/lapis-extension.windows.json)
 and [lapis-extension.linux.json](../../../extensions/lapis-remote-store/lapis-extension.linux.json),
 identical except for `platforms` and the `.exe` of the entry point (`tests/manifest.rs` keeps
-them exact, checks them with lapis-domain `v0.1.0-beta.10` and keeps `version` equal to
+them exact, checks them with lapis-domain `v0.1.0-beta.11` and keeps `version` equal to
 `Cargo.toml`):
 
 | Field | Value |
@@ -341,6 +341,6 @@ are set separately):
 
 **Notes** Only with your own [`clientId`](#clientid); never combined with the host's client. Google Drive and Dropbox need one (OpenDAL 0.57 refreshes with it).
 
-[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-package.md
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-package.md
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06

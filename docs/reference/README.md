@@ -5,14 +5,14 @@ manifest fields, settings, environment variables and data folders of each extens
 lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend on.
 `lapis-remote-store` and `lapis-p2p-sync` are `Remote` extensions (long-lived sidecars, since
 their 0.1.0-beta.1);
-`lapis-discord` is a `Service` package (0.1.0-beta.2) on the stamped P8 contract, tested
+`lapis-discord` is a `Service` package (0.1.0-beta.4, needs a core 0.1.0-beta.11 host) on the stamped P8 contract, tested
 against core's Service fixtures. `lapis-p2p-friends` is a `Service` package (0.1.0-beta.1) built
 contract-first on an in-process fake network, with a provisional manifest and contract
 fixtures, not yet released. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
-`v0.1.0-beta.10`:
+`v0.1.0-beta.11`:
 
 - [lapis-extension-sidecar.md][sidecar]: process model, framing, `acquire`, `describe`,
   `search`, `discover`, `version`, `cancel`, notifications, and the codes the host produces.
@@ -84,7 +84,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 
 ## Index
 
-### lapis-discord (80 surfaces)
+### lapis-discord (81 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
@@ -135,6 +135,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 | config | `buttons` | [settings-card.md](lapis-discord/settings-card.md#buttons) |
 | game-setting | `applicationId` | [settings.md](lapis-discord/settings.md#applicationid) |
 | kind | `Service` | [manifest.md](lapis-discord/manifest.md#service) |
+| capability | `service:discord` | [manifest.md](lapis-discord/manifest.md#servicediscord) |
 | permission | `library` | [manifest.md](lapis-discord/manifest.md#library) |
 | entry-point | `bin/lapis-discord` | [manifest.md](lapis-discord/manifest.md#binlapis-discord) |
 | service-event | `runStarted` | [manifest.md](lapis-discord/manifest.md#runstarted) |
@@ -149,7 +150,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 Overview, process, focus and idle, templates, privacy and the IPC client: [lapis-discord/README.md](lapis-discord/README.md).
 The wire (methods, notifications, engine requests, which run is shown): [lapis-discord/methods.md](lapis-discord/methods.md).
 The stored settings (config and per-game keys): [lapis-discord/settings.md](lapis-discord/settings.md).
-The manifests (kind, permission, entry point, `service.events`): [lapis-discord/manifest.md](lapis-discord/manifest.md).
+The manifests (kind, capability, permission, entry point, `service.events`): [lapis-discord/manifest.md](lapis-discord/manifest.md).
 The `game-setting` keys other than `applicationId` are the config keys (without `browsing`)
 and share their entries.
 
@@ -432,10 +433,10 @@ Overview, layout, crypto, secrets, OAuth setup, instance config and known limits
 - `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
   written in another style (for example a method name built at run time) would not be seen.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md
-[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-describe.schema.json
-[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-package.md
-[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-releases.md
-[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-tree-v1.md
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-sidecar.md
+[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-describe.schema.json
+[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-package.md
+[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-releases.md
+[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-tree-v1.md
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06

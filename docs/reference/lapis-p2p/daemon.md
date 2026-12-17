@@ -203,7 +203,10 @@ deleted).
 **Since** Unreleased (P5-ext-02a library)
 
 **Params** `{"path": "shares.-", "value": {"name":"lapis-sync","path":<abs>,"allow":[]}}` to
-add the share (the only config write).
+add the share. To close a `lapis-sync` share that is open (see
+[Share registration](group.md#share-registration)): `{"path": "shares.<i>.allowAllTrusted",
+"value": false}` and `{"path": "shares.<i>.allow", "value": []}`. There are no other config
+writes.
 
 **Result** Ignored.
 
@@ -214,7 +217,8 @@ add the share (the only config write).
 
 **Example** `{"jsonrpc":"2.0","id":9,"method":"v1.config.set","params":{"path":"shares.-","value":{"name":"lapis-sync","path":"/data/group/share","allow":[]}}}`
 
-**Notes** No compare-and-swap; `config.replace` is never used.
+**Notes** No compare-and-swap; a share is addressed by index only. `config.replace` is
+never used.
 
 ### `v1.config.unset`
 

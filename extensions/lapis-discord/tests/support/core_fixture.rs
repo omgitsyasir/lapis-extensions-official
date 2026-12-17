@@ -1,4 +1,4 @@
-//! Core's vendored Service fixtures (`fixtures/core/sidecar/`, lapis-core v0.1.0-beta.10):
+//! Core's vendored Service fixtures (`fixtures/core/sidecar/`, lapis-core v0.1.0-beta.11):
 //! loading, the exchange steps (`send` = engine to sidecar, `expect` = sidecar to engine),
 //! and the folders lapis-discord replays.
 

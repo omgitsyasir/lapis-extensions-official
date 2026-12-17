@@ -1,4 +1,4 @@
-# The lapis-core tag v0.1.0-beta.10 must exist before a release tag is pushed
+# The lapis-core tag v0.1.0-beta.11 must exist before a release tag is pushed
 # (it provides the unsigned extension-release.yml).
 name: release
 
@@ -114,14 +114,14 @@ jobs:
     needs: [resolve, build]
     permissions:
       contents: write
-    uses: omgitsyasir/lapis-core/.github/workflows/extension-release.yml@v0.1.0-beta.10
+    uses: omgitsyasir/lapis-core/.github/workflows/extension-release.yml@v0.1.0-beta.11
     with:
       # The full tag, e.g. lapis-p2p-v0.2.0-beta.1; the release is created under it.
       tag: ${{ inputs.tag || github.ref_name }}
       # The reusable workflow strips this prefix and an optional `v` and marks the release
-      # a prerelease only when the version that remains has a `-` (lapis-core v0.1.0-beta.10).
+      # a prerelease only when the version that remains has a `-` (lapis-core v0.1.0-beta.11).
       tag-prefix: ${{ needs.resolve.outputs.tag-prefix }}
       platforms: 'windows linux'
       manifest: ${{ needs.resolve.outputs.manifest }}
       artifact: 'staging-{platform}'
-      core-ref: 'v0.1.0-beta.10'
+      core-ref: 'v0.1.0-beta.11'

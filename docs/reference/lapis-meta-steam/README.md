@@ -74,7 +74,7 @@ third-party public mirror of Steam's PICS app info, not Valve) to `savePaths`:
 | `LinuxXdgConfigHome` | `$XDG_CONFIG_HOME` | linux |
 
 `{64BitSteamID}` becomes `{StoreUserId}` and `{Steam3AccountID}` `{StoreAccountId}`, with
-`store: "steam"`. The tokens are those `lapis-saves` expands in lapis-core v0.1.0-beta.10:
+`store: "steam"`. The tokens are those `lapis-saves` expands in lapis-core v0.1.0-beta.11:
 `{InstallDir}` everywhere; `%USERPROFILE%`, `%APPDATA%`, `%LOCALAPPDATA%`, `%LOCALLOW%`,
 `%DOCUMENTS%`, `%SAVEDGAMES%`, `%PROGRAMDATA%`, `%PUBLIC%` for Windows games (also under Wine or
 Proton); `~`, `$HOME`, `$XDG_DATA_HOME`, `$XDG_CONFIG_HOME`, `$XDG_STATE_HOME` for native Linux
@@ -87,7 +87,7 @@ crate README, [Save path hints](../../../extensions/lapis-meta-steam/README.md#s
 
 The same rules also give `configPathHints` (since 0.6.0-beta.1): the config-like files among them,
 for the OS the program runs on, as suggestions `[{"rule": {"path", "snapshot": false},
-"reason"}]` as the [sidecar protocol][sidecar] has them (lapis-core v0.1.0-beta.10), at most 32;
+"reason"}]` as the [sidecar protocol][sidecar] has them (lapis-core v0.1.0-beta.11), at most 32;
 the files stay in `savePaths` as well.
 Classification, what is left out and why `snapshot` is false: crate README,
 [Config path hints](../../../extensions/lapis-meta-steam/README.md#config-path-hints).
@@ -190,5 +190,5 @@ key comes from the legacy `config.json` if it has one. The variable's contents a
 from the OS keychain at each start; a host without a usable keychain starts the sidecar without
 it. Never logged. See [Config](#config).
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md
-[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md#process-model
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-sidecar.md
+[process]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-sidecar.md#process-model

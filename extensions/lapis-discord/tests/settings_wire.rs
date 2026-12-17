@@ -88,7 +88,6 @@ fn zero_negative_or_fractional_counts_are_unset() {
         json!(5.0),
         json!("5"),
         json!(true),
-        json!(4_294_967_296_u64),
     ];
     for value in bad {
         let s = settings(
@@ -99,7 +98,7 @@ fn zero_negative_or_fractional_counts_are_unset() {
         assert_eq!(s.achievement_flash_seconds, Some(3), "{value}");
     }
     let s = settings(json!({"idleHideMinutes": 4_294_967_295_u64}), json!({}));
-    assert_eq!(s.hide_after_idle_minutes, Some(u32::MAX));
+    assert_eq!(s.hide_after_idle_minutes, Some(1440));
 }
 
 #[test]
@@ -162,4 +161,28 @@ fn rules_and_hide_adult_apply_per_game() {
             privacy: Privacy::Off
         }]
     );
+}
+
+#[test]
+fn counts_above_the_maximum_become_the_maximum() {
+    for (idle, flash) in [(1440, 300), (1441, 301), (u64::MAX, u64::MAX)] {
+        let config = json!({"idleHideMinutes": idle, "achievementFlashSeconds": flash});
+        let s = settings(config, json!({}));
+        assert_eq!(s.hide_after_idle_minutes, Some(1440), "{idle}");
+        assert_eq!(s.achievement_flash_seconds, Some(300), "{flash}");
+    }
+}
+
+#[test]
+fn counts_of_one_are_kept_and_below_one_count_as_unset() {
+    let low = json!({"idleHideMinutes": 1, "achievementFlashSeconds": 1});
+    let s = settings(low.clone(), json!({}));
+    assert_eq!(s.hide_after_idle_minutes, Some(1));
+    assert_eq!(s.achievement_flash_seconds, Some(1));
+    for bad in [0, -1] {
+        let over = json!({"idleHideMinutes": bad, "achievementFlashSeconds": bad});
+        let s = settings(low.clone(), over);
+        assert_eq!(s.hide_after_idle_minutes, Some(1), "{bad}");
+        assert_eq!(s.achievement_flash_seconds, Some(1), "{bad}");
+    }
 }

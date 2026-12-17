@@ -1,5 +1,5 @@
 //! The requests this service sends to the engine, and how the engine's errors read (core
-//! v0.1.0-beta.10 lapis-extension-sidecar.md "Requests (Service to engine)").
+//! v0.1.0-beta.11 lapis-extension-sidecar.md "Requests (Service to engine)").
 
 use serde_json::{json, Value};
 

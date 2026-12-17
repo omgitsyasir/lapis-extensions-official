@@ -1,4 +1,4 @@
-//! Core's `service-requests/*` fixtures (v0.1.0-beta.10): the sidecar is the caller. Its
+//! Core's `service-requests/*` fixtures (v0.1.0-beta.11): the sidecar is the caller. Its
 //! request must equal the fixture's `expect` apart from `id`, and the fixture's `send`, with
 //! the id the sidecar used, is answered as the contract says. The run that leads to each
 //! request is core's `runStarted` fixture (its `gameId` swapped for `get-game-not-found`),

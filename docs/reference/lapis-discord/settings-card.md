@@ -119,7 +119,7 @@ The rest of the stored settings; the format, layering and the mapping table are 
 
 **Since** 0.1.0-beta.1
 
-**Params** Whole seconds, at least 1, or `null` (never). No default (absent: never). Untyped in the schemas. Per game: yes.
+**Params** Whole seconds, 1 to 300, or `null` (never). No default (absent: never). A larger number is read as 300. Per game: yes.
 
 **Result** n/a
 

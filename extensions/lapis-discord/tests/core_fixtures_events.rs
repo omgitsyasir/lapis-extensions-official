@@ -1,4 +1,4 @@
-//! Core's `service-events/*` fixtures (v0.1.0-beta.10): every event's params parse to the
+//! Core's `service-events/*` fixtures (v0.1.0-beta.11): every event's params parse to the
 //! typed event with the fixture's values, and each one drives the service over the wire as the
 //! contract says. Adaptations: the host's `applicationId` arrives in a `hostParamsChanged`
 //! after `initialize/service` (which has none), the `getGame` answer is core's `get-game`

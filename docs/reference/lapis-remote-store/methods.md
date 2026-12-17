@@ -1,6 +1,6 @@
 # `lapis-remote-store` methods and notifications
 
-The sidecar `lapis-remote-store` speaks the Remote protocol v1 of lapis-core `v0.1.0-beta.10`:
+The sidecar `lapis-remote-store` speaks the Remote protocol v1 of lapis-core `v0.1.0-beta.11`:
 [lapis-sync.md section 6][sync] and the [long-lived sidecar][sidecar] rules. One process
 serves every instance (`remoteId`) of the extension. `METHODS` and `NOTIFICATIONS_IN` are in
 `src/wire.rs`; the handlers are in `src/wire/`.
@@ -426,5 +426,5 @@ user denied access, the browser did not come back in 10 minutes, or the token ex
 **Notes** Sent when `pullOps` skips an unreadable stored batch; names only the device id and
 seq. Other diagnostics go to stderr. Never holds secrets.
 
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md#long-lived-sidecars-remote
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-sidecar.md#long-lived-sidecars-remote

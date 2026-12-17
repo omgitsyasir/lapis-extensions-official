@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "description": "lapis-discord Steam #token resolution: each case runs status_text over the tables with the given rich presence, steamFields (default statusOnly), unresolved mode and fallbackText. rule 1-5 matches docs/reference/lapis-discord/presence-text.md. expected null = no status. version 2: a %...% span is a key only when it holds [A-Za-z0-9_]+ (any other % is literal) and a token whose text is empty after trim is unresolved (version 1 = abeb7ab).",
+  "version": 3,
+  "description": "lapis-discord Steam #token resolution: each case runs status_text over the tables with the given rich presence, steamFields (default statusOnly), unresolved mode and fallbackText. rule 1-5 matches docs/reference/lapis-discord/presence-text.md. expected null = no status. version 2: a %...% span is a key only when it holds [A-Za-z0-9_]+ (any other % is literal) and a token whose text is empty after trim is unresolved (version 1 = abeb7ab). version 3: cases for duplicate table names, the \"# x\" normalisation, an empty language entry, an empty nested token and Status keys that differ in case; no behaviour change.",
   "tables": {
     "format": "steam-rich-presence",
     "tokens": {
@@ -29,6 +29,13 @@
       "#Empty": "   ",
       "#Empty_Braces": "a{}b",
       "#Mixed": "{#Only_Fallback} + mix",
+      "#Dup": "hash mixed",
+      "#dup": "hash lower",
+      "DUP": "bare upper",
+      "#x": "tight",
+      "# x": "spaced",
+      "#Blank_Here": "",
+      "#Around_Blank": "A{#Blank_Here}B",
       "#Depth_1": "{#Depth_2}",
       "#Depth_2": "{#Depth_3}",
       "#Depth_3": "{#Depth_4}",
@@ -49,7 +56,7 @@
     },
     "fallback": {
       "language": "english",
-      "tokens": {"#Status_Lobby": "English lobby", "#Only_Fallback": "From fallback"}
+      "tokens": {"#Status_Lobby": "English lobby", "#Only_Fallback": "From fallback", "#Blank_Here": "English text"}
     }
   },
   "cases": [
@@ -69,6 +76,9 @@
     {"name": "display-key-case", "rule": 2, "richPresence": {"STEAM_Display": "#Status_Lobby"}, "unresolved": "hide", "expected": "In the lobby"},
     {"name": "key-case-insensitive", "rule": 2, "richPresence": {"steam_display": "#Status_Ranked", "Score": "7"}, "unresolved": "hide", "expected": "Ranked: 7 points"},
     {"name": "key-exact-match-first", "rule": 2, "richPresence": {"steam_display": "#Status_Ranked", "score": "1", "SCORE": "2"}, "unresolved": "hide", "expected": "Ranked: 1 points"},
+    {"name": "duplicate-table-names-last-in-byte-order-wins", "rule": 2, "richPresence": {"steam_display": "#dup"}, "unresolved": "hide", "expected": "bare upper"},
+    {"name": "space-after-hash-is-trimmed-at-lookup", "rule": 2, "richPresence": {"steam_display": "# x"}, "unresolved": "hide", "expected": "tight"},
+    {"name": "status-keys-first-in-byte-order", "rule": 2, "richPresence": {"Status": "mixed", "STATUS": "upper"}, "unresolved": "hide", "expected": "upper"},
     {"name": "language-before-fallback", "rule": 3, "richPresence": {"steam_display": "#Status_Lobby"}, "unresolved": "hide", "expected": "In the lobby"},
     {"name": "fallback-token", "rule": 3, "richPresence": {"steam_display": "#Only_Fallback"}, "unresolved": "hide", "expected": "From fallback"},
     {"name": "nested-token-from-fallback", "rule": 3, "richPresence": {"steam_display": "#Mixed"}, "unresolved": "hide", "expected": "From fallback + mix"},
@@ -81,6 +91,8 @@
     {"name": "empty-result-is-unresolved-fallback", "rule": 3, "richPresence": {"steam_display": "#Empty"}, "unresolved": "fallback", "fallbackText": "Playing", "expected": "Playing"},
     {"name": "empty-result-is-unresolved-hide", "rule": 3, "richPresence": {"steam_display": "#Empty"}, "unresolved": "hide", "expected": null},
     {"name": "empty-result-is-unresolved-raw", "rule": 3, "richPresence": {"steam_display": "#Empty"}, "unresolved": "raw", "expected": "#Empty"},
+    {"name": "empty-language-entry-skips-fallback", "rule": 3, "richPresence": {"steam_display": "#Blank_Here"}, "unresolved": "fallback", "fallbackText": "Playing", "expected": "Playing"},
+    {"name": "empty-nested-token-adds-nothing", "rule": 3, "richPresence": {"steam_display": "#Around_Blank"}, "unresolved": "hide", "expected": "AB"},
     {"name": "key-substitution", "rule": 4, "richPresence": {"steam_display": "#Status_Ranked", "score": "12"}, "unresolved": "hide", "expected": "Ranked: 12 points"},
     {"name": "nested-token-with-key-in-name", "rule": 4, "richPresence": {"steam_display": "#Status_Main", "gamemode": "Ranked", "map": "Dust", "score": "5"}, "unresolved": "hide", "expected": "Ranked: 5 points on Dust"},
     {"name": "key-in-name-missing", "rule": 4, "richPresence": {"steam_display": "#Status_Main", "map": "Dust", "score": "5"}, "unresolved": "hide", "expected": null},

@@ -10,7 +10,7 @@ pinned tag.
 {
   "schemaVersion": 2,
   "id": "lapis-p2p-sync",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.1-beta.1",
   "kind": "Remote",
   "displayName": "My devices sync (lapis-p2p)",
   "provides": ["remote:p2p-group"],
@@ -18,7 +18,7 @@ pinned tag.
   "platforms": ["windows"],
   "entryPoints": ["bin/lapis-p2p-sync.exe"],
   "configSchema": {"type": "object", "properties": {"daemon": {"type": "object", "properties": {"controlAddress": {"type": "string", "minLength": 1, "maxLength": 1024}}}}},
-  "remote": {"protocol": 1, "instanceSchema": {"type": "object", "properties": {}}, "maxInstances": 1, "maxBlobBytes": 268435456}
+  "remote": {"protocol": 1, "encryption": "endToEnd", "instanceSchema": {"type": "object", "properties": {}}, "maxInstances": 1, "maxBlobBytes": 268435456}
 }
 ```
 
@@ -109,11 +109,23 @@ pinned tag.
 ## The remote section
 
 - `protocol` 1.
+- `encryption` `endToEnd` (lapis-sync.md [6.1][manifest-encryption]): the promise that every
+  instance encrypts before anything leaves the device. Here the daemon's device-to-device
+  connections are encrypted between the two devices (a relay sees only ciphertext), and only
+  the user's own `full` and `admin` devices can read the share
+  ([Trust boundary](README.md#trust-boundary)). Because of it core also pushes the private
+  datasets (`identity` in core 0.1.0-beta.11) to the instance, without
+  `syncPrivateDatasets` ([6.8][private]). It is not encryption at rest: the share, the
+  inboxes and the other files of the [data folder](README.md#data-folder) are plaintext on
+  each device.
 - `instanceSchema` is an empty object schema: an instance has nothing to configure, so there
   are no instance-config surfaces.
 - `maxInstances` 1: one device group per daemon identity. Core enforces it in `add_remote`.
 - `maxBlobBytes` 268435456 (256 MiB), the library's blob limit.
-- No `datasets`: every dataset.
+- No `datasets`: every selectable dataset. Private datasets must not be listed (core refuses
+  the manifest); they come with `encryption`.
 
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-package.md
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[manifest-encryption]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-sync.md#61-manifest
+[private]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-sync.md#68-private-datasets
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-package.md

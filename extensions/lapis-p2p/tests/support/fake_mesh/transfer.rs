@@ -19,15 +19,19 @@ fn set_state(st: &mut MeshState, owner: &str, id: &str, state: &str) {
     }
 }
 
-/// The file a share ref names on `peer`, when `caller` may read it.
+/// The file a share ref names on `peer`, when `caller` may read it. As the real daemon: the
+/// caller is a configured peer of any role, and it is allowed when the share has
+/// `allowAllTrusted`, lists it in `allow`, or its role is `full` or `admin`.
 fn resolve(st: &MeshState, peer: &str, caller: &str, share_ref: &str) -> Option<PathBuf> {
     let (name, sub) = share_ref.split_once('/')?;
+    let role = st.role(peer, caller)?;
     let shares = st.devs.get(peer)?.config["shares"].as_array()?;
     let share = shares.iter().find(|s| s["name"] == name)?;
-    let allowed = share["allow"]
-        .as_array()
-        .is_some_and(|a| a.iter().any(|x| x == caller))
-        || matches!(st.role(peer, caller).as_deref(), Some("full" | "admin"));
+    let allowed = share["allowAllTrusted"] == true
+        || share["allow"]
+            .as_array()
+            .is_some_and(|a| a.iter().any(|x| x == caller))
+        || matches!(role.as_str(), "full" | "admin");
     if !allowed || sub.split('/').any(|s| s.is_empty() || s == "..") {
         return None;
     }

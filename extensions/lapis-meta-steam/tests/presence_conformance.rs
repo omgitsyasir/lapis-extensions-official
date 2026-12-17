@@ -1,4 +1,4 @@
-//! lapis-core's `presenceText` fixtures (v0.1.0-beta.10, vendored in
+//! lapis-core's `presenceText` fixtures (v0.1.0-beta.11, vendored in
 //! fixtures/core/sidecar/presenceText) sent to this provider. Each request is sent as core
 //! wrote it except `capability` (`metadata:steam`) and `externalId` (`440`), which this
 //! provider requires; Steam answers from the recorded fixtures. The answers must read as

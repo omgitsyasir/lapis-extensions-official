@@ -11,7 +11,7 @@ The stored settings format is the launcher's `DiscordSettings` (lapis-launcher
   (every key except `browsing`, plus `applicationId`; no defaults). `{}` inherits everything.
 
 Both schemas pass lapis-core's own checker (`check_config_schema`,
-`check_game_settings_schema`); the tests use lapis-domain at the pinned tag v0.1.0-beta.10.
+`check_game_settings_schema`); the tests use lapis-domain at the pinned tag v0.1.0-beta.11.
 Both are copied verbatim into the manifests as `configSchema` and `gameSettingsSchema`
 ([manifest.md](manifest.md)); a test keeps the copies equal.
 
@@ -20,8 +20,10 @@ model, key by key and tolerantly: unknown keys are ignored, and a value that doe
 (wrong type, unknown value, out of range, too long) counts as unset at that layer. So for
 every key a game value wins, else the config value, else the default. `null` is a value only
 for `idleHideMinutes` and `achievementFlashSeconds` (off); for every other key it counts as
-unset. Those two keys are untyped in the schemas until core accepts
-`type: ["integer", "null"]`; lapis-discord enforces whole numbers of at least 1.
+unset. Since 0.1.0-beta.4 the schemas type those two keys as `["integer", "null"]` with a
+`minimum` of 1 and a `maximum` (`idleHideMinutes` 1440, `achievementFlashSeconds` 300), so
+beta.4 needs a host of core 0.1.0-beta.11 or later. lapis-discord reads a whole number above
+the maximum as the maximum; 0, a negative or a fractional number counts as unset.
 
 | Stored key | Internal (`Settings`) | Layers |
 | :--- | :--- | :--- |
@@ -149,7 +151,7 @@ Text, image, card and button keys are in [settings-card.md](settings-card.md).
 
 **Since** 0.1.0-beta.1
 
-**Params** Whole minutes, at least 1, or `null` (never). No default (absent: never). Untyped in the schemas. Per game: yes.
+**Params** Whole minutes, 1 to 1440, or `null` (never). No default (absent: never). A larger number is read as 1440. Per game: yes.
 
 **Result** n/a
 

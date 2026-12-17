@@ -1,5 +1,5 @@
 //! The too-wide check held to lapis-core's published list: `fixtures/core/too-wide.json`, a
-//! byte-for-byte copy of lapis-core v0.1.0-beta.10 `protocol/v1/fixtures/rules/too-wide.json`.
+//! byte-for-byte copy of lapis-core v0.1.0-beta.11 `protocol/v1/fixtures/rules/too-wide.json`.
 //! Every judged case, every folder and every anchor of it; offline, no core checkout.
 
 use lapis_meta_steam::too_wide_for_tests;

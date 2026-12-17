@@ -1,7 +1,7 @@
 [package]
 name = "lapis-p2p-sync"
 description = "Device-group Remote for Lapis sync (the user's own devices over the lapis-p2p daemon)"
-version = "0.1.0-beta.2"
+version = "0.1.1-beta.1"
 publish = false
 edition.workspace = true
 rust-version.workspace = true
@@ -25,5 +25,5 @@ thiserror = "2"
 
 [dev-dependencies]
 # The host's own types, used only to cross-check the manifest templates and the status shape.
-lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.10" }
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.11" }
 tempfile = "3"

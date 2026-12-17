@@ -69,8 +69,11 @@
       "default": false
     },
     "idleHideMinutes": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 1440,
       "title": "Hide when idle",
-      "description": "Whole minutes, at least 1; null or absent: never."
+      "description": "Whole minutes, 1 to 1440; null or absent: never."
     },
     "memberList": {
       "type": "string",
@@ -183,8 +186,11 @@
       "default": "In game"
     },
     "achievementFlashSeconds": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 300,
       "title": "Achievement flash",
-      "description": "Whole seconds, at least 1; null or absent: never."
+      "description": "Whole seconds, 1 to 300; null or absent: never."
     },
     "party": {
       "type": "boolean",

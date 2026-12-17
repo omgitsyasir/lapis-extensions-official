@@ -18,6 +18,13 @@ case below; `tests/token_cases.rs` replays it through that same path. The launch
 - The fixture `fixtures/discord/token-cases.json` carries `"version": 2` (version 1 is the
   one of 0.1.0-beta.1); cases were renamed or changed accordingly.
 
+## Changed in 0.1.0-beta.4
+
+No behaviour changes. The fixture carries `"version": 3`: five new cases (duplicate table
+names, `# x`, `Status` and `STATUS`, an empty language entry, an empty nested token) and the
+table entries they need. The values of `steamFields`, `format` and `fallbackText` in the case
+table are now quoted.
+
 ## The five rules
 
 1. **What is a token.** Only the value of the rich-presence key `steam_display` is resolved,
@@ -30,9 +37,12 @@ case below; `tests/token_cases.rs` replays it through that same path. The launch
    whitespace is trimmed. Rich-presence keys (`steam_display` itself and every `%key%`) match
    exactly first, then ignoring ASCII case only; token names use full Unicode lowercasing.
    Among keys that differ only in case with no exact match, the first in sorted order wins.
-   Entries of the table that normalise to the same token name collapse: the last one wins.
+   The lookup trims once more after the `#` is removed, so `# x` finds the entry `#x`. A table
+   key `# x` keeps its space and is reached only when no key normalises to `x`. Entries of the table that normalise to the same token name collapse: the last one
+   in the byte order of the original keys (as UTF-8) wins.
 3. **Order.** Each token lookup, at every nesting level, tries the requested language's table
-   (`tokens`), then `fallback.tokens`. If anything fails (rule 4), the whole status is
+   (`tokens`), then `fallback.tokens`. An empty or blank entry is found, so `fallback.tokens`
+   is not tried; as a nested token it adds its text and resolution goes on. If anything fails (rule 4), the whole status is
    unresolved and the `unresolved` setting decides: `hide` shows no status, `fallback` shows
    `fallbackText`, `raw` shows the raw `steam_display` value. A token whose text is empty after
    trimming counts as unresolved too, so the same setting applies (`hide` no status,
@@ -60,7 +70,7 @@ case below; `tests/token_cases.rs` replays it through that same path. The launch
 ## The tables of the cases
 
 Language tokens (the fallback table, named `english` in the fixture, holds `#Status_Lobby` as
-`English lobby` and `#Only_Fallback` as `From fallback`). Chains `#Depth_1` to `#Depth_8`
+`English lobby`, `#Only_Fallback` as `From fallback` and `#Blank_Here` as `English text`). Chains `#Depth_1` to `#Depth_8`
 (each `{#Depth_n+1}`, the last `end8`) and `#Deep_1` to `#Deep_9` (the last `end9`) are
 left out below.
 
@@ -91,6 +101,13 @@ left out below.
 | `#Empty` | `   ` |
 | `#Empty_Braces` | `a{}b` |
 | `#Mixed` | `{#Only_Fallback} + mix` |
+| `#Dup` | `hash mixed` |
+| `#dup` | `hash lower` |
+| `DUP` | `bare upper` |
+| `#x` | `tight` |
+| `# x` | `spaced` |
+| `#Blank_Here` | (empty) |
+| `#Around_Blank` | `A{#Blank_Here}B` |
 
 ## The cases
 
@@ -110,26 +127,31 @@ parentheses. `none` is no status.
 | `status-key-is-not-a-token` | 1 | `status`: `"#Status_Lobby"` | hide | `"#Status_Lobby"` |
 | `no-display-uses-status` | 1 | `status`: `"Chilling"` | hide | `"Chilling"` |
 | `display-wins-over-status` | 1 | `status`: `"Other"`, `steam_display`: `"#Plain"` | hide | `"Plain text"` |
-| `no-display-no-status` | 1 | `note`: `"x"` | fallback (fallbackText `Playing`) | none |
-| `empty-display-value` | 1 | `steam_display`: `""` | fallback (fallbackText `Playing`) | `"Playing"` |
+| `no-display-no-status` | 1 | `note`: `"x"` | fallback (fallbackText `"Playing"`) | none |
+| `empty-display-value` | 1 | `steam_display`: `""` | fallback (fallbackText `"Playing"`) | `"Playing"` |
 | `token-name-case` | 2 | `steam_display`: `"#STATUS_lobby"` | hide | `"In the lobby"` |
 | `nested-name-whitespace` | 2 | `steam_display`: `"#Wrap"` | hide | `"[In the lobby]"` |
 | `nested-name-without-hash` | 2 | `steam_display`: `"#NoHash"` | hide | `"In the lobby"` |
 | `display-key-case` | 2 | `STEAM_Display`: `"#Status_Lobby"` | hide | `"In the lobby"` |
 | `key-case-insensitive` | 2 | `Score`: `"7"`, `steam_display`: `"#Status_Ranked"` | hide | `"Ranked: 7 points"` |
 | `key-exact-match-first` | 2 | `SCORE`: `"2"`, `score`: `"1"`, `steam_display`: `"#Status_Ranked"` | hide | `"Ranked: 1 points"` |
+| `duplicate-table-names-last-in-byte-order-wins` | 2 | `steam_display`: `"#dup"` | hide | `"bare upper"` |
+| `space-after-hash-is-trimmed-at-lookup` | 2 | `steam_display`: `"# x"` | hide | `"tight"` |
+| `status-keys-first-in-byte-order` | 2 | `STATUS`: `"upper"`, `Status`: `"mixed"` | hide | `"upper"` |
 | `language-before-fallback` | 3 | `steam_display`: `"#Status_Lobby"` | hide | `"In the lobby"` |
 | `fallback-token` | 3 | `steam_display`: `"#Only_Fallback"` | hide | `"From fallback"` |
 | `nested-token-from-fallback` | 3 | `steam_display`: `"#Mixed"` | hide | `"From fallback + mix"` |
 | `missing-token-hide` | 3 | `steam_display`: `"#Nope"` | hide | none |
-| `missing-token-fallback` | 3 | `steam_display`: `"#Nope"` | fallback (fallbackText `Playing`) | `"Playing"` |
+| `missing-token-fallback` | 3 | `steam_display`: `"#Nope"` | fallback (fallbackText `"Playing"`) | `"Playing"` |
 | `missing-token-raw` | 3 | `steam_display`: `"  #Nope  "` | raw | `"#Nope"` |
-| `steam-fields-none` | 3 | `steam_display`: `"#Status_Lobby"` | fallback (steamFields `none`; fallbackText `Playing`) | none |
-| `steam-fields-none-with-status` | 3 | `status`: `"Chilling"` | hide (steamFields `none`) | none |
-| `steam-fields-status-only` | 3 | `steam_display`: `"#Status_Lobby"` | hide (steamFields `statusOnly`) | `"In the lobby"` |
-| `empty-result-is-unresolved-fallback` | 3 | `steam_display`: `"#Empty"` | fallback (fallbackText `Playing`) | `"Playing"` |
+| `steam-fields-none` | 3 | `steam_display`: `"#Status_Lobby"` | fallback (steamFields `"none"`; fallbackText `"Playing"`) | none |
+| `steam-fields-none-with-status` | 3 | `status`: `"Chilling"` | hide (steamFields `"none"`) | none |
+| `steam-fields-status-only` | 3 | `steam_display`: `"#Status_Lobby"` | hide (steamFields `"statusOnly"`) | `"In the lobby"` |
+| `empty-result-is-unresolved-fallback` | 3 | `steam_display`: `"#Empty"` | fallback (fallbackText `"Playing"`) | `"Playing"` |
 | `empty-result-is-unresolved-hide` | 3 | `steam_display`: `"#Empty"` | hide | none |
 | `empty-result-is-unresolved-raw` | 3 | `steam_display`: `"#Empty"` | raw | `"#Empty"` |
+| `empty-language-entry-skips-fallback` | 3 | `steam_display`: `"#Blank_Here"` | fallback (fallbackText `"Playing"`) | `"Playing"` |
+| `empty-nested-token-adds-nothing` | 3 | `steam_display`: `"#Around_Blank"` | hide | `"AB"` |
 | `key-substitution` | 4 | `score`: `"12"`, `steam_display`: `"#Status_Ranked"` | hide | `"Ranked: 12 points"` |
 | `nested-token-with-key-in-name` | 4 | `gamemode`: `"Ranked"`, `map`: `"Dust"`, `score`: `"5"`, `steam_display`: `"#Status_Main"` | hide | `"Ranked: 5 points on Dust"` |
 | `key-in-name-missing` | 4 | `map`: `"Dust"`, `score`: `"5"`, `steam_display`: `"#Status_Main"` | hide | none |
@@ -141,20 +163,20 @@ parentheses. `none` is no status.
 | `literal-span-then-key-span` | 4 | `score`: `"5"`, `steam_display`: `"#Half"` | hide | `"50% of 5"` |
 | `literal-span-in-braces` | 4 | `steam_display`: `"#Brace_Span"` | hide | `"Full lobby now"` |
 | `missing-key-hide` | 4 | `steam_display`: `"#Status_Ranked"` | hide | none |
-| `missing-key-fallback` | 4 | `steam_display`: `"#Status_Ranked"` | fallback (fallbackText `Playing`) | `"Playing"` |
+| `missing-key-fallback` | 4 | `steam_display`: `"#Status_Ranked"` | fallback (fallbackText `"Playing"`) | `"Playing"` |
 | `missing-key-raw` | 4 | `steam_display`: `"#Status_Ranked"` | raw | `"#Status_Ranked"` |
 | `value-inserted-literally` | 4 | `raw`: `"%x% and {#Status_Lobby}"`, `steam_display`: `"#Show_Value"` | hide | `"Value: %x% and {#Status_Lobby}"` |
 | `same-token-twice-is-no-cycle` | 4 | `steam_display`: `"#Twice"` | hide | `"In the lobby / In the lobby"` |
-| `cycle` | 4 | `steam_display`: `"#Loop_A"` | fallback (fallbackText `Playing`) | `"Playing"` |
+| `cycle` | 4 | `steam_display`: `"#Loop_A"` | fallback (fallbackText `"Playing"`) | `"Playing"` |
 | `self-cycle` | 4 | `steam_display`: `"#Self"` | hide | none |
 | `missing-nested-token` | 4 | `steam_display`: `"#Missing_Nested"` | hide | none |
 | `depth-8-resolves` | 4 | `steam_display`: `"#Depth_1"` | hide | `"end8"` |
-| `depth-9-unresolved` | 4 | `steam_display`: `"#Deep_1"` | fallback (fallbackText `Playing`) | `"Playing"` |
+| `depth-9-unresolved` | 4 | `steam_display`: `"#Deep_1"` | fallback (fallbackText `"Playing"`) | `"Playing"` |
 | `unclosed-brace` | 4 | `steam_display`: `"#Unclosed"` | hide | none |
 | `stray-closing-brace` | 4 | `steam_display`: `"#Stray"` | hide | `"Lobby} open"` |
 | `empty-braces` | 4 | `steam_display`: `"#Empty_Braces"` | hide | none |
-| `other-format-hide` | 5 | `steam_display`: `"#Status_Lobby"` | hide (format `plain-text`) | none |
-| `other-format-fallback` | 5 | `steam_display`: `"#Status_Lobby"` | fallback (format `plain-text`; fallbackText `Playing`) | `"Playing"` |
-| `other-format-raw` | 5 | `steam_display`: `"#Status_Lobby"` | raw (format `plain-text`) | `"#Status_Lobby"` |
-| `format-is-case-sensitive` | 5 | `steam_display`: `"#Status_Lobby"` | hide (format `Steam-Rich-Presence`) | none |
-| `other-format-status-still-shown` | 5 | `status`: `"Chilling"` | hide (format `plain-text`) | `"Chilling"` |
+| `other-format-hide` | 5 | `steam_display`: `"#Status_Lobby"` | hide (format `"plain-text"`) | none |
+| `other-format-fallback` | 5 | `steam_display`: `"#Status_Lobby"` | fallback (format `"plain-text"`; fallbackText `"Playing"`) | `"Playing"` |
+| `other-format-raw` | 5 | `steam_display`: `"#Status_Lobby"` | raw (format `"plain-text"`) | `"#Status_Lobby"` |
+| `format-is-case-sensitive` | 5 | `steam_display`: `"#Status_Lobby"` | hide (format `"Steam-Rich-Presence"`) | none |
+| `other-format-status-still-shown` | 5 | `status`: `"Chilling"` | hide (format `"plain-text"`) | `"Chilling"` |

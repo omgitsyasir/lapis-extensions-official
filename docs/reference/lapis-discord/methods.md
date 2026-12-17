@@ -2,7 +2,7 @@
 
 The sidecar `lapis-discord` speaks the `Service` protocol v1: the
 [long-lived sidecar][sidecar] rules ("Long-lived sidecars (`Service`)") plus the engine context
-of the stamped contract `p8-service-context` as core v0.1.0-beta.10 publishes it ([sidecar]
+of the stamped contract `p8-service-context` as core v0.1.0-beta.11 publishes it ([sidecar]
 "Events (engine to Service)" and "Requests (Service to engine)": `event` notifications and the
 `getGame` / `getPresenceText` requests). Every Service fixture core publishes (vendored in
 `fixtures/core/sidecar/`) is replayed by `tests/core_fixtures_*.rs`. Every contract member
@@ -40,7 +40,7 @@ good).
 **Events** Starts the service: from now on [`event`](#event) notifications are handled and
 [`statusChanged`](#statuschanged) is sent on every status change.
 
-**Example** `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"kind":"Service","deviceId":"9e2a0000-0000-4000-8000-000000000001","engineVersion":"0.1.0-beta.10","hostParams":{"applicationId":"123456789012345678","launcherVisible":true,"language":"de"}}}`
+**Example** `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"kind":"Service","deviceId":"9e2a0000-0000-4000-8000-000000000001","engineVersion":"0.1.0-beta.11","hostParams":{"applicationId":"123456789012345678","launcherVisible":true,"language":"de"}}}`
 answers `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}`.
 
 **Notes** A second `initialize` only applies its `hostParams` again. Events and
@@ -264,4 +264,4 @@ first probe reading before Discord is updated, at most 1 s (a slower reading cou
 which never hides), so a presence that should be hidden is never shown first. `status.showing`
 follows what was actually sent.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-sidecar.md

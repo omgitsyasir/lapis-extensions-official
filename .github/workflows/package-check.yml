@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LAPIS_CORE_REF: ${{ vars.LAPIS_CORE_REF || 'v0.1.0-beta.10' }}
+  LAPIS_CORE_REF: ${{ vars.LAPIS_CORE_REF || 'v0.1.0-beta.11' }}
 
 jobs:
   package:
