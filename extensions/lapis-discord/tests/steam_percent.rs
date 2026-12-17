@@ -48,13 +48,23 @@ fn closing_percent_may_open_the_next_span() {
     );
 }
 
+#[test]
+fn non_ascii_text_around_percent_signs_is_kept() {
+    let v = [("score", "7")];
+    assert_eq!(
+        sub("50% été %score% 100%", &v).as_deref(),
+        Some("50% été 7 100%")
+    );
+    assert_eq!(
+        sub("%été% 終%", &v).as_deref(),
+        Some("%été% 終%"),
+        "not a key"
+    );
+}
+
 fn loc() -> Localization {
     Localization::new(
-        [
-            ("#Blank", "   "),
-            ("#Ok", "Fine"),
-            ("#Ratio", "{#Pct} 50% of 100%"),
-        ],
+        [("#Blank", "   "), ("#Ok", "Fine")],
         Vec::<(&str, &str)>::new(),
     )
 }

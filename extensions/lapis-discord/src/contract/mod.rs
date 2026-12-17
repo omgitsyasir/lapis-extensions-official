@@ -1,4 +1,4 @@
-//! The Service shapes of the stamped contract `p8-service-context` as core v0.1.0-beta.10
+//! The Service shapes of the stamped contract `p8-service-context` as core v0.1.0-beta.11
 //! publishes them (lapis-extension-sidecar.md "Events (engine to Service)" and "Requests
 //! (Service to engine)"): the `event` notification params, the `getGame` and
 //! `getPresenceText` requests and their results, and the engine's error codes. This is the

@@ -108,7 +108,10 @@ impl Wire {
             "rules" => put(&mut s.rules, values::rules(v)),
             "hideAdult" => put(&mut s.hide_nsfw, values::flag(v)),
             "hideUnfocused" => put(&mut s.hide_when_unfocused, values::flag(v)),
-            "idleHideMinutes" => put(&mut s.hide_after_idle_minutes, values::nullable_count(v)),
+            "idleHideMinutes" => put(
+                &mut s.hide_after_idle_minutes,
+                values::nullable_count(v, values::MAX_IDLE_MINUTES),
+            ),
             "memberList" => put(&mut s.status_text_source, values::member_list(v)),
             "line1" => put(&mut s.line1, values::line(v)),
             "line2" => put(&mut s.line2, values::line(v)),
@@ -117,7 +120,10 @@ impl Wire {
             "unresolved" => put(&mut s.unresolved_token, values::unresolved(v)),
             "fallbackText" => put(&mut s.fallback_text, values::text(v, MAX_TEMPLATE)),
             "achievementFlashSeconds" => {
-                put(&mut s.achievement_flash_seconds, values::nullable_count(v));
+                put(
+                    &mut s.achievement_flash_seconds,
+                    values::nullable_count(v, values::MAX_FLASH_SECONDS),
+                );
             }
             "party" => put(&mut s.show_party, values::flag(v)),
             "timer" => put(&mut s.timer, values::timer(v)),

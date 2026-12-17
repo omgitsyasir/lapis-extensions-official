@@ -1,5 +1,5 @@
 //! The `event` notification: params `{type, ...}`, one per run event of this device (core
-//! v0.1.0-beta.10 lapis-extension-sidecar.md "Events (engine to Service)").
+//! v0.1.0-beta.11 lapis-extension-sidecar.md "Events (engine to Service)").
 //!
 //! Only the members the service uses are required; a missing or mistyped required member
 //! drops the event ([`Parsed::Ignored`], logged by type only). Required per type:

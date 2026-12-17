@@ -122,8 +122,8 @@ fn fixture_covers_rules_one_to_five() {
 }
 
 #[test]
-fn fixture_version_is_two() {
-    assert_eq!(fixture()["version"], 2);
+fn fixture_version_is_three() {
+    assert_eq!(fixture()["version"], 3);
 }
 
 /// A string as the page shows it: a JSON string in code ticks, so spaces are visible.
@@ -147,7 +147,7 @@ fn doc_row(case: &Value) -> String {
         ("fallbackText", "fallbackText"),
     ] {
         if let Some(v) = case.get(key).and_then(Value::as_str) {
-            others.push(format!("{label} `{v}`"));
+            others.push(format!("{label} {}", quoted(v)));
         }
     }
     let mode = case["unresolved"].as_str().unwrap();
@@ -170,7 +170,13 @@ fn doc_case_rows_equal_the_fixture_cases() {
     let doc = std::fs::read_to_string(DOC).expect("presence-text.md exists");
     assert!(doc.contains("fixtures/discord/token-cases.json"));
     let (_, table) = doc.split_once("## The cases").expect("the cases section");
-    let rows: Vec<&str> = table.lines().filter(|l| l.starts_with("| `")).collect();
+    // Every row of the table, with or without code ticks: all but the heading and its rule.
+    let section = table.split("\n## ").next().unwrap_or(table);
+    let rows: Vec<&str> = section
+        .lines()
+        .filter(|l| l.starts_with('|'))
+        .skip(2)
+        .collect();
     let root = fixture();
     let want: Vec<String> = cases(&root).iter().map(doc_row).collect();
     for row in &want {

@@ -1,5 +1,5 @@
 //! The per-platform manifest templates (kind `Service`), checked with lapis-core's own types
-//! (lapis-domain at the pinned tag v0.1.0-beta.10), against the two schema files they copy and
+//! (lapis-domain at the pinned tag v0.1.0-beta.11), against the two schema files they copy and
 //! against the events the service handles.
 
 use lapis_discord::contract::events::KNOWN_TYPES;
@@ -81,7 +81,7 @@ fn manifest_schemas_equal_the_schema_files() {
     }
 }
 
-/// Read the way a beta.10 host reads the packed manifest, with the `files` that
+/// Read the way a beta.11 host reads the packed manifest, with the `files` that
 /// `lapis-extpack` adds stood in by one entry per entry point.
 #[test]
 fn the_host_reads_the_templates() {

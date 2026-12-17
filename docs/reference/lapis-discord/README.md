@@ -6,7 +6,7 @@ overrides of every option, privacy levels and rules.
 
 ## Status
 
-0.1.0-beta.1: a `Service` package for lapis-core v0.1.0-beta.10. The sidecar binary
+0.1.0-beta.4: a `Service` package that needs a host of lapis-core v0.1.0-beta.11 or later. The sidecar binary
 (`lapis-discord`, `src/main.rs`) plus its library (`publish = false`) serves the protocol v1
 Service wire on stdin and stdout ([methods.md](methods.md)) on the stamped contract
 `p8-service-context`: `initialize` with host params, `hostParamsChanged`, the run `event`s, the
@@ -137,7 +137,7 @@ started through a store client (Steam, Epic, ...) is not among the run's pids, s
 | Module | Purpose |
 | :--- | :--- |
 | `wire` | The Service wire: framing (lines up to 8 MiB), `initialize`, `status`, the notifications, `statusChanged`, and the engine client (`wire::engine_calls`: ids, 20/s, timeouts, retries). |
-| `contract` | The only code that knows the contract's member names (core v0.1.0-beta.10): `event` params (`contract::events`), the `getGame` and `getPresenceText` results, the request names and the engine's error codes. |
+| `contract` | The only code that knows the contract's member names (core v0.1.0-beta.11): `event` params (`contract::events`), the `getGame` and `getPresenceText` results, the request names and the engine's error codes. |
 | `service` | `state` (live runs, games, selection), `mapping` (engine values to presence inputs), `fetch` (requests and retries), `driver` (the one task that owns the state and the supervisor), `status`, `clock`. |
 | `focus` | `FocusProbe`, the Windows and Linux probes, `NoProbe`, and the focus and idle policy. |
 | `ipc::frame` | Discord IPC framing: little-endian `u32` opcode, `u32` length, UTF-8 JSON. Opcodes Handshake 0, Frame 1, Close 2, Ping 3, Pong 4; frames over 64 KiB are rejected before reading the body. |

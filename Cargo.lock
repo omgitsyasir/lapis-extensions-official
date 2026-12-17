@@ -1627,7 +1627,7 @@ dependencies = [
 
 [[package]]
 name = "lapis-discord"
-version = "0.1.0-beta.3"
+version = "0.1.0-beta.4"
 dependencies = [
  "lapis-domain",
  "serde",
@@ -1641,22 +1641,23 @@ dependencies = [
 
 [[package]]
 name = "lapis-domain"
-version = "0.1.0-beta.10"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.10#249a438993d08595bd9da8be3eeecd6ee179edcc"
+version = "0.1.0-beta.11"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.11#70b22b055c640a1d7c7ed43395e3dc3fb275db00"
 dependencies = [
  "blake3",
  "chrono",
  "regex",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "thiserror",
  "uuid",
 ]
 
 [[package]]
 name = "lapis-extensions"
-version = "0.1.0-beta.10"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.10#249a438993d08595bd9da8be3eeecd6ee179edcc"
+version = "0.1.0-beta.11"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.11#70b22b055c640a1d7c7ed43395e3dc3fb275db00"
 dependencies = [
  "chrono",
  "keyring 4.2.0",
@@ -1678,8 +1679,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-fs"
-version = "0.1.0-beta.10"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.10#249a438993d08595bd9da8be3eeecd6ee179edcc"
+version = "0.1.0-beta.11"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.11#70b22b055c640a1d7c7ed43395e3dc3fb275db00"
 dependencies = [
  "blake3",
  "chrono",
@@ -1758,8 +1759,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-store"
-version = "0.1.0-beta.10"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.10#249a438993d08595bd9da8be3eeecd6ee179edcc"
+version = "0.1.0-beta.11"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.11#70b22b055c640a1d7c7ed43395e3dc3fb275db00"
 dependencies = [
  "chrono",
  "lapis-domain",
@@ -1772,8 +1773,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-transfers"
-version = "0.1.0-beta.10"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.10#249a438993d08595bd9da8be3eeecd6ee179edcc"
+version = "0.1.0-beta.11"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.11#70b22b055c640a1d7c7ed43395e3dc3fb275db00"
 dependencies = [
  "chrono",
  "lapis-domain",

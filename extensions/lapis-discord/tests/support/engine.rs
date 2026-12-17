@@ -206,7 +206,7 @@ impl Harness {
             "protocolVersion": 1,
             "kind": "Service",
             "deviceId": "9e2a0000-0000-4000-8000-000000000001",
-            "engineVersion": "0.1.0-beta.10",
+            "engineVersion": "0.1.0-beta.11",
             "hostParams": host_params,
         });
         self.request("initialize", params).await

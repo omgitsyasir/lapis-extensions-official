@@ -1,4 +1,4 @@
-//! `event` params to typed events (the stamped Service contract, core v0.1.0-beta.10).
+//! `event` params to typed events (the stamped Service contract, core v0.1.0-beta.11).
 
 use std::collections::BTreeMap;
 

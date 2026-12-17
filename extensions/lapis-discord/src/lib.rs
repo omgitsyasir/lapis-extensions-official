@@ -1,7 +1,7 @@
 //! `lapis-discord`: Discord Rich Presence for Lapis (P8-ext-01, ROADMAP D11).
 //!
 //! A `Service` sidecar (the `lapis-discord` binary, [`serve`]) and its library. The wire
-//! follows the stamped P8 contract (`p8-service-context`) as core v0.1.0-beta.10 publishes it
+//! follows the stamped P8 contract (`p8-service-context`) as core v0.1.0-beta.11 publishes it
 //! and is tested against core's Service fixtures; the manifests are
 //! `lapis-extension.{windows,linux}.json`. The crate holds:
 //!

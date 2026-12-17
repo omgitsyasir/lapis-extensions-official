@@ -103,21 +103,16 @@ fn null_is_accepted_only_for_the_two_nullable_keys() {
 }
 
 #[test]
-fn nullable_keys_stay_untyped_while_core_refuses_type_arrays() {
+fn nullable_keys_are_typed_with_limits_and_no_default() {
     for schema in [config(), game()] {
-        for key in NULLABLE {
-            let property = properties(&schema)[key].as_object().unwrap();
-            for keyword in ["type", "minimum", "default"] {
-                assert!(!property.contains_key(keyword), "{key} has {keyword}");
-            }
-            assert!(property.contains_key("title") && property.contains_key("description"));
+        for (key, max) in NULLABLE.iter().zip([1440, 300]) {
+            let property = &properties(&schema)[*key];
+            assert_eq!(property["type"], json!(["integer", "null"]), "{key}");
+            assert_eq!(property["minimum"], 1, "{key}");
+            assert_eq!(property["maximum"], max, "{key}");
+            assert!(property.get("default").is_none(), "{key}");
         }
     }
-    let typed = json!({"type": "object", "properties": {"n": {"type": ["integer", "null"]}}});
-    assert!(
-        check_config_schema(&typed).is_err(),
-        "core accepts type arrays now: switch the nullable keys to the typed form"
-    );
 }
 
 #[test]
@@ -242,4 +237,19 @@ fn full_example_is_valid_for_core_and_parses() {
         Some("123456789012345678")
     );
     assert_eq!(parse_layers(&value, &Map::new()).application_id, None);
+}
+
+#[test]
+fn nullable_counts_are_limited_by_core_at_both_ends() {
+    for (key, max) in [("idleHideMinutes", 1440), ("achievementFlashSeconds", 300)] {
+        for schema in [config(), game()] {
+            let valid = |v: Value| validate_config(&schema, &Value::Object(one(key, v))).is_empty();
+            for ok in [json!(1), json!(max), Value::Null] {
+                assert!(valid(ok.clone()), "{key}: {ok}");
+            }
+            for bad in [json!(0), json!(max + 1), json!(1.5), json!("5")] {
+                assert!(!valid(bad.clone()), "{key}: {bad}");
+            }
+        }
+    }
 }

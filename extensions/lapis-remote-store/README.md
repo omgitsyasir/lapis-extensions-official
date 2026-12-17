@@ -7,7 +7,7 @@ on by default.
 
 ## Status
 
-0.1.0-beta.2: a `Remote` extension for lapis-core v0.1.0-beta.10. The binary
+0.1.0-beta.2: a `Remote` extension for lapis-core v0.1.0-beta.11. The binary
 `lapis-remote-store` is one long-lived sidecar for every instance of the extension and speaks
 the Remote protocol v1 (JSON-RPC lines on stdin/stdout). Manifest templates:
 `lapis-extension.windows.json` and `lapis-extension.linux.json`.

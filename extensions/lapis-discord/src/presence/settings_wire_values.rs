@@ -177,13 +177,19 @@ pub(super) fn line(value: &Value) -> Option<String> {
     Some(preset.to_owned())
 }
 
-/// `null` is off (`Some(None)`); a whole number from 1 to `u32::MAX` is that count; anything
-/// else (0, negative, fractional, `5.0`, a string) does not map.
-pub(super) fn nullable_count(value: &Value) -> Option<Option<u32>> {
+/// Most `idleHideMinutes` (the schemas' `maximum`).
+pub(super) const MAX_IDLE_MINUTES: u32 = 1440;
+/// Most `achievementFlashSeconds` (the schemas' `maximum`).
+pub(super) const MAX_FLASH_SECONDS: u32 = 300;
+
+/// `null` is off (`Some(None)`); a whole number of at least 1 is that count, at most `max`
+/// (a larger one becomes `max`); anything else (0, negative, fractional, `5.0`, a string)
+/// does not map.
+pub(super) fn nullable_count(value: &Value, max: u32) -> Option<Option<u32>> {
     if value.is_null() {
         return Some(None);
     }
-    let count = u32::try_from(value.as_u64()?).ok()?;
+    let count = u32::try_from(value.as_u64()?).map_or(max, |n| n.min(max));
     (count >= 1).then_some(Some(count))
 }
 

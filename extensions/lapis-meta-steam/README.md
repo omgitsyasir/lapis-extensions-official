@@ -100,7 +100,7 @@ unknown tag maps to English). Steam answers that language's token list and the E
 
 `describe` reads the game's UFS rules (`ufs.savefiles` and `ufs.rootoverrides`) from
 api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save engine
-(`lapis-saves`, lapis-core v0.1.0-beta.10) expands:
+(`lapis-saves`, lapis-core v0.1.0-beta.11) expands:
 
 | UFS root | Path starts with | `os` |
 | :--- | :--- | :--- |
@@ -140,7 +140,7 @@ api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save en
 ## Config path hints
 
 From the same UFS rules, `describe` also sends `configPathHints` (since 0.6.0-beta.1), per the
-sidecar protocol (lapis-core v0.1.0-beta.10): `[{"rule": {"path", "snapshot"}, "reason"}]`, the
+sidecar protocol (lapis-core v0.1.0-beta.11): `[{"rule": {"path", "snapshot"}, "reason"}]`, the
 rule exactly as `set_config_paths` takes it (lapis-core's `ConfigPathRule`). Hosts before
 beta.8 ignore it. The host stores hints as suggestions and never applies them by itself.
 

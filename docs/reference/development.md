@@ -52,7 +52,7 @@ Linux-only dependencies are checked on Windows too, and the other way round. It 
 
 ## Pinned lapis-core
 
-Everything that uses `lapis-core` pins the tag `v0.1.0-beta.10`:
+Everything that uses `lapis-core` pins the tag `v0.1.0-beta.11`:
 
 - `extensions/lapis-meta-steam/Cargo.toml`: dev-dependencies `lapis-domain` and
   `lapis-extensions`.
@@ -67,8 +67,8 @@ Everything that uses `lapis-core` pins the tag `v0.1.0-beta.10`:
   settings schemas and the manifest templates with core's checkers and `SERVICE_EVENTS`).
 - `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
   the same name overrides it), used to build `lapis-extpack`.
-- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.10` and
-  `core-ref: 'v0.1.0-beta.10'`.
+- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.11` and
+  `core-ref: 'v0.1.0-beta.11'`.
 
 `extensions/lapis-remote-store` uses `lapis-core` only in tests. It pins two lines for Rust 1.90:
 OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stage` and
@@ -78,7 +78,7 @@ OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stag
 `extensions/lapis-discord` uses `lapis-core` only in tests. `just stage` and `just package`
 accept it (`lapis-discord <windows|linux>`); its kind `Service` with the `library` permission,
 `service.events` and an inline `gameSettingsSchema` needs a `lapis-extpack` of
-`v0.1.0-beta.10` or later.
+`v0.1.0-beta.11` or later.
 
 `Cargo.lock` holds five crates from the `lapis-core` git source: `lapis-domain`,
 `lapis-extensions`, `lapis-fs`, and the transitive `lapis-store` and `lapis-transfers`, one

@@ -1,4 +1,4 @@
-//! Core's `initialize/service*` fixtures (v0.1.0-beta.10) replayed as sent, and the guard that
+//! Core's `initialize/service*` fixtures (v0.1.0-beta.11) replayed as sent, and the guard that
 //! every vendored Service fixture is replayed by one of the `core_fixtures_*` tests.
 
 mod support;

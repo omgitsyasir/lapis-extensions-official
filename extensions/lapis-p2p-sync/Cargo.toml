@@ -25,5 +25,5 @@ thiserror = "2"
 
 [dev-dependencies]
 # The host's own types, used only to cross-check the manifest templates and the status shape.
-lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.10" }
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.11" }
 tempfile = "3"

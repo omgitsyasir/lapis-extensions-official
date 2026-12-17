@@ -1,7 +1,7 @@
 //! The folder below the user profile that a rule's anchor variable stands for, so that
 //! `%DOCUMENTS%/My Games` is judged as `Documents/My Games`.
 //!
-//! A mirror of lapis-core v0.1.0-beta.10 `crates/lapis-engine/src/wide_anchor.rs`. Keep it in
+//! A mirror of lapis-core v0.1.0-beta.11 `crates/lapis-engine/src/wide_anchor.rs`. Keep it in
 //! step at a core bump.
 
 /// Windows anchors (compared without case) and what they stand for below the profile.

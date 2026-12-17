@@ -114,5 +114,5 @@ host finds it from the manifest. Staging downloads it and checks it against
 [DESIGN.md section 2](../../../extensions/lapis-p2p/DESIGN.md#2-package-layout-and-manifest)
 and [daemon.md](daemon.md).
 
-[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-package.md
+[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-package.md

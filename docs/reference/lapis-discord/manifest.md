@@ -11,14 +11,14 @@ only when it provides a `service:<key>` capability, and without one does not lis
 ([lapis-extension-package.md][package], section Service). 0.1.0-beta.1 and 0.1.0-beta.2 had
 none and never started for this reason. `lapis-extpack` adds `files` with a BLAKE3 hash per file at pack time; packages are
 unsigned ([lapis-extension-package.md][package]). `tests/manifest.rs` reads both templates with
-lapis-core's own `ExtensionManifest` at the pinned tag v0.1.0-beta.10 and checks both schemas
+lapis-core's own `ExtensionManifest` at the pinned tag v0.1.0-beta.11 and checks both schemas
 with `check_config_schema` and `check_game_settings_schema`.
 
 ```json
 {
   "schemaVersion": 2,
   "id": "lapis-discord",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "kind": "Service",
   "displayName": "Discord Rich Presence",
   "provides": ["service:discord"],
@@ -38,6 +38,8 @@ There is no `network` permission: the service talks only to the engine (stdin an
 to the local Discord client over its IPC pipe or socket, never to the internet. A packed
 manifest of kind `Service` with the `library` permission and `gameSettingsSchema` needs a
 `lapis-extpack` and a core of v0.1.0-beta.10 or later.
+From 0.1.0-beta.4 the schemas type two settings as `["integer", "null"]`, so the package needs
+a host of core 0.1.0-beta.11 or later.
 
 ### `Service`
 
@@ -231,7 +233,7 @@ manifest of kind `Service` with the `library` permission and `gameSettingsSchema
 
 **Notes** Listed in `service.events`, so the engine delivers it as an [`event`](methods.md#event) of `type` `gameExtensionSettingsChanged`. Effect: `getGame` again (its `settings` are this extension's settings for the game). The members and parsing rules are in [methods.md](methods.md#event). `statsUpdated` is the one event core delivers that is not listed; `eventsDropped` is sent without being listed.
 
-[manifest-doc]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/docs/reference/manifest.md
-[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-package.md
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.10/protocol/v1/lapis-extension-sidecar.md
+[manifest-doc]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/docs/reference/manifest.md
+[schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-package.md
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-sidecar.md

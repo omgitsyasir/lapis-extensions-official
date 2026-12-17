@@ -18,7 +18,8 @@ live in the extension config (`config.schema.json`), per-game overrides in the g
 
 `cargo build -p lapis-discord` builds the sidecar; `just stage lapis-discord <platform>` stages
 it and `just package lapis-discord <platform>` packs it (needs a `lapis-extpack` of
-v0.1.0-beta.10 or later). Releases are tagged `lapis-discord-vX.Y.Z[-pre]`.
+v0.1.0-beta.11 or later). Version 0.1.0-beta.4 also needs a core 0.1.0-beta.11 host, because
+its settings schemas use nullable types. Releases are tagged `lapis-discord-vX.Y.Z[-pre]`.
 
 Reference: [docs/reference/lapis-discord/](../../docs/reference/lapis-discord/README.md)
 (methods, errors, settings, manifest).
