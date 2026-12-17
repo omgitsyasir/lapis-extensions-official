@@ -43,6 +43,7 @@ fn templates_are_exact() {
             "version": env!("CARGO_PKG_VERSION"),
             "kind": "Service",
             "displayName": "Discord Rich Presence",
+            "provides": ["service:discord"],
             "permissions": ["library"],
             "platforms": [platform],
             "entryPoints": [entry],
@@ -51,8 +52,22 @@ fn templates_are_exact() {
             "service": {"start": "open", "events": EVENTS},
         });
         assert_eq!(m, want, "{platform}");
-        for absent in ["provides", "files", "signature", "remote"] {
+        for absent in ["files", "signature", "remote"] {
             assert!(m.get(absent).is_none(), "{platform}: {absent}");
+        }
+    }
+}
+
+/// Core lists a Service only when it provides a `service:<key>` capability, so it never
+/// starts one without it.
+#[test]
+fn manifest_declares_a_service_capability() {
+    for text in [WINDOWS, LINUX] {
+        let m = parsed(text);
+        let provides = m["provides"].as_array().unwrap();
+        assert!(!provides.is_empty());
+        for key in provides {
+            assert!(key.as_str().unwrap().starts_with("service:"), "{key}");
         }
     }
 }
@@ -76,7 +91,8 @@ fn the_host_reads_the_templates() {
         assert_eq!(m.kind, ExtensionKind::Service);
         assert_eq!(m.platforms, [platform]);
         assert_eq!(m.permissions, [Permission::Library]);
-        assert!(m.provides.is_empty());
+        let provides: Vec<String> = m.provides.iter().map(ToString::to_string).collect();
+        assert_eq!(provides, ["service:discord"]);
         m.files = m
             .entry_points
             .iter()

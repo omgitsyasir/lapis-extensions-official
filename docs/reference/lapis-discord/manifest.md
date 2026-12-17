@@ -6,8 +6,10 @@ crate's. `configSchema` and `gameSettingsSchema` are verbatim copies of
 [`config.schema.json`](../../../extensions/lapis-discord/config.schema.json) and
 [`game-settings.schema.json`](../../../extensions/lapis-discord/game-settings.schema.json)
 (the sources; a test keeps them equal), both inline as core reads them ([manifest
-reference][manifest-doc], [schema]). There is no `provides`: a `Service` provides no
-capability. `lapis-extpack` adds `files` with a BLAKE3 hash per file at pack time; packages are
+reference][manifest-doc], [schema]). `provides` is `["service:discord"]`: core lists a `Service`
+only when it provides a `service:<key>` capability, and without one does not list or start it
+([lapis-extension-package.md][package], section Service). 0.1.0-beta.1 and 0.1.0-beta.2 had
+none and never started for this reason. `lapis-extpack` adds `files` with a BLAKE3 hash per file at pack time; packages are
 unsigned ([lapis-extension-package.md][package]). `tests/manifest.rs` reads both templates with
 lapis-core's own `ExtensionManifest` at the pinned tag v0.1.0-beta.10 and checks both schemas
 with `check_config_schema` and `check_game_settings_schema`.
@@ -16,9 +18,10 @@ with `check_config_schema` and `check_game_settings_schema`.
 {
   "schemaVersion": 2,
   "id": "lapis-discord",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "kind": "Service",
   "displayName": "Discord Rich Presence",
+  "provides": ["service:discord"],
   "permissions": ["library"],
   "platforms": ["windows"],
   "entryPoints": ["bin/lapis-discord.exe"],
@@ -51,6 +54,22 @@ manifest of kind `Service` with the `library` permission and `gameSettingsSchema
 **Example** `"kind": "Service"`
 
 **Notes** A long-lived sidecar the engine starts with `LAPIS_EXTENSION_KIND=Service` ([sidecar] "Long-lived sidecars (Service)"); `service.start` is `open`, so it starts when the engine opens (and when the extension is enabled) and stops at `shutdown`. Its wire is in [methods.md](methods.md).
+
+### `service:discord`
+
+**Since** 0.1.0-beta.3
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** n/a
+
+**Events** n/a
+
+**Example** `"provides": ["service:discord"]`
+
+**Notes** The capability that makes core list and start this `Service` ([package], section Service).
 
 ### `library`
 

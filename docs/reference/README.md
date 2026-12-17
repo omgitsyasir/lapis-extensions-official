@@ -5,7 +5,7 @@ manifest fields, settings, environment variables and data folders of each extens
 lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend on.
 `lapis-remote-store` and `lapis-p2p-sync` are `Remote` extensions (long-lived sidecars, since
 their 0.1.0-beta.1);
-`lapis-discord` is a `Service` package (0.1.0-beta.2) on the stamped P8 contract, tested
+`lapis-discord` is a `Service` package (0.1.0-beta.3) on the stamped P8 contract, tested
 against core's Service fixtures. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
@@ -82,7 +82,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 
 ## Index
 
-### lapis-discord (80 surfaces)
+### lapis-discord (81 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
@@ -133,6 +133,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 | config | `buttons` | [settings-card.md](lapis-discord/settings-card.md#buttons) |
 | game-setting | `applicationId` | [settings.md](lapis-discord/settings.md#applicationid) |
 | kind | `Service` | [manifest.md](lapis-discord/manifest.md#service) |
+| capability | `service:discord` | [manifest.md](lapis-discord/manifest.md#servicediscord) |
 | permission | `library` | [manifest.md](lapis-discord/manifest.md#library) |
 | entry-point | `bin/lapis-discord` | [manifest.md](lapis-discord/manifest.md#binlapis-discord) |
 | service-event | `runStarted` | [manifest.md](lapis-discord/manifest.md#runstarted) |
@@ -147,7 +148,7 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 Overview, process, focus and idle, templates, privacy and the IPC client: [lapis-discord/README.md](lapis-discord/README.md).
 The wire (methods, notifications, engine requests, which run is shown): [lapis-discord/methods.md](lapis-discord/methods.md).
 The stored settings (config and per-game keys): [lapis-discord/settings.md](lapis-discord/settings.md).
-The manifests (kind, permission, entry point, `service.events`): [lapis-discord/manifest.md](lapis-discord/manifest.md).
+The manifests (kind, capability, permission, entry point, `service.events`): [lapis-discord/manifest.md](lapis-discord/manifest.md).
 The `game-setting` keys other than `applicationId` are the config keys (without `browsing`)
 and share their entries.
 
