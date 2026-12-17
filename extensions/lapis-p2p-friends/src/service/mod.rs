@@ -30,7 +30,6 @@ use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 
 pub use events::MAX_EVENT_BURST;
-pub use forget::{MAX_CAS_ATTEMPTS, MAX_WAIT_IDS, RECHECK_EVERY};
 pub use forget_records::RETRY_BACKOFF_SECONDS;
 pub use status::{AppMessages, DaemonState, Problem, Status};
 
@@ -69,13 +68,10 @@ pub struct Deps {
     /// The extension's data directory, where unfinished forgets are kept. `None` keeps them
     /// in memory only.
     pub state_dir: Option<PathBuf>,
-    /// The most peers whose removal is held back; further ones are removed at once.
-    pub max_deferred: usize,
 }
 
 impl Deps {
     pub const DEFAULT_QUEUE: usize = 256;
-    pub const DEFAULT_MAX_DEFERRED: usize = 256;
 
     pub fn new(log: LogFn) -> Self {
         Self {
@@ -83,7 +79,6 @@ impl Deps {
             queue: Self::DEFAULT_QUEUE,
             not_configured: None,
             state_dir: None,
-            max_deferred: Self::DEFAULT_MAX_DEFERRED,
         }
     }
 

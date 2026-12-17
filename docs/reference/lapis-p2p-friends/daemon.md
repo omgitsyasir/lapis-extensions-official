@@ -13,9 +13,8 @@ device id) and `v1.events.subscribe` with the types `peer.*`, `pair.*`, `config.
 `config.changed` is what tells the sidecar that roles or the peer list changed). They have entries in [../lapis-p2p/daemon.md](../lapis-p2p/daemon.md).
 
 Every call runs on a blocking thread (`spawn_blocking`); an `Unavailable` answer drops the
-connection so the next call opens it again. The app calls (`v1.app.*`) are not made yet, among them
-the future `v1.app.pending {peer}` (the queued message ids) and `v1.app.cancel {id}`, both for
-[`friend.forgetPeer`](methods.md#friendforgetpeer): see [channel.md](channel.md).
+connection so the next call opens it again. The app calls (`v1.app.*`) are not made yet: see
+[channel.md](channel.md).
 
 ## Calls
 
@@ -33,7 +32,7 @@ the future `v1.app.pending {peer}` (the queued message ids) and `v1.app.cancel {
 
 **Example** `{"jsonrpc":"2.0","id":2,"method":"v1.capabilities","params":{}}` → `{"result":{"features":[{"name":"app.messages","status":"stable"}]}}`
 
-**Notes** The probe of `AppChannel::features`, made once per connection (and again on every start of the service); `friend.forgetPeer` uses it to tell that nothing can be queued. A failing probe is trouble, not an answer: it never reads as "missing". Without the feature the service registers no topics and every send is `unreachable` ([`p2p.app-messages-missing`](errors.md#p2papp-messages-missing)).
+**Notes** The probe of `AppChannel::features`, made once per connection (and again on every start of the service). A failing probe is trouble, not an answer: it never reads as "missing". Without the feature the service registers no topics and every send is `unreachable` ([`p2p.app-messages-missing`](errors.md#p2papp-messages-missing)).
 
 ### `v1.peers.list`
 
@@ -49,39 +48,39 @@ the future `v1.app.pending {peer}` (the queued message ids) and `v1.app.cancel {
 
 **Example** `{"jsonrpc":"2.0","id":3,"method":"v1.peers.list","params":{}}` → `{"result":[{"deviceId":"AAAA-0001","name":"Friend","role":"restricted","state":"connected-lan"}]}`
 
-**Notes** `AppChannel::peers`. A peer is online in the states `connected-lan`, `connected-wan` and `relayed`. The role (`restricted`, `full`, `admin`) is what this device grants the peer and decides whether an `own`-scope message may be sent to it. `lastSeenAt` is not read yet (the daemon has none before v0.2.0).
-
-### `v1.config.get`
-
-**Since** 0.1.0-beta.1
-
-**Params** `{"withVersion": true}`
-
-**Result** `{version, value}`, both from one snapshot: `version` is 16 lowercase hex characters, `value` the whole config. Reads `deviceId` and `role` of each entry of `value.peers`; no `peers` means none. A restricted peer has no `role` member (or an empty one); any other value is not `restricted`.
-
-**Errors** `-32602` (lapis-p2p v0.1.0 decodes strictly and refuses `withVersion`) and an answer without a config version mean the daemon cannot check and remove in one step: nothing is removed. A transport failure is [`friends.unavailable`](errors.md#friendsunavailable). Any other daemon error removes nothing (the code is logged). In each of these cases [`friend.forgetPeer`](methods.md#friendforgetpeer) answers `friends.unavailable` and retries.
-
-**Events** n/a
-
-**Example** `{"jsonrpc":"2.0","id":6,"method":"v1.config.get","params":{"withVersion":true}}` → `{"result":{"version":"0123456789abcdef","value":{"peers":[{"deviceId":"BBBB-0002"}]}}}`
-
-**Notes** `AppChannel::role_snapshot`, the first half of [`friend.forgetPeer`](methods.md#friendforgetpeer). Nothing else of the config is kept or logged. Needs lapis-p2p v0.2.0 (A6).
+**Notes** `AppChannel::peers`. A peer is online in the states `connected-lan`, `connected-wan` and `relayed`. The role (`restricted`, `full`, `admin`) is what this device grants the peer. `lastSeenAt` is not read yet (the daemon has none before v0.2.0).
 
 ### `v1.peers.remove`
 
 **Since** 0.1.0-beta.1
 
-**Params** `{"deviceId": "<id>", "ifVersion": "<version of v1.config.get>"}`. `ifVersion` is always sent.
+**Params** `{"deviceId": "<id>", "ifRole": "restricted"}`, exactly these; no removal without `ifRole` is ever sent.
 
 **Result** Ignored (`{ok, configVersion}`).
 
-**Errors** `-32002` (the config is no longer at `ifVersion`): the role is read again. `-32602` (no such peer): `removed: false`. A transport failure is `friends.unavailable`. Any other daemon error removes nothing. A failed removal is answered `friends.unavailable` and retried.
+**Errors** A transport failure is [`friends.unavailable`](errors.md#friendsunavailable). Any daemon error (`-32002` for another role, `-32602` for no such peer, and `-32602` from lapis-p2p v0.1.0, which decodes strictly and refuses `ifRole`) is explained by [`v1.config.get`](#v1configget), and the removal is not tried again in that request.
 
 **Events** `config.changed` (and `peer.removed` in v0.2.0) on the events connection.
 
-**Example** `{"jsonrpc":"2.0","id":7,"method":"v1.peers.remove","params":{"deviceId":"BBBB-0002","ifVersion":"0123456789abcdef"}}` → `{"result":{"ok":true,"configVersion":"fedcba9876543210"}}`
+**Example** `{"jsonrpc":"2.0","id":6,"method":"v1.peers.remove","params":{"deviceId":"BBBB-0002","ifRole":"restricted"}}` → `{"result":{"ok":true,"configVersion":"fedcba9876543210"}}`
 
-**Notes** `AppChannel::remove_peer_if`. The daemon reads an empty `ifVersion` as no check, so without a well-formed version no call is made. A removed peer is also dropped from the remembered `pair.succeeded` ids.
+**Notes** `AppChannel::remove_restricted_peer`, the removal of [`friend.forgetPeer`](methods.md#friendforgetpeer). The daemon checks the role and removes in one step and drops the app messages queued for the peer (lapis-p2p v0.2.0). A removed peer is also dropped from the remembered `pair.succeeded` ids.
+
+### `v1.config.get`
+
+**Since** 0.1.0-beta.1
+
+**Params** `{}`
+
+**Result** The whole config. Reads `deviceId` and `role` of each entry of `peers`, which is an array or `null`. A restricted peer has no `role` member (or an empty one); any other value is not `restricted`.
+
+**Errors** Sent only after a refused [`v1.peers.remove`](#v1peersremove). The peer is absent: `removed: false`. Its role is not `restricted`: `removed: false`. It is `restricted` and the refusal was `-32602`: the daemon cannot remove by role. In every other case, also without a `peers` member that is an array or `null` or when this call fails, the answer is `friends.unavailable` and the removal is retried.
+
+**Events** n/a
+
+**Example** `{"jsonrpc":"2.0","id":7,"method":"v1.config.get","params":{}}` → `{"result":{"peers":[{"deviceId":"BBBB-0002","role":"full"}]}}`
+
+**Notes** Works on lapis-p2p v0.1.0 and v0.2.0. Nothing else of the config is kept or logged.
 
 ### `v1.pair.start`
 

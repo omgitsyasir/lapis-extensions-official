@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use lapis_p2p_friends::channel::{
-    AppChannel, ChannelError, ChannelEvent, Features, PeerId, PeerInfo, RemoveError, RoleSnapshot,
-    SendError, SendMode, Sent, TopicSpec,
+    AppChannel, ChannelError, ChannelEvent, Features, PeerId, PeerInfo, RemoveError, SendError,
+    SendMode, Sent, TopicSpec,
 };
 use lapis_p2p_friends::fake::FakeNode;
 use serde_json::Value;
@@ -24,7 +24,6 @@ pub struct Spy {
     /// The mode of every send, in call order.
     pub modes: Arc<Mutex<Vec<SendMode>>>,
     pub peers_calls: Arc<AtomicUsize>,
-    pub snapshot_calls: Arc<AtomicUsize>,
     pub remove_calls: Arc<AtomicUsize>,
     /// While set, every `peers` call fails with it.
     pub peers_error: Arc<Mutex<Option<ChannelError>>>,
@@ -43,16 +42,8 @@ pub struct Spy {
     pub subscribe_all: Arc<AtomicBool>,
     /// While set, every removal fails with it.
     pub remove_error: Arc<Mutex<Option<RemoveError>>>,
-    /// Every id a cancel was asked for, in call order.
-    pub cancels: Arc<Mutex<Vec<String>>>,
-    /// While set, every cancel fails with it.
-    pub cancel_error: Arc<Mutex<Option<ChannelError>>>,
-    /// While set, every role read fails with it.
-    pub snapshot_error: Arc<Mutex<Option<RemoveError>>>,
-    /// The next `remove_peer_if` call waits for this.
+    /// The next removal waits for this.
     remove_gate: Arc<Mutex<Option<oneshot::Receiver<()>>>>,
-    /// The next `role_snapshot` call waits for this.
-    snapshot_gate: Arc<Mutex<Option<oneshot::Receiver<()>>>>,
     /// While set, every subscription fails.
     pub fail_subscribe: Arc<AtomicBool>,
     /// Later subscriptions also take the events of [`Spy::inject`].
@@ -69,7 +60,6 @@ impl Spy {
             modes: Arc::default(),
             peers_calls: Arc::default(),
             peers_error: Arc::default(),
-            snapshot_calls: Arc::default(),
             remove_calls: Arc::default(),
             peers_gate: Arc::default(),
             reply_gate: Arc::default(),
@@ -79,11 +69,7 @@ impl Spy {
             local_id: Arc::default(),
             subscribe_all: Arc::default(),
             remove_error: Arc::default(),
-            cancels: Arc::default(),
-            cancel_error: Arc::default(),
-            snapshot_error: Arc::default(),
             remove_gate: Arc::default(),
-            snapshot_gate: Arc::default(),
             fail_subscribe: Arc::default(),
             merge: Arc::default(),
             injector: Arc::default(),
@@ -111,13 +97,6 @@ impl Spy {
         tx
     }
 
-    /// Holds the next role read until the returned sender is used or dropped.
-    pub fn hold_snapshots(&self) -> oneshot::Sender<()> {
-        let (tx, rx) = oneshot::channel();
-        *self.snapshot_gate.lock().unwrap() = Some(rx);
-        tx
-    }
-
     /// Call before the service subscribes.
     pub fn merge_events(&self) {
         self.merge.store(true, Ordering::SeqCst);
@@ -132,12 +111,9 @@ impl Spy {
             .send(event);
     }
 
-    /// (role snapshots read, removals tried).
-    pub fn removal_calls(&self) -> (usize, usize) {
-        (
-            self.snapshot_calls.load(Ordering::SeqCst),
-            self.remove_calls.load(Ordering::SeqCst),
-        )
+    /// Removals tried.
+    pub fn removal_calls(&self) -> usize {
+        self.remove_calls.load(Ordering::SeqCst)
     }
 
     pub fn topic_times(&self) -> Vec<Instant> {
@@ -156,10 +132,6 @@ impl Spy {
             .iter()
             .map(|(_, n)| n.clone())
             .collect()
-    }
-
-    pub fn cancelled(&self) -> Vec<String> {
-        self.cancels.lock().unwrap().clone()
     }
 
     pub fn sent(&self) -> Vec<(PeerId, String)> {
@@ -198,22 +170,7 @@ impl AppChannel for Spy {
         Ok(peers)
     }
 
-    async fn role_snapshot(&self) -> Result<RoleSnapshot, RemoveError> {
-        self.snapshot_calls.fetch_add(1, Ordering::SeqCst);
-        let gate = self.snapshot_gate.lock().unwrap().take();
-        if let Some(gate) = gate {
-            let _ = gate.await;
-        }
-        let snapshot = self.inner.role_snapshot().await;
-        // Others run between the check and the removal, as with a real daemon.
-        tokio::task::yield_now().await;
-        match self.snapshot_error.lock().unwrap().clone() {
-            Some(error) => Err(error),
-            None => snapshot,
-        }
-    }
-
-    async fn remove_peer_if(&self, peer: &PeerId, version: &str) -> Result<(), RemoveError> {
+    async fn remove_restricted_peer(&self, peer: &PeerId) -> Result<(), RemoveError> {
         self.remove_calls.fetch_add(1, Ordering::SeqCst);
         let gate = self.remove_gate.lock().unwrap().take();
         if let Some(gate) = gate {
@@ -223,20 +180,7 @@ impl AppChannel for Spy {
         if let Some(error) = error {
             return Err(error);
         }
-        self.inner.remove_peer_if(peer, version).await
-    }
-
-    async fn queued_ids(&self, peer: &PeerId) -> Result<Vec<String>, ChannelError> {
-        self.inner.queued_ids(peer).await
-    }
-
-    async fn cancel_queued(&self, id: &str) -> Result<(), ChannelError> {
-        self.cancels.lock().unwrap().push(id.to_owned());
-        let error = self.cancel_error.lock().unwrap().clone();
-        if let Some(error) = error {
-            return Err(error);
-        }
-        self.inner.cancel_queued(id).await
+        self.inner.remove_restricted_peer(peer).await
     }
 
     async fn set_topic(&self, spec: TopicSpec) -> Result<(), ChannelError> {

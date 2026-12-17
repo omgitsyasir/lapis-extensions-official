@@ -1,5 +1,5 @@
 //! The service rig: a fake world with the sidecar's own daemon (`me`), a restricted friend, a
-//! second friend and an own device, plus a spy (`spy.rs`) around the channel the service sees.
+//! second friend and a full peer (`own`), plus a spy (`spy.rs`) around the channel the service sees.
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use lapis_p2p_friends::channel::{AppChannel, Role, TopicSpec};
 use lapis_p2p_friends::contract::forget::{Cause, ForgetPeerParams};
 use lapis_p2p_friends::contract::send::{Scope, SendParams};
-use lapis_p2p_friends::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS, TOPIC_OWN};
+use lapis_p2p_friends::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS};
 use lapis_p2p_friends::contract::wrapper::to_base64;
 use lapis_p2p_friends::contract::TransportId;
 use lapis_p2p_friends::fake::{FakeNet, FakeNode};
@@ -25,7 +25,6 @@ pub type TestService = Service<Spy, FakeNode>;
 pub struct Options {
     pub queue: usize,
     pub state_dir: Option<PathBuf>,
-    pub max_deferred: usize,
 }
 
 impl Default for Options {
@@ -33,7 +32,6 @@ impl Default for Options {
         Self {
             queue: Deps::DEFAULT_QUEUE,
             state_dir: None,
-            max_deferred: Deps::DEFAULT_MAX_DEFERRED,
         }
     }
 }
@@ -50,7 +48,6 @@ fn build(
     }));
     deps.queue = options.queue;
     deps.state_dir = options.state_dir.clone();
-    deps.max_deferred = options.max_deferred;
     Service::new(spy.clone(), me.clone(), deps)
 }
 
@@ -126,7 +123,7 @@ impl Rig {
         rig
     }
 
-    /// A peer's daemon as the sidecar there would set it up: both topics registered and a live
+    /// A peer's daemon as the sidecar there would set it up: the topic registered and a live
     /// subscription. Returns its events.
     pub async fn listen(&self, node: &FakeNode) -> super::Events {
         for registration in REGISTRATIONS {
@@ -137,7 +134,7 @@ impl Rig {
             };
             node.set_topic(spec).await.expect("set_topic");
         }
-        node.subscribe(&[TOPIC_FRIENDS.to_owned(), TOPIC_OWN.to_owned()])
+        node.subscribe(&[TOPIC_FRIENDS.to_owned()])
             .await
             .expect("subscribe")
     }
@@ -225,7 +222,7 @@ pub fn forget(node: &FakeNode) -> ForgetPeerParams {
     }
 }
 
-/// A friend removal: it waits for the queued messages.
+/// A friend removal.
 pub fn forget_remove(node: &FakeNode) -> ForgetPeerParams {
     ForgetPeerParams {
         cause: Cause::Remove,

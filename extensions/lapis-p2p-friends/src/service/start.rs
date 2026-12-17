@@ -15,7 +15,7 @@ use super::status::{AppMessages, Problem, Status};
 use super::{Notification, Shared, RETRY_AFTER};
 use crate::channel::{AppChannel, ChannelError, Pairing, PeerId, Role, TopicSpec};
 use crate::contract::notify::TransportIdsParams;
-use crate::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS, TOPIC_OWN};
+use crate::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS};
 use crate::contract::TransportId;
 use crate::error::ErrorCode;
 
@@ -121,7 +121,7 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                 }
             }
         }
-        let topics = [TOPIC_FRIENDS.to_owned(), TOPIC_OWN.to_owned()];
+        let topics = [TOPIC_FRIENDS.to_owned()];
         let mut events = match self.channel.subscribe(&topics).await {
             Ok(events) => events,
             Err(e) => {

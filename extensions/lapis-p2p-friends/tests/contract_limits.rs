@@ -8,8 +8,8 @@ use lapis_p2p_friends::contract::topics::{is_valid_topic, REGISTRATIONS};
 use lapis_p2p_friends::contract::transport::is_valid_kind;
 use lapis_p2p_friends::contract::wrapper::{decode, encode, from_base64, to_base64};
 use lapis_p2p_friends::contract::{
-    check_message_len, check_ttl, topic_for_scope, TransportId, MAX_APP_DATA_BYTES,
-    MAX_MESSAGE_BYTES, MAX_TTL_SECONDS, TOPIC_FRIENDS, TOPIC_OWN,
+    check_message_len, check_ttl, TransportId, MAX_APP_DATA_BYTES, MAX_MESSAGE_BYTES,
+    MAX_TTL_SECONDS, TOPIC_FRIENDS,
 };
 use lapis_p2p_friends::error::ErrorCode;
 use serde_json::json;
@@ -104,7 +104,6 @@ fn base64_decode_rejects_url_alphabet_and_garbage() {
 #[test]
 fn topics_match_the_p2p_topic_pattern() {
     assert!(is_valid_topic(TOPIC_FRIENDS));
-    assert!(is_valid_topic(TOPIC_OWN));
     assert!(is_valid_topic("0a"));
     assert!(is_valid_topic(&"a".repeat(64)));
     for bad in ["", "-a", ".a", "Lapis", "a b", "a_b", "é"] {
@@ -114,10 +113,7 @@ fn topics_match_the_p2p_topic_pattern() {
 }
 
 #[test]
-fn topic_follows_scope_not_role() {
-    assert_eq!(topic_for_scope(Scope::Own), TOPIC_OWN);
-    assert_eq!(topic_for_scope(Scope::Friend), TOPIC_FRIENDS);
-    // The wire spelling is lowercase.
+fn scope_is_spelled_in_lowercase() {
     assert_eq!(serde_json::to_value(Scope::Own).unwrap(), json!("own"));
     assert_eq!(
         serde_json::to_value(Scope::Friend).unwrap(),
@@ -126,15 +122,9 @@ fn topic_follows_scope_not_role() {
 }
 
 #[test]
-fn registrations_give_friends_three_roles_and_own_two() {
-    let friends = REGISTRATIONS
-        .iter()
-        .find(|r| r.topic == TOPIC_FRIENDS)
-        .unwrap();
-    let own = REGISTRATIONS.iter().find(|r| r.topic == TOPIC_OWN).unwrap();
-    assert_eq!(friends.roles, ["restricted", "full", "admin"]);
-    assert_eq!(own.roles, ["full", "admin"]);
-    assert_eq!(REGISTRATIONS.len(), 2);
+fn the_only_registration_gives_friends_three_roles() {
+    assert_eq!(REGISTRATIONS[0].topic, TOPIC_FRIENDS);
+    assert_eq!(REGISTRATIONS[0].roles, ["restricted", "full", "admin"]);
 }
 
 #[test]

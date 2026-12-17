@@ -39,7 +39,7 @@ async fn friend_received_has_transport_and_message_only() {
 async fn friend_peer_seen_omits_last_seen_when_unknown() {
     let mut host = HostSim::new();
     host.started().await;
-    // The own device (role full) is in scope from the start.
+    // A connected peer is reported from the start.
     host.wait_until(|m| m.iter().any(|v| v["method"] == "friend.peerSeen"))
         .await;
     let seen = host.notifications("friend.peerSeen");
@@ -108,9 +108,8 @@ async fn an_incoming_friend_message_reaches_the_host_through_the_wire() {
         .send(host.me.id(), "lapis.friends", encode(&big), now())
         .await
         .unwrap();
-    // The own device uses the own-device topic.
     host.own
-        .send(host.me.id(), "lapis.friends.own", encode(b"own"), now())
+        .send(host.me.id(), "lapis.friends", encode(b"second"), now())
         .await
         .unwrap();
     host.wait_until(|m| {

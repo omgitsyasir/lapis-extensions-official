@@ -7,7 +7,6 @@ mod support;
 use std::path::Path;
 
 use lapis_p2p_friends::channel::{AppChannel, Role};
-use lapis_p2p_friends::contract::forget::Cause;
 use lapis_p2p_friends::fake::FakeNode;
 use lapis_p2p_friends::service::forget_store;
 use lapis_p2p_friends::wire::{MAX_IN_FLIGHT, MAX_WAITING};
@@ -35,18 +34,14 @@ fn cancel_line(id: i64) -> String {
     json!({"jsonrpc": "2.0", "method": "$/cancel", "params": {"id": id}}).to_string()
 }
 
-fn stored(dir: &Path) -> Vec<(String, Cause)> {
+fn stored(dir: &Path) -> Vec<String> {
     let found = forget_store::load(dir, &|line| panic!("{line}"));
-    found
-        .into_iter()
-        .map(|(peer, record)| (peer.to_string(), record.cause))
-        .collect()
+    found.iter().map(ToString::to_string).collect()
 }
 
 fn friend_is_recorded(dir: &TempDir) {
     let found = stored(dir.path());
-    let friend = ("FRIEND-0002".to_owned(), Cause::Block);
-    assert!(found.contains(&friend), "{found:?}");
+    assert!(found.iter().any(|p| p == "FRIEND-0002"), "{found:?}");
 }
 
 async fn role_of(host: &HostSim, node: &FakeNode) -> Option<Role> {
@@ -80,7 +75,7 @@ async fn a_forget_cancelled_before_it_first_runs_is_made_after_a_restart() {
     host.raw(&lines.join("\n")).await;
     host.settle().await;
     assert!(answer(&host, ID).is_none());
-    assert_eq!(host.spy.removal_calls(), (0, 0), "it must not have run");
+    assert_eq!(host.spy.removal_calls(), 0, "it must not have run");
     removed_after_a_restart(host, &dir, true).await;
 }
 
@@ -99,7 +94,7 @@ async fn a_cancelled_forget_is_retried_without_a_restart() {
 async fn a_forget_right_before_shutdown_is_made_after_a_restart() {
     let (mut host, dir) = started().await;
     // It cannot finish while the sidecar winds down.
-    let _held = host.spy.hold_snapshots();
+    let _held = host.spy.hold_removes();
     let shutdown = json!({"jsonrpc": "2.0", "method": "shutdown"});
     let lines = [
         forget_line(ID, "FRIEND-0002", "block"),
@@ -108,22 +103,6 @@ async fn a_forget_right_before_shutdown_is_made_after_a_restart() {
     host.raw(&lines.join("\n")).await;
     host.closed().await;
     removed_after_a_restart(host, &dir, false).await;
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_forget_dropped_while_it_reads_the_daemon_is_made_after_a_restart() {
-    for cancelled in [true, false] {
-        let (mut host, dir) = started().await;
-        let _held = host.spy.hold_snapshots();
-        host.raw(&forget_line(ID, "FRIEND-0002", "block")).await;
-        host.settle().await;
-        assert_eq!(host.spy.removal_calls(), (1, 0));
-        if cancelled {
-            host.raw(&cancel_line(ID)).await;
-            host.settle().await;
-        }
-        removed_after_a_restart(host, &dir, true).await;
-    }
 }
 
 #[tokio::test(start_paused = true)]
@@ -154,7 +133,7 @@ async fn a_forget_dropped_while_it_waits_for_the_peer_lock_is_made_after_a_resta
         host.settle().await;
         host.raw(&forget_line(ID, "FRIEND-0002", "block")).await;
         host.settle().await;
-        assert_eq!(host.spy.removal_calls(), (1, 1), "the second one waits");
+        assert_eq!(host.spy.removal_calls(), 1, "the second one waits");
         friend_is_recorded(&dir);
         if cancelled {
             host.raw(&cancel_line(ID)).await;
@@ -185,7 +164,7 @@ async fn a_forget_dropped_while_it_waits_for_a_slot_is_made_after_a_restart() {
         host.raw(&forget_line(ID, "FRIEND-0002", "block")).await;
         host.settle().await;
         assert!(answer(&host, ID).is_none());
-        assert_eq!(host.spy.removal_calls(), (0, 0), "it waits for a slot");
+        assert_eq!(host.spy.removal_calls(), 0, "it waits for a slot");
         if cancelled {
             host.raw(&cancel_line(ID)).await;
             host.settle().await;
@@ -203,7 +182,7 @@ async fn a_forget_refused_as_busy_is_still_recorded_and_made() {
         host.settle().await;
         let refused = answer(&host, ID).expect("refused at once");
         assert_eq!(refused["error"]["data"]["code"], "friends.busy");
-        assert_eq!(host.spy.removal_calls(), (0, 0));
+        assert_eq!(host.spy.removal_calls(), 0);
         friend_is_recorded(&dir);
         if restart {
             removed_after_a_restart(host, &dir, true).await;
@@ -216,7 +195,7 @@ async fn a_forget_refused_as_busy_is_still_recorded_and_made() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_dropped_forget_of_an_own_device_removes_nothing() {
+async fn a_dropped_forget_of_a_full_peer_removes_nothing() {
     let (mut host, dir) = started().await;
     let lines = [forget_line(ID, "OWN-0004", "block"), cancel_line(ID)];
     host.raw(&lines.join("\n")).await;
@@ -227,41 +206,7 @@ async fn a_dropped_forget_of_an_own_device_removes_nothing() {
     host.started().await;
     assert!(stored(dir.path()).is_empty());
     assert_eq!(role_of(&host, &host.own).await, Some(Role::full()));
-    assert_eq!(host.spy.removal_calls().1, 0);
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_dropped_removal_does_not_weaken_a_dropped_block() {
-    let (mut host, dir) = started().await;
-    let lines = [
-        forget_line(ID, "FRIEND-0002", "block"),
-        cancel_line(ID),
-        forget_line(ID + 1, "FRIEND-0002", "remove"),
-        cancel_line(ID + 1),
-    ];
-    host.raw(&lines.join("\n")).await;
-    host.settle().await;
-    removed_after_a_restart(host, &dir, true).await;
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_dropped_removal_still_waits_for_the_queued_messages() {
-    let (mut host, dir) = started().await;
-    host.net.set_online(&host.friend, false);
-    let params = send_params(&["FRIEND-0002"], "aGk=", Some(3600));
-    host.request("friend.send", params).await;
-    let lines = [forget_line(ID, "FRIEND-0002", "remove"), cancel_line(ID)];
-    host.raw(&lines.join("\n")).await;
-    host.settle().await;
-    host.shutdown().await.unwrap();
-    host.restart();
-    host.started().await;
-    assert_eq!(role_of(&host, &host.friend).await, Some(Role::restricted()));
-    let _inbox = host.listen(&host.friend).await;
-    host.net.set_online(&host.friend, true);
-    host.settle().await;
-    assert_eq!(role_of(&host, &host.friend).await, None);
-    assert!(stored(dir.path()).is_empty());
+    assert_eq!(host.spy.removal_calls(), 1);
 }
 
 #[tokio::test(start_paused = true)]
@@ -272,7 +217,7 @@ async fn a_waiting_forget_is_not_taken_by_a_retry() {
     host.settle().await;
     // Past the retry time of its record (5 s), with every slot busy until the sends give up (10 s).
     advance(6).await;
-    assert_eq!(host.spy.removal_calls(), (0, 0));
+    assert_eq!(host.spy.removal_calls(), 0);
     let answered = host.response(ID).await;
     assert_eq!(answered["result"], json!({ "removed": true }));
     assert!(stored(dir.path()).is_empty());

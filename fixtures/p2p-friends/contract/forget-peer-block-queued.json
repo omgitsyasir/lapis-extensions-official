@@ -1,6 +1,6 @@
 {
   "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
-  "description": "forgetPeer without a cause is a block: the queued message is cancelled and the friend removed at once.",
+  "description": "forgetPeer without a cause removes a friend with a message still queued at once.",
   "direction": "host-sidecar",
   "exchange": [
     {"send": {"jsonrpc": "2.0", "id": 2, "method": "friend.send", "params": {"userId": "user-1", "transportIds": [{"kind": "p2p", "id": "FRIEND-0002"}], "scope": "friend", "message": "aGVsbG8=", "ttlSeconds": 604800}}},

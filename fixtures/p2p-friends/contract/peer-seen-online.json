@@ -1,6 +1,6 @@
 {
   "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
-  "description": "friend.peerSeen: an own device (a peer the user made full) that is online at start is reported; lastSeenAtMs is absent while unknown.",
+  "description": "friend.peerSeen: a peer that is online at start is reported; lastSeenAtMs is absent while unknown.",
   "direction": "host-sidecar",
   "exchange": [
     {

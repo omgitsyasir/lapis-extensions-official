@@ -18,7 +18,6 @@ async fn forget_peer_is_served_on_the_wire() {
         .request("friend.forgetPeer", transport("OWN-0004"))
         .await;
     assert_eq!(answer["result"], json!({ "removed": false }));
-    // `deferred` is absent when false.
     let answer = host
         .request("friend.forgetPeer", transport("FRIEND-0002"))
         .await;
@@ -61,7 +60,7 @@ async fn forget_peer_with_an_unknown_or_null_cause_is_32602_bad_request() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_failed_block_is_32000_friends_unavailable_retryable() {
+async fn a_failed_removal_is_32000_friends_unavailable_retryable() {
     let mut host = HostSim::new();
     host.started().await;
     *host.spy.remove_error.lock().unwrap() = Some(RemoveError::Unavailable);
@@ -74,4 +73,19 @@ async fn a_failed_block_is_32000_friends_unavailable_retryable() {
         json!({ "code": "friends.unavailable", "retryable": true })
     );
     assert_eq!(host.me.peers().await.unwrap().len(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn forget_peer_behaves_the_same_for_both_causes_and_without_one() {
+    for cause in [Some("block"), Some("remove"), None] {
+        let mut host = HostSim::new();
+        host.started().await;
+        let mut params = transport("FRIEND-0002");
+        if let Some(cause) = cause {
+            params["cause"] = json!(cause);
+        }
+        let answer = host.request("friend.forgetPeer", params).await;
+        assert_eq!(answer["result"], json!({ "removed": true }), "{cause:?}");
+        assert_eq!(host.me.peers().await.unwrap().len(), 1, "{cause:?}");
+    }
 }

@@ -22,7 +22,7 @@ What a file needs around it (a peer that is offline, a daemon without app messag
 waiting at start, an invite made by another device) is a Rust table in
 `extensions/lapis-p2p-friends/tests/support/setup.rs`, keyed by file name; the default world is
 this device `ME-0001`, a restricted friend `FRIEND-0002` that is online and listening, a
-stranger `FRIENDTWO-0003` and an own device `OWN-0004`. The same table lists, per file, the
+stranger `FRIENDTWO-0003` and a full peer `OWN-0004`. The same table lists, per file, the
 fields that vary and are not compared (for example the pairing text a device makes, or an
 error's human message); the files hold a concrete value there. The replay overwrites
 `params.pairing` of a `friend.pairAccept` send with the invite it created, when the table names
@@ -41,7 +41,7 @@ replay's.
 `send-app-messages-missing-unreachable`, `send-own-scope-to-friend-unreachable`, `pair-start`, `pair-accept`, `pair-accept-rejected`,
 `received`, `peer-seen-online`, `peer-seen-offline`, `peer-seen-last-seen`, `transport-ids`,
 `status-ok`, `status-app-messages-missing`, `forget-peer-restricted`, `forget-peer-own`,
-`forget-peer-unknown`, `forget-peer-deferred`, `forget-peer-block-queued`, `forget-peer-bad-cause`. `tests/contract_fixtures.rs` lists the folder against
+`forget-peer-unknown`, `forget-peer-remove-queued`, `forget-peer-block-queued`, `forget-peer-bad-cause`. `tests/contract_fixtures.rs` lists the folder against
 a constant and against the setup table, both ways; `tests/contract_replay.rs` replays every file through `serve()` against the fake and
 checks that every `friend.*` method and notification of the contract is covered.
 

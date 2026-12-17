@@ -1,5 +1,5 @@
-//! A stream of events that never pauses starves neither the rechecks, the retries nor the
-//! state re-send.
+//! A stream of events that never pauses starves neither the retries nor the state
+//! re-send.
 
 mod support;
 
@@ -51,32 +51,6 @@ async fn removed_under_load(rig: &Rig) -> bool {
         }
     }
     false
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_constant_event_stream_does_not_starve_the_recheck() {
-    let rig = merged(Options::default()).await;
-    rig.net.set_online(&rig.friend, false);
-    rig.service
-        .send(params(&[&rig.friend], b"bye", Some(3600)))
-        .await
-        .unwrap();
-    let held = rig
-        .service
-        .forget_peer(forget_remove(&rig.friend))
-        .await
-        .unwrap();
-    assert!(held.deferred);
-    // A cancel sends no event: only the recheck notices.
-    for id in rig.me.queued_ids(rig.friend.id()).await.unwrap() {
-        rig.me.cancel(&id).unwrap();
-    }
-    settle().await;
-    let load = producer(&rig.spy);
-    tokio::time::advance(std::time::Duration::from_secs(61)).await;
-    let removed = removed_under_load(&rig).await;
-    load.abort();
-    assert!(removed);
 }
 
 #[tokio::test(start_paused = true)]

@@ -1,6 +1,6 @@
 {
   "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
-  "description": "friend.send with scope own to a restricted friend: own content is never sent to a peer that is not an own device, so the result is unreachable.",
+  "description": "friend.send with scope own: nothing is sent, the result is unreachable.",
   "direction": "host-sidecar",
   "exchange": [
     {

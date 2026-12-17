@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use lapis_p2p_friends::channel::{AppChannel, Role, TopicSpec};
-use lapis_p2p_friends::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS, TOPIC_OWN};
+use lapis_p2p_friends::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS};
 use lapis_p2p_friends::fake::{FakeNet, FakeNode};
 use lapis_p2p_friends::{serve, WireDeps};
 use serde_json::{json, Value};
@@ -244,7 +244,7 @@ impl HostSim {
         self.settle().await;
     }
 
-    /// A peer's daemon as the sidecar there would set it up: both topics and a subscription.
+    /// A peer's daemon as the sidecar there would set it up: the topic and a subscription.
     pub async fn listen(&self, node: &FakeNode) -> Events {
         for registration in REGISTRATIONS {
             let roles = registration.roles.iter().map(|r| Role::new(*r)).collect();
@@ -254,7 +254,7 @@ impl HostSim {
             };
             node.set_topic(spec).await.expect("set_topic");
         }
-        node.subscribe(&[TOPIC_FRIENDS.to_owned(), TOPIC_OWN.to_owned()])
+        node.subscribe(&[TOPIC_FRIENDS.to_owned()])
             .await
             .expect("subscribe")
     }

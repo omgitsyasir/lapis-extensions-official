@@ -1,4 +1,4 @@
-//! While a forget is not finished (held back or retrying) nothing is sent or queued to the
+//! While a forget is not finished nothing is sent or queued to the
 //! peer and nothing from it reaches core.
 
 mod support;
@@ -6,7 +6,6 @@ mod support;
 use std::time::Duration;
 
 use lapis_p2p_friends::channel::{AppChannel, Pairing, RemoveError, Role};
-use lapis_p2p_friends::contract::forget::Cause;
 use lapis_p2p_friends::contract::pair::PairAcceptParams;
 use lapis_p2p_friends::contract::topics::TOPIC_FRIENDS;
 use lapis_p2p_friends::contract::wrapper::encode;
@@ -36,15 +35,6 @@ async fn retrying(rig: &Rig) {
     settle().await;
 }
 
-/// A friend removal held back for one queued message.
-async fn deferred(rig: &Rig) {
-    rig.net.set_online(&rig.friend, false);
-    send(rig, Some(3600)).await;
-    let held = rig.service.forget_peer(forget_remove(&rig.friend)).await;
-    assert!(held.unwrap().deferred);
-    settle().await;
-}
-
 async fn send(rig: &Rig, ttl: Option<u64>) -> Vec<TransportState> {
     let sent = rig.service.send(params(&[&rig.friend], b"hi", ttl)).await;
     states(&sent.unwrap())
@@ -63,20 +53,7 @@ fn said(rig: &Rig, what: &str) -> usize {
 }
 
 #[tokio::test(start_paused = true)]
-async fn send_to_a_deferred_peer_is_unreachable_and_nothing_is_sent() {
-    let rig = Rig::started().await;
-    deferred(&rig).await;
-    let queued = rig.me.queued_ids(rig.friend.id()).await.unwrap();
-    let twice = params(&[&rig.friend, &rig.friend], b"more", Some(3600));
-    let result = rig.service.send(twice).await.unwrap();
-    assert_eq!(states(&result), [TransportState::Unreachable; 2]);
-    assert_eq!(rig.spy.sent().len(), 1);
-    assert_eq!(rig.me.queued_ids(rig.friend.id()).await.unwrap(), queued);
-    assert_eq!(said(&rig, "not sent to a peer that is being forgotten"), 1);
-}
-
-#[tokio::test(start_paused = true)]
-async fn send_to_a_retrying_peer_is_unreachable_and_nothing_is_sent() {
+async fn send_to_a_pending_peer_is_unreachable_and_nothing_is_sent() {
     let rig = Rig::started().await;
     let mut inbox = rig.listen(&rig.friend).await;
     retrying(&rig).await;
@@ -84,26 +61,20 @@ async fn send_to_a_retrying_peer_is_unreachable_and_nothing_is_sent() {
         assert_eq!(send(&rig, ttl).await, [TransportState::Unreachable]);
     }
     assert!(rig.spy.sent().is_empty());
-    assert!(rig.me.queued_ids(rig.friend.id()).await.unwrap().is_empty());
+    assert!(rig.me.pending().unwrap().is_empty());
     assert!(bodies(&mut inbox).is_empty());
     assert_eq!(said(&rig, "not sent to a peer that is being forgotten"), 2);
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_message_from_a_pending_peer_never_reaches_core() {
-    for held_back in [false, true] {
-        let mut rig = Rig::started().await;
-        if held_back {
-            deferred(&rig).await;
-        } else {
-            retrying(&rig).await;
-        }
-        rig.drain();
-        friend_writes(&rig).await;
-        assert!(Rig::received(&rig.drain()).is_empty(), "{held_back}");
-        assert_eq!(said(&rig, "from a peer that is being forgotten"), 1);
-        assert_eq!(said(&rig, "FRIEND-0002"), 0);
-    }
+    let mut rig = Rig::started().await;
+    retrying(&rig).await;
+    rig.drain();
+    friend_writes(&rig).await;
+    assert!(Rig::received(&rig.drain()).is_empty());
+    assert_eq!(said(&rig, "from a peer that is being forgotten"), 1);
+    assert_eq!(said(&rig, "FRIEND-0002"), 0);
 }
 
 #[tokio::test(start_paused = true)]
@@ -133,7 +104,7 @@ async fn a_pending_peer_gets_no_peer_seen() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_queued_send_in_flight_when_the_block_lands_is_never_delivered() {
+async fn a_queued_send_in_flight_when_a_forget_lands_is_never_delivered() {
     let rig = Rig::started().await;
     rig.net.set_online(&rig.friend, false);
     *rig.spy.send_delay.lock().unwrap() = Some(Duration::from_secs(10));
@@ -146,11 +117,10 @@ async fn a_queued_send_in_flight_when_the_block_lands_is_never_delivered() {
     let block = forget(&rig.friend);
     let blocking = tokio::spawn(async move { service.forget_peer(block).await });
     settle().await;
-    // It is queued after the cancels, while the peer is still trusted.
+    // It is queued while the peer is still trusted.
     advance(10).await;
     let sent = sending.await.unwrap().unwrap();
     assert_eq!(states(&sent), [TransportState::Queued]);
-    assert!(rig.spy.cancelled().is_empty());
 
     release.send(()).unwrap();
     assert!(blocking.await.unwrap().unwrap().removed);
@@ -178,7 +148,7 @@ async fn a_message_received_while_the_block_runs_is_dropped() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn re_pairing_cancels_a_retrying_block_and_the_peer_is_reachable_again() {
+async fn accepting_the_invite_of_a_pending_peer_makes_it_reachable_again() {
     let mut rig = Rig::started().await;
     let mut inbox = rig.listen(&rig.friend).await;
     retrying(&rig).await;
@@ -196,13 +166,15 @@ async fn re_pairing_cancels_a_retrying_block_and_the_peer_is_reachable_again() {
     advance(3600).await;
     assert_eq!(role_of(&rig, &rig.friend).await, Some(Role::restricted()));
     // The failed block, then the removal made before pairing.
-    assert_eq!(rig.spy.removal_calls().1, 2);
+    assert_eq!(rig.spy.removal_calls(), 2);
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_forget_that_lands_before_the_spawned_send_runs_sends_nothing() {
     let rig = Rig::started().await;
     let release = rig.spy.hold_peers();
+    // Held, so that the record is still there when the spawned task runs.
+    let remove = rig.spy.hold_removes();
     let service = rig.service.clone();
     let message = params(&[&rig.friend], b"late", None);
     let sending = tokio::spawn(async move { service.send(message).await });
@@ -216,11 +188,12 @@ async fn a_forget_that_lands_before_the_spawned_send_runs_sends_nothing() {
     let sent = sending.await.unwrap().unwrap();
     assert_eq!(states(&sent), [TransportState::Unreachable]);
     assert!(rig.spy.sent().is_empty());
+    remove.send(()).unwrap();
     assert!(blocking.await.unwrap().unwrap().removed);
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_pending_block_survives_a_restart_and_still_refuses_sends() {
+async fn a_pending_forget_survives_a_restart_and_still_refuses_sends() {
     let dir = tempfile::tempdir().unwrap();
     let mut rig = Rig::with(Options {
         state_dir: Some(dir.path().to_path_buf()),
@@ -231,8 +204,7 @@ async fn a_pending_block_survives_a_restart_and_still_refuses_sends() {
     retrying(&rig).await;
     rig.restart().await;
     let stored = forget_store::load(dir.path(), &|line| panic!("{line}"));
-    let block = forget_store::Record::due(Cause::Block);
-    assert_eq!(stored.get(rig.friend.id()), Some(&block));
+    assert!(stored.contains(rig.friend.id()));
     assert_eq!(send(&rig, Some(3600)).await, [TransportState::Unreachable]);
     assert!(rig.spy.sent().is_empty());
     rig.drain();

@@ -125,7 +125,6 @@ async fn peers_list_maps_role_state_and_online() {
     );
     assert_eq!(peers[0].name, "Friend");
     assert_eq!(peers[0].last_seen_at_ms, None);
-    assert!(peers[1].role.is_own());
     // The wrapped form is read too.
     let daemon = ScriptedDaemon::new().answer("v1.peers.list", json!({ "peers": list }));
     let (channel, _events) = channel_over(&daemon, ME);
@@ -263,24 +262,4 @@ async fn blocking_daemon_calls_do_not_stall_the_async_runtime() {
     let (peers, ticks) = tokio::join!(channel.peers(), ticker);
     assert_eq!(ticks, 50);
     assert!(peers.unwrap().is_empty());
-}
-
-#[tokio::test(start_paused = true)]
-async fn queued_ids_is_a_gated_stub_and_never_calls_the_daemon_for_app_messages() {
-    for (features, answer) in [
-        ("transfer", ChannelError::Missing),
-        ("app.messages", ChannelError::Unsupported),
-    ] {
-        let daemon = ScriptedDaemon::new().answer("v1.capabilities", capabilities(&[features]));
-        let (channel, _events) = channel_over(&daemon, ME);
-        assert_eq!(channel.queued_ids(&pid(FRIEND)).await, Err(answer));
-        assert_eq!(daemon.calls(), ["v1.capabilities"]);
-    }
-    let daemon =
-        ScriptedDaemon::new().fail("v1.capabilities", RpcError::Unavailable("gone".into()));
-    let (channel, _events) = channel_over(&daemon, ME);
-    assert_eq!(
-        channel.queued_ids(&pid(FRIEND)).await,
-        Err(ChannelError::Unavailable)
-    );
 }

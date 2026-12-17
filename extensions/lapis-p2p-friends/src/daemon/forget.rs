@@ -1,25 +1,15 @@
-//! Check-and-remove of a peer: `v1.config.get {withVersion}` and
-//! `v1.peers.remove {deviceId, ifVersion}` (lapis-p2p v0.2.0 A6).
+//! The removal of a `restricted` peer: `v1.peers.remove {deviceId, ifRole: "restricted"}`
+//! (lapis-p2p v0.2.0), where the daemon checks the role and removes in one step.
 //!
-//! An older daemon decodes strictly and refuses `withVersion`: it cannot check and remove in one
-//! step, so nothing is ever removed there.
-
-use std::collections::BTreeMap;
+//! An older daemon decodes strictly and refuses `ifRole`, so nothing is ever removed there.
+//! A refusal carries no typed reason here: `v1.config.get {}` explains it, and no second
+//! removal is ever tried.
 
 use lapis_p2p::daemon::RpcError;
 use serde_json::{json, Value};
 
 use super::DaemonChannel;
-use crate::channel::{PeerId, RemoveError, Role, RoleSnapshot, INVALID};
-
-/// `-32002`: the config is no longer at `ifVersion`.
-const CONFLICT: i64 = -32002;
-/// Hex characters of a config version.
-const VERSION_LEN: usize = 16;
-
-fn is_version(text: &str) -> bool {
-    text.len() == VERSION_LEN && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-}
+use crate::channel::{PeerId, RemoveError, Role, INVALID};
 
 /// The role of one `peers` entry of the config, which leaves `restricted` out.
 fn role_of(entry: &Value) -> Role {
@@ -32,23 +22,6 @@ fn role_of(entry: &Value) -> Role {
     }
 }
 
-/// A `{version, value}` result; `None` without a config version. No `peers` means no peers.
-fn parse_snapshot(result: &Value) -> Option<RoleSnapshot> {
-    let version = result.get("version")?.as_str().filter(|v| is_version(v))?;
-    let peers = result.pointer("/value/peers").and_then(Value::as_array);
-    let mut roles = BTreeMap::new();
-    for entry in peers.into_iter().flatten() {
-        let id = entry.get("deviceId").and_then(Value::as_str);
-        if let Some(id) = id.and_then(PeerId::parse) {
-            roles.insert(id, role_of(entry));
-        }
-    }
-    Some(RoleSnapshot {
-        version: version.to_owned(),
-        roles,
-    })
-}
-
 fn other(e: RpcError) -> RemoveError {
     match e {
         RpcError::Unavailable(_) => RemoveError::Unavailable,
@@ -56,34 +29,44 @@ fn other(e: RpcError) -> RemoveError {
     }
 }
 
-impl DaemonChannel {
-    pub(super) async fn daemon_role_snapshot(&self) -> Result<RoleSnapshot, RemoveError> {
-        let params = json!({ "withVersion": true });
-        let result = self.call("v1.config.get", params).await;
-        let result = result.map_err(|e| match e {
-            RpcError::Rpc { code: INVALID, .. } => RemoveError::Unsupported,
-            e => other(e),
-        })?;
-        parse_snapshot(&result).ok_or(RemoveError::Unsupported)
+/// Why a removal refused with `code` was refused, as the config tells it.
+fn explain(config: &Value, peer: &PeerId, code: i64, message: String) -> RemoveError {
+    let peers = match config.get("peers") {
+        Some(Value::Array(entries)) => entries.as_slice(),
+        Some(Value::Null) => &[],
+        _ => return RemoveError::Failed { code, message },
+    };
+    let id = Some(peer.as_str());
+    let mut own = peers
+        .iter()
+        .filter(|entry| entry.get("deviceId").and_then(Value::as_str) == id)
+        .peekable();
+    if own.peek().is_none() {
+        RemoveError::NotFound
+    } else if own.any(|entry| !role_of(entry).is_restricted()) {
+        RemoveError::NotRestricted
+    } else if code == INVALID {
+        RemoveError::Unsupported
+    } else {
+        RemoveError::Failed { code, message }
     }
+}
 
-    pub(super) async fn daemon_remove_peer_if(
+impl DaemonChannel {
+    pub(super) async fn daemon_remove_restricted_peer(
         &self,
         peer: &PeerId,
-        version: &str,
     ) -> Result<(), RemoveError> {
-        // The daemon reads an empty `ifVersion` as "no check": never send one.
-        if !is_version(version) {
-            return Err(RemoveError::Unsupported);
-        }
-        let params = json!({ "deviceId": peer.as_str(), "ifVersion": version });
+        let params = json!({ "deviceId": peer.as_str(), "ifRole": "restricted" });
         match self.call("v1.peers.remove", params).await {
             Ok(_) => {
                 self.forget_pair(peer);
                 Ok(())
             }
-            Err(RpcError::Rpc { code: CONFLICT, .. }) => Err(RemoveError::Stale),
-            Err(RpcError::Rpc { code: INVALID, .. }) => Err(RemoveError::NotFound),
+            Err(RpcError::Rpc { code, message }) => {
+                let config = self.call("v1.config.get", json!({})).await;
+                Err(explain(&config.map_err(other)?, peer, code, message))
+            }
             Err(e) => Err(other(e)),
         }
     }

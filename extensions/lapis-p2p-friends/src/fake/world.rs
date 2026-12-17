@@ -33,18 +33,6 @@ pub struct Subscriber {
 const DEDUP_LEN: usize = 1024;
 const DEDUP_AGE: Duration = Duration::from_secs(600);
 
-/// A config edit that lands between a role check and the removal
-/// ([`FakeNet::race_next_remove`](super::FakeNet::race_next_remove)).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum RaceEdit {
-    /// The named peer gets this role.
-    SetRole(Role),
-    /// The named peer is removed.
-    Unpair,
-    /// Another device is paired (an edit that does not touch the named peer).
-    AddPeer(PeerId),
-}
-
 pub struct NodeState {
     pub name: String,
     /// Reachable by the other nodes (the network side).
@@ -57,12 +45,8 @@ pub struct NodeState {
     pub never_acks: bool,
     /// The role this node grants each paired peer.
     pub peers: BTreeMap<PeerId, Role>,
-    /// Counts the peer edits of this node's config.
-    pub config_version: u64,
-    /// The daemon has config versions (v0.2.0 A6).
-    pub cas: bool,
-    /// One is applied at the start of each `remove_peer_if`, in order.
-    pub races: VecDeque<(PeerId, RaceEdit)>,
+    /// The daemon can remove a peer only if it has a given role (v0.2.0).
+    pub conditional_remove: bool,
     pub topics: Topics,
     pub subscribers: Vec<Subscriber>,
     /// Receiver dedup of message ids, per sending peer.
@@ -100,35 +84,29 @@ impl World {
             app_messages: true,
             never_acks: false,
             peers: BTreeMap::new(),
-            config_version: 0,
-            cas: true,
-            races: VecDeque::new(),
+            conditional_remove: true,
             topics: Topics::default(),
             subscribers: Vec::new(),
             seen: HashMap::new(),
         });
     }
 
-    /// Applies the next queued racing edit of `owner`, if any.
-    pub fn apply_race(&mut self, owner: &PeerId) {
-        let Some(node) = self.nodes.get_mut(owner) else {
-            return;
-        };
-        let Some((peer, edit)) = node.races.pop_front() else {
-            return;
-        };
-        match edit {
-            RaceEdit::SetRole(role) => {
-                node.peers.insert(peer, role);
-            }
-            RaceEdit::Unpair => {
-                node.peers.remove(&peer);
-            }
-            RaceEdit::AddPeer(other) => {
-                node.peers.entry(other).or_insert_with(Role::restricted);
-            }
+    /// `owner` stops trusting `peer`: what it queued for that peer is dropped with it.
+    pub fn drop_peer(&mut self, owner: &PeerId, peer: &PeerId) {
+        if let Some(node) = self.nodes.get_mut(owner) {
+            node.peers.remove(peer);
         }
-        node.config_version += 1;
+        for msg in self.queues.drop_queue(owner, peer) {
+            self.emit(
+                owner,
+                ChannelEvent::Expired {
+                    id: msg.id,
+                    device_id: peer.clone(),
+                    topic: msg.topic,
+                    reason: "peer removed".into(),
+                },
+            );
+        }
         self.emit(owner, ChannelEvent::PeersChanged);
     }
 

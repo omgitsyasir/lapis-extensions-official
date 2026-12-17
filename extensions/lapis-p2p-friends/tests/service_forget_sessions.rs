@@ -7,9 +7,8 @@ use std::path::Path;
 use std::sync::atomic::Ordering;
 
 use lapis_p2p_friends::channel::{AppChannel, RemoveError, Role};
-use lapis_p2p_friends::contract::forget::Cause;
 use lapis_p2p_friends::fake::FakeNode;
-use lapis_p2p_friends::service::forget_store::{self, Record, Records};
+use lapis_p2p_friends::service::forget_store::{self, Records};
 use support::rig::*;
 use support::*;
 
@@ -49,7 +48,7 @@ async fn a_stored_forget_is_made_although_no_session_starts() {
     for topics in [true, false] {
         let dir = tempfile::tempdir().unwrap();
         let friend = pid("FRIEND-0002");
-        let records = Records::from([(friend, Record::due(Cause::Block))]);
+        let records = Records::from([friend]);
         std::fs::create_dir_all(dir.path().join("friends")).unwrap();
         forget_store::save(dir.path(), &records).unwrap();
         let rig = broken(topics, Some(dir.path()));
@@ -83,6 +82,6 @@ async fn retries_keep_their_delays_while_no_session_starts() {
     assert!(rig.service.forget_peer(forget(&rig.friend)).await.is_err());
     run_for(3600).await;
     // The request and about 0, 5, 35, 95, 395, 1295 and 3095 s; not one per session.
-    let tries = rig.spy.removal_calls().1;
+    let tries = rig.spy.removal_calls();
     assert!((6..=8).contains(&tries), "{tries}");
 }

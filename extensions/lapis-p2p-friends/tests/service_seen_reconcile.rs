@@ -88,32 +88,6 @@ async fn a_blocked_pending_peer_that_disconnects_is_reported_offline() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_held_back_peer_is_offline_after_a_loss_and_not_online_again_while_pending() {
-    let mut rig = started().await;
-    // Topics but no subscription: the queued message stays queued and holds the removal back.
-    drop(rig.listen(&rig.friend).await);
-    rig.service
-        .send(params(&[&rig.friend], b"x", Some(3600)))
-        .await
-        .unwrap();
-    let held = rig
-        .service
-        .forget_peer(forget_remove(&rig.friend))
-        .await
-        .unwrap();
-    assert!(held.deferred);
-    settle().await;
-    assert!(seen_of(&mut rig).is_empty());
-    rig.net.drop_connection(&rig.me);
-    settle().await;
-    let lost = seen_of(&mut rig);
-    assert!(lost.contains(&(FRIEND.to_owned(), false)), "{lost:?}");
-    rig.net.restore_connection(&rig.me);
-    advance(2).await;
-    assert_eq!(seen_of(&mut rig), one(OWN, true));
-}
-
-#[tokio::test(start_paused = true)]
 async fn a_failed_peer_list_read_is_retried() {
     let mut rig = started().await;
     *rig.spy.peers_error.lock().unwrap() = Some(ChannelError::Failed {

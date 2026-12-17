@@ -23,10 +23,10 @@ manifest: [manifest.md](manifest.md).
 
 The sidecar is generic over two small traits in `src/channel/`:
 
-- `AppChannel`: local device id, capability probe, peers with their roles, the roles with the
-  config version and removal of a peer only at that version (`role_snapshot`,
-  `remove_peer_if`), the queued message ids and their cancel (`queued_ids`, `cancel_queued`), typed topic registration, `send` and an event stream (messages, delivery, expiry, denial, peer online
-  state, connection loss). Specified by the lapis-p2p handover "app messages"; not shipped.
+- `AppChannel`: local device id, capability probe, peers with their roles, removal of a peer only
+  if it is `restricted` (`remove_restricted_peer`), typed topic registration, `send` and an event
+  stream (messages, delivery, expiry, denial, peer online state, connection loss). Specified by the
+  lapis-p2p handover "app messages"; not shipped.
 - `Pairing`: single-use invites (`pair_start`, `pair_accept`). Exists in today's daemon.
 
 The `fake` cargo feature (off in the binary, on for every test through a self dev-dependency)
@@ -39,7 +39,7 @@ handover, on virtual time. See [channel.md](channel.md).
 | :--- | :--- |
 | Message cap | 46 KiB of decoded bytes (47104) |
 | App data cap | 64 KiB encoded, so the worst case leaves about 2.7 KiB |
-| Topics | `lapis.friends` (restricted, full, admin), `lapis.friends.own` (full, admin) |
+| Topics | `lapis.friends` (restricted, full, admin) |
 | Transport | kind `p2p`, id the peer's full device id |
 | `ttlSeconds` | 1 to 604800 |
 

@@ -68,6 +68,12 @@ impl Queues {
             .push_front(msg);
     }
 
+    /// Takes everything `from` has queued for `to`.
+    pub fn drop_queue(&mut self, from: &PeerId, to: &PeerId) -> VecDeque<QueuedMessage> {
+        let key = (from.clone(), to.clone());
+        self.map.remove(&key).unwrap_or_default()
+    }
+
     fn pop_front(&mut self, from: &PeerId, to: &PeerId) -> Option<QueuedMessage> {
         self.map.get_mut(&(from.clone(), to.clone()))?.pop_front()
     }

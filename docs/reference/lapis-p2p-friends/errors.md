@@ -89,7 +89,7 @@ reasons.
 
 **Result** n/a
 
-**Errors** The daemon cannot be reached while pairing, or does not offer pairing. Also [`friend.forgetPeer`](methods.md#friendforgetpeer) when the peer could not be removed yet (daemon unreachable or refusing, config changing, no config versions, role or queue unreadable): the sidecar keeps retrying by itself, meanwhile sends nothing to the peer and drops its messages, and asking again is safe. Also [`friend.pairAccept`](methods.md#friendpairaccept) when an unfinished forget of the inviter could not be made yet. Retryable: yes.
+**Errors** The daemon cannot be reached while pairing, or does not offer pairing. Also [`friend.forgetPeer`](methods.md#friendforgetpeer) when the peer could not be removed yet (daemon unreachable or refusing, no removal by role, config unreadable after a refusal): the sidecar keeps retrying by itself, meanwhile sends nothing to the peer and drops its messages, and asking again is safe. Also [`friend.pairAccept`](methods.md#friendpairaccept) when an unfinished forget of the inviter could not be made yet. Retryable: yes.
 
 **Events** n/a
 
@@ -169,7 +169,7 @@ reasons.
 
 **Result** n/a
 
-**Errors** Status problem: registering the two app topics failed; the sidecar retries with backoff (1, 2, 4 ... 30 s). Retryable: yes.
+**Errors** Status problem: registering the app topic failed; the sidecar retries with backoff (1, 2, 4 ... 30 s). Retryable: yes.
 
 **Events** n/a
 

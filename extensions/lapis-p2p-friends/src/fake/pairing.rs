@@ -22,7 +22,6 @@ pub fn pair_nodes(w: &mut World, a: &PeerId, b: &PeerId) {
             node.peers
                 .entry(peer.clone())
                 .or_insert_with(Role::restricted);
-            node.config_version += 1;
         }
         w.emit(owner, ChannelEvent::PeersChanged);
     }

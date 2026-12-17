@@ -1,8 +1,8 @@
 //! `friend.peerSeen`: which peers are reported and when.
 //!
 //! Scope: peers named in a send, received from or accepted through a pairing in this process
-//! life, every peer whose role is `full` or `admin` (own devices), and every listed peer
-//! reported online, whatever its role; a peer that entered the scope stays, so that it is
+//! life, and every listed peer reported online, whatever
+//! its role; a peer that entered the scope stays, so that it is
 //! later reported offline too. No peer is left online with core: what core was told is kept
 //! across sessions, and an offline report is owed for every online one when the connection is
 //! lost, the service stops, the peer is removed or a peer list no longer names it (also while
@@ -173,7 +173,7 @@ impl<C, P> Shared<C, P> {
 }
 
 impl<C: AppChannel, P: Pairing> Shared<C, P> {
-    /// Reads the peer list, refreshes the own devices and reports every change.
+    /// Reads the peer list and reports every change.
     pub(super) async fn resync_seen(&self) {
         if let Some(peers) = self.read_peers().await {
             self.apply_peers(&peers);
@@ -227,11 +227,6 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         {
             let mut state = self.lock_state();
             state.epoch += 1;
-            state.own = peers
-                .iter()
-                .filter(|p| p.role.is_own())
-                .map(|p| p.device_id.clone())
-                .collect();
             state.listed = peers.iter().map(|p| p.device_id.clone()).collect();
         }
         for peer in peers {

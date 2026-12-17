@@ -16,8 +16,6 @@ pub struct State {
     pub announced_id: Option<PeerId>,
     /// Peers named in a send, received from, accepted through a pairing, or reported online.
     pub scope: BTreeSet<PeerId>,
-    /// Own devices (role `full` or `admin`), refreshed from the peer list.
-    pub own: BTreeSet<PeerId>,
     /// A session has subscribed and its daemon connection is not known to be lost.
     pub live: bool,
     /// The peers of the last applied peer list.
@@ -35,15 +33,15 @@ pub struct State {
     pub dropped: u64,
     /// Forgets that are not finished (see `forget.rs`).
     pub pending: Records,
-    /// For due records: failed tries in a row and the time of the next one.
+    /// For records: failed tries in a row and the time of the next one.
     pub retry: BTreeMap<PeerId, (u32, Instant)>,
     /// `friend.forgetPeer` requests read and not yet answered or dropped, per peer.
     pub asked: BTreeMap<PeerId, u32>,
-    /// `friend.forgetPeer` blocks asked in this process life, per peer.
-    pub blocks_asked: BTreeMap<PeerId, u64>,
+    /// `friend.forgetPeer` requests read in this process life, per peer.
+    pub forgets_asked: BTreeMap<PeerId, u64>,
     /// The records on disk are older than those here.
     pub store_dirty: bool,
-    /// The log already says that held back forgets are in memory only.
+    /// The log already says that unfinished forgets are in memory only.
     pub memory_noted: bool,
     /// Counts removals, losses, applied lists and peer events: a peer list read across one
     /// is stale.
@@ -66,7 +64,6 @@ impl State {
             local_id: None,
             announced_id: None,
             scope: BTreeSet::new(),
-            own: BTreeSet::new(),
             live: false,
             listed: BTreeSet::new(),
             reported: BTreeMap::new(),
@@ -78,7 +75,7 @@ impl State {
             pending: Records::new(),
             retry: BTreeMap::new(),
             asked: BTreeMap::new(),
-            blocks_asked: BTreeMap::new(),
+            forgets_asked: BTreeMap::new(),
             store_dirty: false,
             memory_noted: false,
             epoch: 0,
@@ -91,14 +88,13 @@ impl State {
     /// is still owed if it was online.
     pub fn forget(&mut self, peer: &PeerId) {
         self.scope.remove(peer);
-        self.own.remove(peer);
         self.listed.remove(peer);
         self.epoch += 1;
     }
 
     /// Whether a forget of `peer` is not finished.
     pub fn is_pending(&self, peer: &PeerId) -> bool {
-        self.pending.contains_key(peer)
+        self.pending.contains(peer)
     }
 
     /// Whether core was last told that `peer` is online.
@@ -107,7 +103,7 @@ impl State {
     }
 
     pub fn in_scope(&self, peer: &PeerId) -> bool {
-        self.scope.contains(peer) || self.own.contains(peer)
+        self.scope.contains(peer)
     }
 }
 

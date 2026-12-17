@@ -3,7 +3,7 @@
 mod support;
 
 use lapis_p2p_friends::channel::{AppChannel, Role};
-use lapis_p2p_friends::contract::topics::{TOPIC_FRIENDS, TOPIC_OWN};
+use lapis_p2p_friends::contract::topics::TOPIC_FRIENDS;
 use lapis_p2p_friends::contract::wrapper::{encode, to_base64};
 use lapis_p2p_friends::service::Notification;
 use serde_json::json;
@@ -11,7 +11,6 @@ use support::rig::*;
 use support::*;
 
 const FRIEND: &str = "FRIEND-0002";
-const OWN: &str = "OWN-0004";
 
 async fn friend_sends(rig: &Rig, bytes: &[u8]) {
     let data = encode(bytes);
@@ -31,42 +30,6 @@ async fn a_friends_topic_message_becomes_friend_received_with_the_same_bytes() {
         Rig::received(&rig.drain()),
         [(FRIEND.to_owned(), b"\x00\xffhello".to_vec())]
     );
-}
-
-#[tokio::test(start_paused = true)]
-async fn an_own_topic_message_from_a_full_peer_is_forwarded() {
-    let mut rig = Rig::started().await;
-    rig.drain();
-    rig.own
-        .send(rig.me.id(), TOPIC_OWN, encode(b"fwd"), now())
-        .await
-        .unwrap();
-    settle().await;
-    assert_eq!(
-        Rig::received(&rig.drain()),
-        [(OWN.to_owned(), b"fwd".to_vec())]
-    );
-}
-
-#[tokio::test(start_paused = true)]
-async fn an_own_topic_message_from_a_restricted_peer_is_dropped() {
-    let mut rig = Rig::started().await;
-    // The daemon would refuse this itself; admit it here to prove the second check.
-    rig.me
-        .set_topic(spec(TOPIC_OWN, &[Role::restricted(), Role::full()]))
-        .await
-        .unwrap();
-    rig.drain();
-    rig.friend
-        .send(rig.me.id(), TOPIC_OWN, encode(b"x"), now())
-        .await
-        .unwrap();
-    settle().await;
-    assert!(Rig::received(&rig.drain()).is_empty());
-    assert!(rig
-        .log_lines()
-        .iter()
-        .any(|l| l.contains("not an own device")));
 }
 
 #[tokio::test(start_paused = true)]
@@ -253,7 +216,7 @@ async fn received_bytes_and_peer_names_are_never_logged() {
             .unwrap();
     }
     rig.friend
-        .send(rig.me.id(), TOPIC_OWN, encode(secret), now())
+        .send(rig.me.id(), "t.other", encode(secret), now())
         .await
         .ok();
     settle().await;

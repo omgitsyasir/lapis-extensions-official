@@ -47,7 +47,7 @@ async fn a_full_host_queue_loses_neither_transport_ids_nor_status_nor_peer_seen(
         Rig::seen(&notes)
             .iter()
             .any(|(id, online, _)| *id == own && *online),
-        "the own device was reported: {notes:?}"
+        "the full peer was reported: {notes:?}"
     );
     assert!(rig.log_lines().iter().any(|l| l.contains("not keeping up")));
 }
@@ -70,7 +70,7 @@ async fn a_peer_state_that_found_no_room_is_reported_later() {
     let last = Rig::seen(&notes)
         .into_iter()
         .rfind(|(id, _, _)| *id == own)
-        .expect("a peerSeen for the own device");
+        .expect("a peerSeen for the full peer");
     assert!(
         !last.1,
         "the latest state (offline) is what core ends up with"

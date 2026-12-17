@@ -20,5 +20,5 @@ pub use limits::{
     MAX_TRANSPORTS_PER_SEND, MAX_TRANSPORT_IDS, MAX_TTL_SECONDS, WRAPPER_VERSION,
 };
 pub use mapping::TransportState;
-pub use topics::{topic_for_scope, TOPIC_FRIENDS, TOPIC_OWN};
+pub use topics::TOPIC_FRIENDS;
 pub use transport::{TransportId, TRANSPORT_KIND};

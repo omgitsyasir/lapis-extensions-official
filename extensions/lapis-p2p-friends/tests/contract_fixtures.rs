@@ -14,8 +14,8 @@ use support::setup::{setup_of, SETUP};
 const FILES: [&str; 22] = [
     "forget-peer-bad-cause.json",
     "forget-peer-block-queued.json",
-    "forget-peer-deferred.json",
     "forget-peer-own.json",
+    "forget-peer-remove-queued.json",
     "forget-peer-restricted.json",
     "forget-peer-unknown.json",
     "pair-accept-rejected.json",

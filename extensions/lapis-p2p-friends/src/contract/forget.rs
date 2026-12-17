@@ -4,14 +4,14 @@ use serde::{Deserialize, Serialize};
 
 use super::transport::TransportId;
 
-/// Why a peer is forgotten.
+/// Why a peer is forgotten. Informational: it is checked, and both remove at once.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Cause {
-    /// The friend is blocked: the removal never waits for queued messages.
+    /// The friend is blocked.
     #[default]
     Block,
-    /// The friend is removed: the removal waits for the queued messages.
+    /// The friend is removed.
     Remove,
 }
 
@@ -28,7 +28,4 @@ pub struct ForgetPeerParams {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct ForgetPeerResult {
     pub removed: bool,
-    /// The removal waits for queued messages; absent on the wire when false.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub deferred: bool,
 }

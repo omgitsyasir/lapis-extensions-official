@@ -14,7 +14,7 @@ pub struct Incoming {
 
 /// The fake network of one fixture. Anything not named is the default world: this device
 /// `ME-0001`, a restricted friend `FRIEND-0002` that is online and listening, a stranger
-/// `FRIENDTWO-0003` and an own device `OWN-0004`, all with app messages.
+/// `FRIENDTWO-0003` and a full peer `OWN-0004`, all with app messages.
 #[derive(Clone, Copy)]
 pub struct Setup {
     pub app_messages: bool,
@@ -41,9 +41,9 @@ impl Setup {
     };
 }
 
-// The `peer-seen-*` files show the own device alone: the friend is offline there, since every
-// connected peer is reported.
-const OWN_OFFLINE: Setup = Setup {
+// Every connected peer is reported: the `peer-seen-*` files that show one peer need the other
+// one offline.
+const BOTH_OFFLINE: Setup = Setup {
     offline: &["OWN-0004", "FRIEND-0002"],
     ..Setup::DEFAULT
 };
@@ -66,8 +66,8 @@ pub const SETUP: &[(&str, Setup)] = &[
         },
     ),
     ("forget-peer-block-queued.json", FRIEND_OFFLINE),
-    ("forget-peer-deferred.json", FRIEND_OFFLINE),
     ("forget-peer-own.json", Setup::DEFAULT),
+    ("forget-peer-remove-queued.json", FRIEND_OFFLINE),
     ("forget-peer-restricted.json", Setup::DEFAULT),
     ("forget-peer-unknown.json", Setup::DEFAULT),
     (
@@ -95,10 +95,10 @@ pub const SETUP: &[(&str, Setup)] = &[
         "peer-seen-last-seen.json",
         Setup {
             last_seen_at_ms: Some(1_700_000_000_000),
-            ..OWN_OFFLINE
+            ..BOTH_OFFLINE
         },
     ),
-    ("peer-seen-offline.json", OWN_OFFLINE),
+    ("peer-seen-offline.json", BOTH_OFFLINE),
     ("peer-seen-online.json", FRIEND_OFFLINE),
     (
         "received.json",

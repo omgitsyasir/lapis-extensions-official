@@ -3,6 +3,7 @@
   "description": "friend.peerSeen carries lastSeenAtMs when the daemon reports a last-seen time.",
   "direction": "host-sidecar",
   "exchange": [
+    {"send": {"jsonrpc": "2.0", "id": 2, "method": "friend.send", "params": {"userId": "user-1", "transportIds": [{"kind": "p2p", "id": "FRIEND-0002"}], "scope": "friend", "message": "aGVsbG8="}}},
     {
       "expect": {
         "jsonrpc": "2.0",
@@ -10,7 +11,7 @@
         "params": {
           "transport": {
             "kind": "p2p",
-            "id": "OWN-0004"
+            "id": "FRIEND-0002"
           },
           "online": false,
           "lastSeenAtMs": 1700000000000

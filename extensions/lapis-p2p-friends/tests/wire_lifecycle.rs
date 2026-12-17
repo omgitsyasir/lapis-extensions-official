@@ -76,22 +76,22 @@ async fn unknown_notifications_are_ignored() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn shutdown_keeps_the_topics_and_ends_serve() {
+async fn shutdown_keeps_the_topic_and_ends_serve() {
     // lapis-p2p v0.2.0 A2: topics are daemon config and stay; without a subscription a sender
     // gets `no receiver`.
     let mut host = HostSim::new();
     host.started().await;
-    assert_eq!(host.me.topics().len(), 2);
+    assert_eq!(host.me.topics().len(), 1);
     host.shutdown().await.unwrap();
-    assert_eq!(host.me.topics().len(), 2);
+    assert_eq!(host.me.topics().len(), 1);
 }
 
 #[tokio::test(start_paused = true)]
-async fn end_of_input_keeps_the_topics_and_ends_serve() {
+async fn end_of_input_keeps_the_topic_and_ends_serve() {
     let mut host = HostSim::new();
     host.started().await;
     host.close_input().await.unwrap();
-    assert_eq!(host.me.topics().len(), 2);
+    assert_eq!(host.me.topics().len(), 1);
 }
 
 #[tokio::test(start_paused = true)]

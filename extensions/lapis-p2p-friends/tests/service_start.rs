@@ -27,20 +27,17 @@ fn sorted(mut specs: Vec<TopicSpec>) -> Vec<TopicSpec> {
 }
 
 #[tokio::test(start_paused = true)]
-async fn startup_registers_both_topics_with_the_right_roles() {
+async fn startup_registers_the_topic_with_the_right_roles() {
     let rig = Rig::started().await;
     let roles = |names: &[&str]| names.iter().map(|n| Role::new(*n)).collect::<Vec<_>>();
     assert_eq!(
         sorted(rig.me.topics()),
-        [
-            spec("lapis.friends", &roles(&["admin", "full", "restricted"])),
-            spec("lapis.friends.own", &roles(&["admin", "full"])),
-        ]
+        [spec(
+            "lapis.friends",
+            &roles(&["admin", "full", "restricted"])
+        ),]
     );
-    assert_eq!(
-        rig.spy.topic_names(),
-        ["lapis.friends", "lapis.friends.own"]
-    );
+    assert_eq!(rig.spy.topic_names(), ["lapis.friends"]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -73,9 +70,9 @@ async fn a_topic_failure_is_retried_with_backoff_in_virtual_time() {
         .iter()
         .map(|t| t.duration_since(first).as_secs())
         .collect();
-    // Failed at 0, 1 and 3 s (first topic each time), then both topics at 7 s.
-    assert_eq!(offsets, [0, 1, 3, 7, 7]);
-    assert_eq!(rig.me.topics().len(), 2);
+    // Failed at 0, 1 and 3 s then the topic is registered at 7 s.
+    assert_eq!(offsets, [0, 1, 3, 7]);
+    assert_eq!(rig.me.topics().len(), 1);
     assert_eq!(rig.service.status().app_messages, AppMessages::Available);
     assert!(rig.service.status().problem.is_none());
 }
@@ -100,7 +97,7 @@ async fn transport_ids_are_not_resent_when_unchanged_after_a_reconnect() {
     rig.net.restore_connection(&rig.me);
     settle().await; // the service sees the loss and starts its 1 s wait
     advance(2).await;
-    assert!(rig.spy.topic_names().len() >= 4, "it reconnected");
+    assert!(rig.spy.topic_names().len() >= 2, "it reconnected");
     assert!(ids_of(&rig.drain()).is_empty());
 }
 
@@ -135,18 +132,18 @@ async fn transport_ids_are_never_emptied_by_a_lost_connection() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_lost_connection_reconnects_with_backoff_and_registers_the_topics_again() {
+async fn a_lost_connection_reconnects_with_backoff_and_registers_the_topic_again() {
     let rig = Rig::started().await;
-    assert_eq!(rig.spy.topic_names().len(), 2);
+    assert_eq!(rig.spy.topic_names().len(), 1);
     let lost = tokio::time::Instant::now();
     rig.net.drop_connection(&rig.me);
     settle().await;
     advance(1).await; // first retry at 1 s: still down
     advance(1).await;
     rig.net.restore_connection(&rig.me); // at 2 s; the next try is at 3 s
-    assert_eq!(rig.spy.topic_names().len(), 2, "not yet");
+    assert_eq!(rig.spy.topic_names().len(), 1, "not yet");
     advance(1).await;
-    assert_eq!(rig.spy.topic_names().len(), 4, "registered again");
+    assert_eq!(rig.spy.topic_names().len(), 2, "registered again");
     let last = *rig.spy.topic_times().last().unwrap();
     assert_eq!(last.duration_since(lost), Duration::from_secs(3));
     // Running again: a message from a friend reaches the service.
@@ -154,12 +151,12 @@ async fn a_lost_connection_reconnects_with_backoff_and_registers_the_topics_agai
 }
 
 #[tokio::test(start_paused = true)]
-async fn stop_leaves_both_topics_registered_and_senders_get_no_receiver() {
-    // Superseded by lapis-p2p v0.2.0 A2: the topics stay; without a live subscription the
+async fn stop_leaves_the_topic_registered_and_senders_get_no_receiver() {
+    // Superseded by lapis-p2p v0.2.0 A2: the topic stays; without a live subscription the
     // peer nacks `no receiver`, which is what tells the sender.
     let rig = Rig::started().await;
     rig.service.stop().await;
-    assert_eq!(rig.me.topics().len(), 2, "topics are not removed");
+    assert_eq!(rig.me.topics().len(), 1, "the topic is not removed");
     let err = rig
         .friend
         .send(rig.me.id(), "lapis.friends", payload("x"), now())

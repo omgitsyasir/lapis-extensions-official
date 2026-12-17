@@ -2,8 +2,7 @@
 //!
 //! Today's daemon gives the real local id, capability probe, peers with roles and online state,
 //! peer events, reconnect and pairing. App messages (`v1.app.*`) are not shipped, so
-//! `set_topic`, `remove_topic`, `send`, `queued_ids` and `cancel_queued` are gated stubs (see
-//! `app.rs`).
+//! `set_topic`, `remove_topic` and `send` are gated stubs (see `app.rs`).
 //!
 //! The daemon client is blocking (`std` threads and channels), so every call runs on
 //! `spawn_blocking` and the event connection is bridged by one reader thread. The connection
@@ -27,8 +26,8 @@ use serde_json::Value;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::channel::{
-    AppChannel, ChannelError, ChannelEvent, Features, PeerId, PeerInfo, RemoveError, RoleSnapshot,
-    SendError, SendMode, Sent, TopicSpec,
+    AppChannel, ChannelError, ChannelEvent, Features, PeerId, PeerInfo, RemoveError, SendError,
+    SendMode, Sent, TopicSpec,
 };
 
 /// How many recent `pair.succeeded` device ids are remembered for the accept fallback.
@@ -225,20 +224,8 @@ impl AppChannel for DaemonChannel {
         self.list_peers().await
     }
 
-    async fn role_snapshot(&self) -> Result<RoleSnapshot, RemoveError> {
-        self.daemon_role_snapshot().await
-    }
-
-    async fn remove_peer_if(&self, peer: &PeerId, version: &str) -> Result<(), RemoveError> {
-        self.daemon_remove_peer_if(peer, version).await
-    }
-
-    async fn queued_ids(&self, peer: &PeerId) -> Result<Vec<String>, ChannelError> {
-        self.app_queued_ids(peer).await
-    }
-
-    async fn cancel_queued(&self, id: &str) -> Result<(), ChannelError> {
-        self.app_cancel_queued(id).await
+    async fn remove_restricted_peer(&self, peer: &PeerId) -> Result<(), RemoveError> {
+        self.daemon_remove_restricted_peer(peer).await
     }
 
     async fn set_topic(&self, spec: TopicSpec) -> Result<(), ChannelError> {

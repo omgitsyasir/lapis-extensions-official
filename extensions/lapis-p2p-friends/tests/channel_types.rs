@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use lapis_p2p_friends::channel::{
-    PeerId, Role, SendError, SendState, Sent, INVALID, NOT_AVAILABLE, NOT_CONNECTED, QUEUE_FULL,
+    PeerId, SendError, SendState, Sent, INVALID, NOT_AVAILABLE, NOT_CONNECTED, QUEUE_FULL,
 };
 use lapis_p2p_friends::contract::TransportState;
 use lapis_p2p_friends::error::ErrorCode;
@@ -103,15 +103,6 @@ fn delivered_and_queued_keep_their_state() {
         serde_json::to_string(&TransportState::Delivered).unwrap(),
         "\"delivered\""
     );
-}
-
-#[test]
-fn role_is_own_for_full_and_admin_only() {
-    assert!(Role::full().is_own());
-    assert!(Role::admin().is_own());
-    assert!(!Role::restricted().is_own());
-    assert!(!Role::new("Full").is_own());
-    assert!(!Role::new("").is_own());
 }
 
 #[test]

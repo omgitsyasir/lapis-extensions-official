@@ -1,7 +1,5 @@
 //! The value types of the seam (decision D3).
 
-use std::collections::BTreeMap;
-
 use lapis_p2p::group::ids::valid_device_id;
 use serde_json::Value;
 
@@ -55,11 +53,6 @@ impl Role {
     pub fn is_restricted(&self) -> bool {
         self.0 == "restricted"
     }
-
-    /// `full` and `admin` peers are the user's own devices.
-    pub fn is_own(&self) -> bool {
-        matches!(self.0.as_str(), "full" | "admin")
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,26 +68,16 @@ pub struct PeerInfo {
     pub features: Vec<String>,
 }
 
-/// The roles this device grants, with the version of the daemon config they were read from
-/// (one snapshot).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RoleSnapshot {
-    pub version: String,
-    pub roles: BTreeMap<PeerId, Role>,
-}
-
-/// Why a role snapshot was not read or a peer not removed. Nothing was removed (but a removal
-/// that ends `Unavailable` may have reached the daemon).
+/// Why a peer was not removed. Nothing was removed (but a removal that ends `Unavailable` may
+/// have reached the daemon).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum RemoveError {
-    /// The config changed since the given version.
-    #[error("the config changed")]
-    Stale,
     #[error("no such peer")]
     NotFound,
-    /// The daemon has no config versions (before v0.2.0), so it cannot check and remove in
-    /// one step.
-    #[error("the daemon has no config versions")]
+    #[error("the peer is not restricted")]
+    NotRestricted,
+    /// The daemon cannot check the role and remove in one step (before v0.2.0).
+    #[error("the daemon cannot remove a peer by its role")]
     Unsupported,
     #[error("daemon unavailable")]
     Unavailable,

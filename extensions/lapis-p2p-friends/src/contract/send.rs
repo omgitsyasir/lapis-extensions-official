@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use super::mapping::TransportState;
 use super::transport::TransportId;
 
-/// Whose content the message is; core states it on every send. It decides the topic, and
-/// `own` content goes only to a peer that is an own device.
+/// Whose content the message is; core states it on every send. `own` content is never sent:
+/// every transport of it is `unreachable`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Scope {

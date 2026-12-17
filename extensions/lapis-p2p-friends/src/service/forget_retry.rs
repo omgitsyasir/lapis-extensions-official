@@ -1,8 +1,7 @@
-//! Looking at the recorded forgets again, and the one removal there is.
+//! Looking at the recorded forgets again.
 //!
-//! A due record is tried with a growing delay (`RETRY_BACKOFF_SECONDS`) until the peer is
-//! removed, gone, no longer `restricted`, this device itself or, for a `remove`, paired again. A held back one
-//! is looked at on events and rechecks. Every record is looked at when a session starts, and a
+//! A record is tried with a growing delay (`RETRY_BACKOFF_SECONDS`) until the peer is removed,
+//! gone or no longer `restricted`. Every record is looked at when a session starts, and a
 //! session that cannot start looks too. A record whose request is still in flight is left alone.
 
 use std::collections::VecDeque;
@@ -10,100 +9,39 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
-use super::forget::{Outcome, MAX_CAS_ATTEMPTS};
+use super::forget::Outcome;
 use super::forget_records::retry_delay;
 use super::Shared;
-use crate::channel::{AppChannel, Pairing, PeerId, RemoveError, Role, RoleSnapshot};
+use crate::channel::{AppChannel, Pairing, PeerId};
 
 /// How long after finding another peer operation running a record is looked at again.
 const BUSY_RETRY: Duration = Duration::from_secs(1);
 
-/// What the check and removal found.
-pub(super) enum Checked {
-    Removed,
-    /// Not a `restricted` peer (any more): nothing to remove.
-    NotContact,
-    /// The config changed between every read and removal.
-    KeptChanging,
-    /// The record was ended meanwhile: nothing is removed.
-    Ended,
-}
-
-/// Whether the snapshot grants `peer` exactly `restricted`.
-pub(super) fn is_contact(snapshot: &RoleSnapshot, peer: &PeerId) -> bool {
-    snapshot.roles.get(peer).is_some_and(Role::is_restricted)
-}
-
 impl<C: AppChannel, P: Pairing> Shared<C, P> {
-    /// The only removal: `peer` must be `restricted` at the config version it is removed at.
-    /// Starts from `snapshot` and reads again while that version is stale. `ended` is asked
-    /// before every try.
-    pub(super) async fn check_and_remove(
-        &self,
-        peer: &PeerId,
-        mut snapshot: RoleSnapshot,
-        ended: &mut (dyn FnMut() -> bool + Send),
-    ) -> Result<Checked, RemoveError> {
-        for attempt in 1..=MAX_CAS_ATTEMPTS {
-            if !is_contact(&snapshot, peer) {
-                return Ok(Checked::NotContact);
-            }
-            if ended() {
-                return Ok(Checked::Ended);
-            }
-            match self.channel.remove_peer_if(peer, &snapshot.version).await {
-                Ok(()) => {
-                    self.lock_state().forget(peer);
-                    self.report_gone(peer);
-                    return Ok(Checked::Removed);
-                }
-                Err(RemoveError::Stale) => {}
-                Err(RemoveError::NotFound) => return Ok(Checked::NotContact),
-                Err(e) => return Err(e),
-            }
-            if attempt < MAX_CAS_ATTEMPTS {
-                snapshot = self.channel.role_snapshot().await?;
-            }
-        }
-        Ok(Checked::KeptChanging)
-    }
-
     /// Looks at one record again. Skipped while another peer operation runs, so requests never
-    /// wait behind a queue of rechecks. Leaves no retry time in the past.
-    pub(super) async fn reconcile(&self, peer: &PeerId, ended: &mut (dyn FnMut() -> bool + Send)) {
+    /// wait behind a queue of retries. Leaves no retry time in the past.
+    pub(super) async fn reconcile(&self, peer: &PeerId) {
         if self.lock_state().asked.contains_key(peer) {
             return self.try_again_shortly(peer);
         }
         let Ok(_ops) = self.peer_ops.try_lock() else {
             return self.try_again_shortly(peer);
         };
-        let Some(record) = self.record_of(peer) else {
+        if !self.lock_state().is_pending(peer) {
             self.lock_state().retry.remove(peer);
             return;
-        };
+        }
         let fails = self.lock_state().retry.get(peer).map_or(0, |r| r.0);
-        match self.forget_now(peer, record.cause, ended).await {
-            // Ended meanwhile: not made again.
-            Outcome::Failed if self.record_of(peer).is_none() => {}
-            Outcome::Failed => {
-                self.record_due(peer, record.cause);
-                self.back_off(peer, fails.saturating_add(1));
-            }
-            Outcome::Deferred => {
-                self.lock_state().retry.remove(peer);
-            }
-            // The record and its retry are gone.
-            Outcome::Removed | Outcome::NotRemoved => {}
+        if self.forget_now(peer, None).await == Outcome::Failed {
+            self.back_off(peer, fails.saturating_add(1));
         }
     }
 
     fn back_off(&self, peer: &PeerId, fails: u32) {
         let mut state = self.lock_state();
-        if state.pending.get(peer).is_some_and(|r| !r.is_deferred()) {
+        if state.is_pending(peer) {
             let next = Instant::now() + retry_delay(fails);
             state.retry.insert(peer.clone(), (fails, next));
-        } else {
-            state.retry.remove(peer);
         }
     }
 
@@ -116,17 +54,17 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
     }
 
     /// A session that cannot start (topics or subscription) still makes the removals, which
-    /// need neither: held back ones are looked at, due ones once their time has come.
+    /// need neither, each once its time has come.
     pub(super) async fn look_without_events(&self) {
         let now = Instant::now();
         let peers: Vec<PeerId> = {
             let state = self.lock_state();
             let waits = |peer: &PeerId| state.retry.get(peer).is_some_and(|r| r.1 > now);
-            let pending = state.pending.keys();
+            let pending = state.pending.iter();
             pending.filter(|peer| !waits(peer)).cloned().collect()
         };
         for peer in &peers {
-            self.reconcile(peer, &mut || false).await;
+            self.reconcile(peer).await;
         }
         self.save_if_dirty();
     }
@@ -135,7 +73,7 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
     pub(super) fn all_records(&self) -> VecDeque<PeerId> {
         let mut state = self.lock_state();
         state.retry.clear();
-        state.pending.keys().cloned().collect()
+        state.pending.iter().cloned().collect()
     }
 
     /// The earliest retry of a peer that is not already waiting its turn.

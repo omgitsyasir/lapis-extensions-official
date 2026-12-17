@@ -27,10 +27,10 @@
 //!   overtakes it. A peer without `app.messages` is never flushed to.
 //! - a receiver rate limit of 50 messages per second per peer across topics (`-32002` reason
 //!   rate-limited, see `rate.rs`).
-//! - config versions (v0.2.0 A6): every peer edit changes a node's version; `remove_peer_if`
-//!   removes only at the current one. A node can lack them (`set_config_cas`), and a test can
-//!   land an edit between a role check and the removal (`race_next_remove`).
-//! - a queue is never flushed to a peer the sender no longer trusts; it expires at its ttl.
+//! - `remove_restricted_peer` (v0.2.0) checks the role and removes in one step. A node can
+//!   lack it (`set_conditional_remove`).
+//! - removing a peer drops what is queued for it (`Expired`, reason `peer removed`); a queue
+//!   is never flushed to a peer the sender no longer trusts.
 //! - per node: the app-messages feature flag, a dropped and restored connection (`Lost`, then
 //!   `Unavailable`), a daemon restart (open pairings are lost; topics are config and queues are
 //!   on disk, so both survive) and single-use pairing codes with a virtual-time lifetime.
@@ -46,7 +46,6 @@ mod topics;
 mod world;
 
 pub use queue::Pending;
-pub use world::RaceEdit;
 
 use std::sync::{Arc, Mutex};
 
@@ -97,12 +96,7 @@ impl FakeNet {
 
     /// `owner` forgets `peer` (one side only).
     pub fn remove_peer(&self, owner: &FakeNode, peer: &FakeNode) {
-        let mut w = lock(&self.shared);
-        if let Some(n) = w.nodes.get_mut(&owner.id) {
-            n.peers.remove(&peer.id);
-            n.config_version += 1;
-        }
-        w.emit(&owner.id, ChannelEvent::PeersChanged);
+        lock(&self.shared).drop_peer(&owner.id, &peer.id);
     }
 
     /// The role `owner` grants `peer`.
@@ -110,23 +104,14 @@ impl FakeNet {
         let mut w = lock(&self.shared);
         if let Some(n) = w.nodes.get_mut(&owner.id) {
             n.peers.insert(peer.id.clone(), role);
-            n.config_version += 1;
         }
         w.emit(&owner.id, ChannelEvent::PeersChanged);
     }
 
-    /// Whether `node`'s daemon has config versions; without them it removes no peer.
-    pub fn set_config_cas(&self, node: &FakeNode, available: bool) {
+    /// Whether `node`'s daemon can remove a peer by role; without that it removes none.
+    pub fn set_conditional_remove(&self, node: &FakeNode, available: bool) {
         if let Some(n) = lock(&self.shared).nodes.get_mut(&node.id) {
-            n.cas = available;
-        }
-    }
-
-    /// Queues an edit of `owner`'s config about `peer`: one queued edit lands at the start of
-    /// each following `remove_peer_if`, after the role was read.
-    pub fn race_next_remove(&self, owner: &FakeNode, peer: &FakeNode, edit: RaceEdit) {
-        if let Some(n) = lock(&self.shared).nodes.get_mut(&owner.id) {
-            n.races.push_back((peer.id.clone(), edit));
+            n.conditional_remove = available;
         }
     }
 
@@ -163,7 +148,7 @@ impl FakeNet {
     }
 
     /// Whether the daemon offers app messages. Gaining the feature delivers what is queued
-    /// for the node (it was held back while the feature was missing).
+    /// for the node (it waited while the feature was missing).
     pub fn set_app_messages(&self, node: &FakeNode, available: bool) {
         let online = {
             let mut w = lock(&self.shared);

@@ -8,8 +8,8 @@ use super::queue::{self, Pending};
 use super::world::{lock, NodeState, Subscriber, World};
 use super::FakeNode;
 use crate::channel::{
-    AppChannel, ChannelError, ChannelEvent, Features, PeerId, PeerInfo, RemoveError, RoleSnapshot,
-    SendError, SendMode, Sent, TopicSpec, INVALID,
+    AppChannel, ChannelError, ChannelEvent, Features, PeerId, PeerInfo, RemoveError, SendError,
+    SendMode, Sent, TopicSpec, INVALID,
 };
 use crate::contract::topics::is_valid_topic;
 
@@ -26,10 +26,6 @@ fn up_mut<'a>(w: &'a mut World, id: &PeerId) -> Result<&'a mut NodeState, Channe
         .get_mut(id)
         .filter(|n| n.connected)
         .ok_or(ChannelError::Unavailable)
-}
-
-fn version_text(node: &NodeState) -> String {
-    format!("{:016x}", node.config_version)
 }
 
 impl AppChannel for FakeNode {
@@ -67,54 +63,19 @@ impl AppChannel for FakeNode {
             .collect())
     }
 
-    async fn role_snapshot(&self) -> Result<RoleSnapshot, RemoveError> {
-        let w = lock(&self.shared);
+    async fn remove_restricted_peer(&self, peer: &PeerId) -> Result<(), RemoveError> {
+        let mut w = lock(&self.shared);
         let node = up(&w, &self.id).map_err(|_| RemoveError::Unavailable)?;
-        if !node.cas {
+        if !node.conditional_remove {
             return Err(RemoveError::Unsupported);
         }
-        Ok(RoleSnapshot {
-            version: version_text(node),
-            roles: node.peers.clone(),
-        })
-    }
-
-    async fn remove_peer_if(&self, peer: &PeerId, version: &str) -> Result<(), RemoveError> {
-        let mut w = lock(&self.shared);
-        up(&w, &self.id).map_err(|_| RemoveError::Unavailable)?;
-        w.apply_race(&self.id);
-        let node = up_mut(&mut w, &self.id).map_err(|_| RemoveError::Unavailable)?;
-        if !node.cas {
-            return Err(RemoveError::Unsupported);
-        }
-        if version != version_text(node) {
-            return Err(RemoveError::Stale);
-        }
-        if node.peers.remove(peer).is_none() {
-            return Err(RemoveError::NotFound);
-        }
-        node.config_version += 1;
-        w.emit(&self.id, ChannelEvent::PeersChanged);
-        Ok(())
-    }
-
-    async fn queued_ids(&self, peer: &PeerId) -> Result<Vec<String>, ChannelError> {
-        let mut w = lock(&self.shared);
-        if !up(&w, &self.id)?.app_messages {
-            return Err(ChannelError::Missing);
-        }
-        w.expire_due();
-        let pending = w.queues.pending(&self.id).into_iter();
-        Ok(pending
-            .filter(|p| &p.device_id == peer)
-            .map(|p| p.id)
-            .collect())
-    }
-
-    async fn cancel_queued(&self, id: &str) -> Result<(), ChannelError> {
-        match self.cancel(id) {
-            Ok(()) | Err(SendError::NotFound(_)) => Ok(()),
-            Err(_) => Err(ChannelError::Unavailable),
+        match node.peers.get(peer) {
+            None => Err(RemoveError::NotFound),
+            Some(role) if !role.is_restricted() => Err(RemoveError::NotRestricted),
+            Some(_) => {
+                w.drop_peer(&self.id, peer);
+                Ok(())
+            }
         }
     }
 
