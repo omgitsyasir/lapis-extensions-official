@@ -72,6 +72,11 @@ logged.
 `showing` does not tell a game from browsing, and Discord rejecting an activity
 (`discord.rejected`) is not reflected.
 
+Fixtures: [`status-connected-showing.json`](../../../fixtures/discord/status-connected-showing.json),
+[`status-disconnected-application-id-missing.json`](../../../fixtures/discord/status-disconnected-application-id-missing.json)
+and [`status-disconnected-library-missing.json`](../../../fixtures/discord/status-disconnected-library-missing.json)
+are the exact answers; `tests/status_fixtures.rs` checks the sidecar's real `status` against each.
+
 #### Problem codes
 
 Every code `problem` can carry, in order of precedence (the first that applies is reported):

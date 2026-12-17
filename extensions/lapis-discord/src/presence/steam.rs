@@ -1,9 +1,11 @@
 //! Steam rich presence, formatted the way the Steam client does it: `steam_display` names a
 //! localization token; in a token's text `%key%` is replaced by the rich-presence value, and a
 //! `{...}` segment first gets its `%key%` values filled in, then is looked up as a token
-//! (for example `{#Status_%gamemode%}`), recursively. Keys and tokens ignore case. A missing
-//! token or key, a cycle, or more than [`MAX_DEPTH`] nested tokens leaves the status
-//! unresolved; the `unresolved` setting then decides what shows.
+//! (for example `{#Status_%gamemode%}`), recursively. Keys ignore ASCII case, tokens ignore
+//! case. A `%...%` span is a key only when it holds `[A-Za-z0-9_]+`; any other `%` is literal.
+//! A missing token or key, a token resolving to empty text, a cycle, or more than
+//! [`MAX_DEPTH`] nested tokens leaves the status unresolved; the `unresolved` setting then
+//! decides what shows.
 
 use std::collections::BTreeMap;
 
@@ -57,24 +59,36 @@ fn expand_token(
     out
 }
 
-/// Replaces every `%key%` in `text`; `%%` is a literal `%`.
+/// Whether `key` can be named between two `%`: one or more ASCII letters, digits or `_`.
+fn is_key(key: &str) -> bool {
+    !key.is_empty() && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+/// Replaces every `%key%` in `text`. A span is a key reference only when what lies between the
+/// two `%` is a valid key; `%%` is a literal `%`. Any other `%` stays literal and scanning
+/// goes on right after it, so a closing `%` may open the next span (`50% of 100%` is
+/// unchanged). A missing key makes the text unresolved (`None`).
 pub fn substitute_keys(text: &str, rp: &BTreeMap<String, String>) -> Option<String> {
     let mut out = String::new();
     let mut rest = text;
     while let Some(start) = rest.find('%') {
         out.push_str(&rest[..start]);
         let after = &rest[start + 1..];
-        let Some(end) = after.find('%') else {
-            out.push_str(&rest[start..]);
-            return Some(out);
-        };
-        let key = &after[..end];
-        if key.is_empty() {
+        if let Some(tail) = after.strip_prefix('%') {
             out.push('%');
-        } else {
-            out.push_str(value(rp, key)?);
+            rest = tail;
+            continue;
         }
-        rest = &after[end + 1..];
+        match after.find('%').map(|end| &after[..end]) {
+            Some(key) if is_key(key) => {
+                out.push_str(value(rp, key)?);
+                rest = &after[key.len() + 1..];
+            }
+            _ => {
+                out.push('%');
+                rest = after;
+            }
+        }
     }
     out.push_str(rest);
     Some(out)
@@ -100,15 +114,15 @@ fn expand_text(
     Some(out)
 }
 
-/// The status text: the localized `steam_display` token (unresolved per the setting), else
-/// the plain `status` key. `None` when there is none or `steamFields` is `none`.
+/// The status text: the localized `steam_display` token (unresolved per the setting, which
+/// includes a token whose text is empty after trimming), else the plain `status` key. `None` when there is none or `steamFields` is `none`.
 pub fn status_text(settings: &Settings, run: &RunState, loc: &Localization) -> Option<String> {
     if settings.steam_fields == SteamFields::None {
         return None;
     }
     let rp = &run.rich_presence;
     let text = match value(rp, DISPLAY_KEY) {
-        Some(raw) => match resolve_token(raw, rp, loc) {
+        Some(raw) => match resolve_token(raw, rp, loc).filter(|t| !t.trim().is_empty()) {
             Some(text) => Some(text),
             None => match settings.unresolved_token {
                 UnresolvedToken::Hide => None,

@@ -16,7 +16,7 @@ with `check_config_schema` and `check_game_settings_schema`.
 {
   "schemaVersion": 2,
   "id": "lapis-discord",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "kind": "Service",
   "displayName": "Discord Rich Presence",
   "permissions": ["library"],

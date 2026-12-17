@@ -245,11 +245,11 @@ Formatted the way the Steam client does it:
 
 - `steam_display` names a localization token (`#Status_Main`). Without it, the plain `status`
   key is the status.
-- In a token's text, `%key%` is replaced by that rich-presence value (keys ignore case).
+- In a token's text, `%key%` is replaced by that rich-presence value (keys ignore case); a `%...%` span that is not a valid key (`A-Za-z0-9_`) stays literal.
 - A `{...}` segment first gets its `%key%` values filled in, then is looked up as a token,
   recursively (for example `{#Status_%gamemode%}`).
 - Token lookup ignores case and tries the user's language, then English.
-- A missing token or key, a cycle, or more than 8 nested tokens leaves the status unresolved;
+- A missing token or key, a token with empty text, a cycle, or more than 8 nested tokens leaves the status unresolved;
   `unresolved` then hides it (`hide`), shows `fallbackText` (`fallback`), or shows the raw
   `steam_display` value (`raw`).
 

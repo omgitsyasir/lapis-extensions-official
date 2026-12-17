@@ -5,7 +5,7 @@ manifest fields, settings, environment variables and data folders of each extens
 lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend on.
 `lapis-remote-store` and `lapis-p2p-sync` are `Remote` extensions (long-lived sidecars, since
 their 0.1.0-beta.1);
-`lapis-discord` is a `Service` package (0.1.0-beta.1) on the stamped P8 contract, tested
+`lapis-discord` is a `Service` package (0.1.0-beta.2) on the stamped P8 contract, tested
 against core's Service fixtures. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 

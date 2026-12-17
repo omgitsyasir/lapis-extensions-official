@@ -122,12 +122,67 @@ fn fixture_covers_rules_one_to_five() {
 }
 
 #[test]
-fn doc_page_lists_every_case_and_the_fixture() {
+fn fixture_version_is_two() {
+    assert_eq!(fixture()["version"], 2);
+}
+
+/// A string as the page shows it: a JSON string in code ticks, so spaces are visible.
+fn quoted(text: &str) -> String {
+    format!("`{}`", serde_json::to_string(text).unwrap())
+}
+
+/// The page row for one case: name, rule, rich presence, unresolved mode and other inputs,
+/// expected.
+fn doc_row(case: &Value) -> String {
+    let rich: Vec<String> = case["richPresence"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(k, v)| format!("`{k}`: {}", quoted(v.as_str().unwrap())))
+        .collect();
+    let mut others = Vec::new();
+    for (key, label) in [
+        ("steamFields", "steamFields"),
+        ("format", "format"),
+        ("fallbackText", "fallbackText"),
+    ] {
+        if let Some(v) = case.get(key).and_then(Value::as_str) {
+            others.push(format!("{label} `{v}`"));
+        }
+    }
+    let mode = case["unresolved"].as_str().unwrap();
+    let mode = if others.is_empty() {
+        mode.to_owned()
+    } else {
+        format!("{mode} ({})", others.join("; "))
+    };
+    let expected = case["expected"].as_str().map_or("none".to_owned(), quoted);
+    format!(
+        "| `{}` | {} | {} | {mode} | {expected} |",
+        name(case),
+        case["rule"],
+        rich.join(", ")
+    )
+}
+
+#[test]
+fn doc_case_rows_equal_the_fixture_cases() {
     let doc = std::fs::read_to_string(DOC).expect("presence-text.md exists");
     assert!(doc.contains("fixtures/discord/token-cases.json"));
+    let (_, table) = doc.split_once("## The cases").expect("the cases section");
+    let rows: Vec<&str> = table.lines().filter(|l| l.starts_with("| `")).collect();
     let root = fixture();
-    for case in cases(&root) {
-        let row = format!("| `{}` |", name(case));
-        assert!(doc.contains(&row), "presence-text.md lacks the row {row}");
+    let want: Vec<String> = cases(&root).iter().map(doc_row).collect();
+    for row in &want {
+        assert!(
+            rows.contains(&row.as_str()),
+            "presence-text.md lacks:\n{row}"
+        );
     }
+    let extra: Vec<&&str> = rows
+        .iter()
+        .filter(|r| !want.contains(&(**r).to_owned()))
+        .collect();
+    assert!(extra.is_empty(), "rows not in the fixture: {extra:?}");
+    assert_eq!(rows.len(), want.len(), "duplicate or missing rows");
 }

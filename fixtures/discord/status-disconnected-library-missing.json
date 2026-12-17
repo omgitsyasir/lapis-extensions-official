@@ -1,0 +1,1 @@
+{"discord": "disconnected", "showing": false, "problem": {"code": "discord.library-missing", "message": "the engine refuses getGame and getPresenceText (-32601): grant the library permission or update Lapis"}}
