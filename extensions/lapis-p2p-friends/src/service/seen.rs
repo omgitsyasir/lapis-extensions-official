@@ -1,9 +1,11 @@
 //! `friend.peerSeen`: which peers are reported and when.
 //!
-//! Scope (decision Q8): peers named in a send, received from or accepted through a pairing in
-//! this process life, plus every peer whose role is `full` or `admin` (own devices). A snapshot
-//! of every in-scope peer is sent at the start of each session; afterwards only changes. A
-//! peer whose forget is not finished is neither added nor reported.
+//! Scope: peers named in a send, received from or accepted through a pairing in this process
+//! life, every peer whose role is `full` or `admin` (own devices), and every listed peer
+//! reported online, whatever its role; a peer that entered the scope stays, so that it is
+//! later reported offline too. A snapshot is sent at the start of each session (every
+//! connected peer, plus the offline ones already in scope); afterwards only changes. A peer
+//! whose forget is not finished is neither added nor reported, an unlisted peer is not added.
 
 use super::state::Reported;
 use super::{Notification, Shared};
@@ -31,9 +33,13 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
     /// once the notification is queued; otherwise the next re-read sends it.
     pub(super) fn report(&self, peer: &PeerId, online: bool, last_seen: Option<u64>) {
         {
-            let state = self.lock_state();
+            let mut state = self.lock_state();
             if state.is_pending(peer) {
                 return;
+            }
+            // Before the unchanged-state return: whoever was online is later reported offline.
+            if online {
+                state.scope.insert(peer.clone());
             }
             if let Some(previous) = state.reported.get(peer) {
                 let same_time = last_seen.is_none() || previous.last_seen_at_ms == last_seen;
@@ -66,11 +72,26 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         self.resync_seen().await;
     }
 
-    /// Reads the peer list, refreshes the own devices and reports every in-scope change.
+    /// Reads the peer list, refreshes the own devices and reports every change.
     pub(super) async fn resync_seen(&self) {
-        match self.channel.peers().await {
-            Ok(peers) => self.apply_peers(&peers),
-            Err(e) => self.log(&format!("could not read the peers: {e}")),
+        if let Some(peers) = self.read_peers().await {
+            self.apply_peers(&peers);
+        }
+    }
+
+    /// The peer list, read again when a peer was removed meanwhile: a list from before the
+    /// removal must not bring that peer back into the scope.
+    async fn read_peers(&self) -> Option<Vec<PeerInfo>> {
+        loop {
+            let removals = self.lock_state().removals;
+            match self.channel.peers().await {
+                Ok(peers) if self.lock_state().removals == removals => return Some(peers),
+                Ok(_) => {}
+                Err(e) => {
+                    self.log(&format!("could not read the peers: {e}"));
+                    return None;
+                }
+            }
         }
     }
 
@@ -85,17 +106,28 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         }
         for peer in peers {
             let in_scope = self.lock_state().in_scope(&peer.device_id);
-            if in_scope {
+            if in_scope || peer.online {
                 self.report(&peer.device_id, peer.online, peer.last_seen_at_ms);
             }
         }
     }
 
-    /// A peer went online or offline.
-    pub(super) fn on_peer_state(&self, peer: &PeerId, online: bool) {
-        let in_scope = self.lock_state().in_scope(peer);
+    /// A peer went online or offline. One not yet in scope is added when it went online and
+    /// is listed; the event's flag counts, the list may still say offline.
+    pub(super) async fn on_peer_state(&self, peer: &PeerId, online: bool) {
+        let (in_scope, pending) = {
+            let state = self.lock_state();
+            (state.in_scope(peer), state.is_pending(peer))
+        };
         if in_scope {
             self.report(peer, online, None);
+        } else if online && !pending {
+            let Some(peers) = self.read_peers().await else {
+                return;
+            };
+            if let Some(info) = peers.iter().find(|p| &p.device_id == peer) {
+                self.report(peer, true, info.last_seen_at_ms);
+            }
         }
     }
 }

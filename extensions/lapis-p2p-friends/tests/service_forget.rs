@@ -186,9 +186,10 @@ async fn a_forgotten_peer_leaves_the_peer_seen_scope() {
     let result = rig.service.forget_peer(forget(&rig.friend)).await.unwrap();
     assert!(result.removed);
     settle().await;
-    // Paired again by someone else and going offline: it is not a contact of core's any more.
-    rig.net.pair(&rig.me, &rig.friend);
+    // Paired again by someone else while offline: it is not a contact of core's any more.
     rig.net.set_online(&rig.friend, false);
+    settle().await;
+    rig.net.pair(&rig.me, &rig.friend);
     settle().await;
     let seen = Rig::seen(&rig.drain());
     assert!(seen.iter().all(|(id, ..)| id != "FRIEND-0002"), "{seen:?}");

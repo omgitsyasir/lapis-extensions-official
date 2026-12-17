@@ -153,12 +153,11 @@ async fn a_running_remove_overtaken_by_a_block_holds_the_peer_off_before_removin
     assert!(running.await.unwrap().is_err());
     // Cancelled although the removal failed: before it, not after.
     assert_eq!(rig.spy.cancelled(), ids);
-    // It left the peerSeen scope: with the record gone, its state is still not reported.
+    // It left the peerSeen scope: with the record gone, the offline peer is not reported.
+    rig.drain();
     rig.net.set_role(&rig.me, &rig.friend, Role::new("guest"));
     advance(5).await;
-    rig.drain();
-    rig.net.set_online(&rig.friend, true);
-    settle().await;
+    advance(1).await;
     let seen = Rig::seen(&rig.drain());
     assert!(seen.iter().all(|s| s.0 != "FRIEND-0002"), "{seen:?}");
 }

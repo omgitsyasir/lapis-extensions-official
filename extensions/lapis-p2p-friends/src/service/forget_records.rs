@@ -188,6 +188,9 @@ impl<C, P> Shared<C, P> {
             self.persist(&mut state)
         };
         self.note_unwritten(unwritten);
+        // A connected peer that stays (promoted, paired again) is reported by the re-read.
+        self.mark_dirty();
+        self.records_changed.notify_one();
     }
 
     /// Writes again what an earlier write did not.

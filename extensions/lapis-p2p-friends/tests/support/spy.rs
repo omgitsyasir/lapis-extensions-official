@@ -28,6 +28,8 @@ pub struct Spy {
     pub remove_calls: Arc<AtomicUsize>,
     /// The next `peers` call waits for this.
     peers_gate: Arc<Mutex<Option<oneshot::Receiver<()>>>>,
+    /// The next `peers` call reads the list, then waits for this.
+    reply_gate: Arc<Mutex<Option<oneshot::Receiver<()>>>>,
     /// The next this-many `set_topic` calls fail.
     pub fail_topics: Arc<AtomicU32>,
     pub last_seen: Arc<Mutex<Option<u64>>>,
@@ -67,6 +69,7 @@ impl Spy {
             snapshot_calls: Arc::default(),
             remove_calls: Arc::default(),
             peers_gate: Arc::default(),
+            reply_gate: Arc::default(),
             fail_topics: Arc::default(),
             last_seen: Arc::default(),
             send_delay: Arc::default(),
@@ -88,6 +91,13 @@ impl Spy {
     pub fn hold_peers(&self) -> oneshot::Sender<()> {
         let (tx, rx) = oneshot::channel();
         *self.peers_gate.lock().unwrap() = Some(rx);
+        tx
+    }
+
+    /// The next `peers` call reads the list at once and answers it only once released.
+    pub fn hold_peers_reply(&self) -> oneshot::Sender<()> {
+        let (tx, rx) = oneshot::channel();
+        *self.reply_gate.lock().unwrap() = Some(rx);
         tx
     }
 
@@ -171,6 +181,10 @@ impl AppChannel for Spy {
             let _ = gate.await;
         }
         let mut peers = self.inner.peers().await?;
+        let gate = self.reply_gate.lock().unwrap().take();
+        if let Some(gate) = gate {
+            let _ = gate.await;
+        }
         if let Some(ms) = *self.last_seen.lock().unwrap() {
             peers.iter_mut().for_each(|p| p.last_seen_at_ms = Some(ms));
         }

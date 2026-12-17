@@ -13,7 +13,7 @@ pub struct State {
     pub local_id: Option<PeerId>,
     /// The device id last announced in `friend.transportIds` (recorded only once queued).
     pub announced_id: Option<PeerId>,
-    /// Peers named in a send, received from, or accepted through a pairing.
+    /// Peers named in a send, received from, accepted through a pairing, or reported online.
     pub scope: BTreeSet<PeerId>,
     /// Own devices (role `full` or `admin`), refreshed from the peer list.
     pub own: BTreeSet<PeerId>,
@@ -40,6 +40,8 @@ pub struct State {
     pub store_dirty: bool,
     /// The log already says that held back forgets are in memory only.
     pub memory_noted: bool,
+    /// Counts [`State::forget`]: a peer list read across one is stale.
+    pub removals: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,6 +69,7 @@ impl State {
             blocks_asked: BTreeMap::new(),
             store_dirty: false,
             memory_noted: false,
+            removals: 0,
         }
     }
 
@@ -75,6 +78,7 @@ impl State {
         self.scope.remove(peer);
         self.own.remove(peer);
         self.reported.remove(peer);
+        self.removals += 1;
     }
 
     /// Whether a forget of `peer` is not finished.

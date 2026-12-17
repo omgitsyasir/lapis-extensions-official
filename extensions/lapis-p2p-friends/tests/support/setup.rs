@@ -41,8 +41,10 @@ impl Setup {
     };
 }
 
+// The `peer-seen-*` files show the own device alone: the friend is offline there, since every
+// connected peer is reported.
 const OWN_OFFLINE: Setup = Setup {
-    offline: &["OWN-0004"],
+    offline: &["OWN-0004", "FRIEND-0002"],
     ..Setup::DEFAULT
 };
 const FRIEND_OFFLINE: Setup = Setup {
@@ -97,7 +99,7 @@ pub const SETUP: &[(&str, Setup)] = &[
         },
     ),
     ("peer-seen-offline.json", OWN_OFFLINE),
-    ("peer-seen-online.json", Setup::DEFAULT),
+    ("peer-seen-online.json", FRIEND_OFFLINE),
     (
         "received.json",
         Setup {

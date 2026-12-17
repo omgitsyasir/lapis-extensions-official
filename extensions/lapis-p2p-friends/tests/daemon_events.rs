@@ -8,10 +8,11 @@ use lapis_p2p_friends::channel::{
 };
 use lapis_p2p_friends::daemon::{DaemonChannel, EVENT_TYPES};
 use lapis_p2p_friends::error::ErrorCode;
-use lapis_p2p_friends::service::{AppMessages, Deps, Service};
+use lapis_p2p_friends::service::{AppMessages, Deps, Notification, Service};
 use serde_json::json;
 use support::scripted_daemon::*;
 use support::{payload, pid, spec, TOPIC};
+use tokio::sync::mpsc::Receiver;
 
 const ME: &str = "AAAA-0001";
 const FRIEND: &str = "BBBB-0002";
@@ -125,4 +126,45 @@ async fn pair_succeeded_is_forwarded_as_paired_and_still_remembered() {
         channel.pair_accept("invite").await.unwrap(),
         pid("CCCC-0003")
     );
+}
+
+/// A daemon without app messages that lists `FRIEND` in `state`.
+fn daemon_listing_friend(state: &str) -> ScriptedDaemon {
+    ScriptedDaemon::new()
+        .answer("v1.capabilities", json!({ "features": [] }))
+        .answer(
+            "v1.peers.list",
+            json!([{ "deviceId": FRIEND, "role": "restricted", "state": state }]),
+        )
+}
+
+async fn next_seen(notes: &mut Receiver<Notification>) -> (String, bool) {
+    loop {
+        if let Notification::PeerSeen(p) = notes.recv().await.expect("the service runs") {
+            return (p.transport.id, p.online);
+        }
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_connected_restricted_peer_the_daemon_lists_is_reported_after_start() {
+    let (channel, _events) = channel_over(&daemon_listing_friend("relayed"), ME);
+    let (service, mut notes) = Service::new(channel.clone(), channel, Deps::silent());
+    service.start();
+    assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), true));
+    service.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_peer_connected_event_after_the_start_is_reported_then_its_disconnect() {
+    let (channel, events) = channel_over(&daemon_listing_friend("offline"), ME);
+    let (service, mut notes) = Service::new(channel.clone(), channel, Deps::silent());
+    service.start();
+    events.send(peer_event("peer.connected", FRIEND)).unwrap();
+    assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), true));
+    events
+        .send(peer_event("peer.disconnected", FRIEND))
+        .unwrap();
+    assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), false));
+    service.stop().await;
 }

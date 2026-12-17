@@ -17,22 +17,29 @@ fn seen_of(rig: &mut Rig) -> Vec<(String, bool, Option<u64>)> {
 }
 
 #[tokio::test(start_paused = true)]
-async fn the_first_snapshot_covers_own_devices_only() {
+async fn the_first_snapshot_covers_every_connected_peer() {
     let mut rig = Rig::started().await;
-    // `friend` is online too, but nothing named it.
-    assert_eq!(seen_of(&mut rig), [(OWN.to_owned(), true, None)]);
+    assert_eq!(
+        seen_of(&mut rig),
+        [
+            (FRIEND.to_owned(), true, None),
+            (OWN.to_owned(), true, None)
+        ]
+    );
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_send_adds_the_transport_and_reports_its_current_state_once() {
-    let mut rig = Rig::started().await;
+    let mut rig = Rig::new();
+    rig.net.set_online(&rig.friend, false);
+    rig.service.start();
+    settle().await;
     rig.drain();
-    let _rx = rig.listen(&rig.friend).await;
     rig.service
         .send(params(&[&rig.friend], b"x", None))
         .await
         .unwrap();
-    assert_eq!(seen_of(&mut rig), [(FRIEND.to_owned(), true, None)]);
+    assert_eq!(seen_of(&mut rig), [(FRIEND.to_owned(), false, None)]);
     rig.service
         .send(params(&[&rig.friend], b"y", None))
         .await
@@ -53,17 +60,15 @@ async fn online_and_offline_events_for_in_scope_peers_are_reported() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn an_unrelated_contact_is_never_reported_even_when_online() {
-    let mut rig = Rig::started().await;
-    rig.net.pair(&rig.me, &rig.friend2);
-    rig.drain();
-    rig.net.set_online(&rig.friend2, false);
-    settle().await;
-    rig.net.set_online(&rig.friend2, true);
-    settle().await;
+async fn an_offline_restricted_peer_is_not_reported_until_it_connects() {
+    let mut rig = Rig::new();
     rig.net.set_online(&rig.friend, false);
+    rig.service.start();
     settle().await;
-    assert!(seen_of(&mut rig).is_empty());
+    assert_eq!(seen_of(&mut rig), [(OWN.to_owned(), true, None)]);
+    rig.net.set_online(&rig.friend, true);
+    settle().await;
+    assert_eq!(seen_of(&mut rig), [(FRIEND.to_owned(), true, None)]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -78,10 +83,10 @@ async fn an_unchanged_state_is_not_repeated() {
     rig.net.set_online(&rig.own, false);
     settle().await;
     assert_eq!(seen_of(&mut rig).len(), 1);
-    // A demoted device leaves the scope without a report; a promoted one joins with its state.
+    // A promoted peer that was already reported is not repeated.
     rig.net.set_role(&rig.me, &rig.friend, Role::full());
     settle().await;
-    assert_eq!(seen_of(&mut rig), [(FRIEND.to_owned(), true, None)]);
+    assert!(seen_of(&mut rig).is_empty());
 }
 
 #[tokio::test(start_paused = true)]
@@ -111,7 +116,10 @@ async fn last_seen_is_passed_through_when_the_channel_supplies_it() {
     settle().await;
     assert_eq!(
         seen_of(&mut rig),
-        [(OWN.to_owned(), true, Some(1_700_000_123_456))]
+        [
+            (FRIEND.to_owned(), true, Some(1_700_000_123_456)),
+            (OWN.to_owned(), true, Some(1_700_000_123_456))
+        ]
     );
     let notes = {
         *rig.spy.last_seen.lock().unwrap() = Some(1_700_000_999_000);

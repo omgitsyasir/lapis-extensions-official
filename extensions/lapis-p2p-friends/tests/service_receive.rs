@@ -194,7 +194,7 @@ async fn a_full_notification_queue_drops_the_newest_and_logs_a_count() {
         got.len() >= 2 && got == (0..got.len() as u8).collect::<Vec<u8>>(),
         "the oldest stay: {got:?}"
     );
-    // 6 messages and one peerSeen were offered; 3 fit, 4 were dropped.
+    // A received message offers no new peerSeen here: the sender was reported at start.
     let last = rig
         .log_lines()
         .into_iter()
@@ -212,11 +212,11 @@ async fn a_full_notification_queue_drops_the_newest_and_logs_a_count() {
 #[tokio::test(start_paused = true)]
 async fn a_received_message_adds_the_sender_to_the_peer_seen_scope() {
     let mut rig = Rig::started().await;
+    rig.net.set_online(&rig.friend2, false);
     rig.net.pair(&rig.me, &rig.friend2);
     let _rx = rig.listen(&rig.friend2).await;
-    rig.drain();
-    rig.net.set_online(&rig.friend2, false);
     settle().await;
+    rig.drain();
     assert!(Rig::seen(&rig.drain()).is_empty(), "not in scope yet");
     rig.net.set_online(&rig.friend2, true);
     rig.friend2

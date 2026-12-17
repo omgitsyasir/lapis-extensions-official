@@ -170,8 +170,8 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
     async fn on_event(&self, event: ChannelEvent, waiting: &mut VecDeque<PeerId>) {
         match event {
             ChannelEvent::Message(incoming) => self.on_message(incoming).await,
-            ChannelEvent::PeerOnline(peer) => self.on_peer_state(&peer, true),
-            ChannelEvent::PeerOffline(peer) => self.on_peer_state(&peer, false),
+            ChannelEvent::PeerOnline(peer) => self.on_peer_state(&peer, true).await,
+            ChannelEvent::PeerOffline(peer) => self.on_peer_state(&peer, false).await,
             ChannelEvent::PeersChanged => self.resync_seen().await,
             ChannelEvent::Delivered { device_id, .. } | ChannelEvent::Expired { device_id, .. } => {
                 let held = self.record_of(&device_id).is_some_and(|r| r.is_deferred());
@@ -179,7 +179,11 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                     waiting.push_back(device_id);
                 }
             }
-            ChannelEvent::Paired(peer) => self.drop_removal(&peer),
+            // The inviting side of a new pairing learns of the peer here.
+            ChannelEvent::Paired(peer) => {
+                self.drop_removal(&peer);
+                self.resync_seen().await;
+            }
             // `Lost` ends the loop before it gets here.
             ChannelEvent::Denied { .. } | ChannelEvent::Lost => {}
         }
