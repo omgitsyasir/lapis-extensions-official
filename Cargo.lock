@@ -1641,8 +1641,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-domain"
-version = "0.1.0-beta.11"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.11#70b22b055c640a1d7c7ed43395e3dc3fb275db00"
+version = "0.1.0-beta.12"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.12#b3183b258fcda60bb1a39cde0fde1fdd7ef57547"
 dependencies = [
  "blake3",
  "chrono",
@@ -1656,8 +1656,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-extensions"
-version = "0.1.0-beta.11"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.11#70b22b055c640a1d7c7ed43395e3dc3fb275db00"
+version = "0.1.0-beta.12"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.12#b3183b258fcda60bb1a39cde0fde1fdd7ef57547"
 dependencies = [
  "chrono",
  "keyring 4.2.0",
@@ -1679,8 +1679,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-fs"
-version = "0.1.0-beta.11"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.11#70b22b055c640a1d7c7ed43395e3dc3fb275db00"
+version = "0.1.0-beta.12"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.12#b3183b258fcda60bb1a39cde0fde1fdd7ef57547"
 dependencies = [
  "blake3",
  "chrono",
@@ -1774,8 +1774,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-store"
-version = "0.1.0-beta.11"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.11#70b22b055c640a1d7c7ed43395e3dc3fb275db00"
+version = "0.1.0-beta.12"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.12#b3183b258fcda60bb1a39cde0fde1fdd7ef57547"
 dependencies = [
  "chrono",
  "lapis-domain",
@@ -1788,8 +1788,8 @@ dependencies = [
 
 [[package]]
 name = "lapis-transfers"
-version = "0.1.0-beta.11"
-source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.11#70b22b055c640a1d7c7ed43395e3dc3fb275db00"
+version = "0.1.0-beta.12"
+source = "git+https://github.com/omgitsyasir/lapis-core?tag=v0.1.0-beta.12#b3183b258fcda60bb1a39cde0fde1fdd7ef57547"
 dependencies = [
  "chrono",
  "lapis-domain",

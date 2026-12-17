@@ -1,6 +1,4 @@
-//! P8: the per-platform manifest templates, provisional against lapis-core v0.1.0-beta.11.
-//! Beta.11 does not know the permission `friends`; the release that adds `friends` flips the
-//! gap test.
+//! The per-platform manifest templates, read as core reads them.
 
 use lapis_domain::{
     check_config_schema, validate_config, ExtensionFile, ExtensionKind, ExtensionManifest,
@@ -49,36 +47,11 @@ fn the_version_equals_the_cargo_version() {
     }
 }
 
-/// The gap, pinned: a beta.11 host cannot read the permission `friends`. When the release that
-/// adds `friends` is the pin, this test is replaced by the real read (see `replace_when_real` in
-/// the plan).
+/// The host reads the templates as they are, the permission `friends` included.
 #[test]
-fn friends_permission_is_unknown_to_core_beta11() {
-    for text in [WINDOWS, LINUX] {
-        let refusal = match ExtensionManifest::from_json(text.as_bytes()) {
-            Err(e) => e.to_string(),
-            Ok(m) => m
-                .validate()
-                .expect_err("beta.11 must not accept `friends` (the pin moved: flip this test)")
-                .to_string(),
-        };
-        // The refusal is about the permission, not some other defect of the template.
-        assert!(
-            refusal.contains("friends"),
-            "the refusal must name `friends`, got: {refusal}"
-        );
-    }
-}
-
-/// Everything except the unknown permission is what a beta.11 host accepts: the same template
-/// with `friends` swapped for `library` reads and validates.
-#[test]
-fn the_host_reads_the_templates_when_the_friends_permission_is_swapped_out() {
+fn the_host_reads_the_templates() {
     for (platform, text) in [("windows", WINDOWS), ("linux", LINUX)] {
-        let mut value = parsed(text);
-        value["permissions"] = json!(["network", "library"]);
-        let swapped = value.to_string();
-        let mut m = ExtensionManifest::from_json(swapped.as_bytes()).unwrap();
+        let mut m = ExtensionManifest::from_json(text.as_bytes()).unwrap();
         assert_eq!(m.schema_version, SCHEMA_VERSION);
         assert_eq!(m.kind, ExtensionKind::Service);
         assert_eq!(m.platforms, [platform]);

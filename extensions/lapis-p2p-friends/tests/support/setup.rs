@@ -1,7 +1,4 @@
-//! What each provisional friend fixture needs around it, kept out of the files so that they
-//! have core's shape (only the exchange). Core is pinned at beta.11, which publishes none; when
-//! it publishes friend fixtures (P9-core-03), copy them, re-key this table by their names, and
-//! delete `fixtures/p2p-friends/`.
+//! What each of core's friend fixtures (`fixtures/core/sidecar/friends/`) needs around it.
 #![allow(dead_code)]
 
 /// A message waiting for the sidecar at start (sent by `from` on `topic`).
@@ -17,6 +14,8 @@ pub struct Incoming {
 /// `FRIENDTWO-0003` and a full peer `OWN-0004`, all with app messages.
 #[derive(Clone, Copy)]
 pub struct Setup {
+    /// Core's placeholder ids and the fake network's ids that stand in for them.
+    pub ids: &'static [(&'static str, &'static str)],
     pub app_messages: bool,
     /// Devices that are offline.
     pub offline: &'static [&'static str],
@@ -32,6 +31,7 @@ pub struct Setup {
 
 impl Setup {
     pub const DEFAULT: Setup = Setup {
+        ids: &[],
         app_messages: true,
         offline: &[],
         last_seen_at_ms: None,
@@ -41,94 +41,59 @@ impl Setup {
     };
 }
 
-// Every connected peer is reported: the `peer-seen-*` files that show one peer need the other
-// one offline.
-const BOTH_OFFLINE: Setup = Setup {
-    offline: &["OWN-0004", "FRIEND-0002"],
-    ..Setup::DEFAULT
-};
-const FRIEND_OFFLINE: Setup = Setup {
-    offline: &["FRIEND-0002"],
-    ..Setup::DEFAULT
-};
-const NO_APP_MESSAGES: Setup = Setup {
-    app_messages: false,
-    ..Setup::DEFAULT
-};
-
-/// Every file of `fixtures/p2p-friends/contract/`, with its setup.
+/// Every replayed file of `fixtures/core/sidecar/friends/`, with its setup.
 pub const SETUP: &[(&str, Setup)] = &[
     (
-        "forget-peer-bad-cause.json",
-        Setup {
-            not_compared: &["/error/message"],
-            ..Setup::DEFAULT
-        },
-    ),
-    ("forget-peer-block-queued.json", FRIEND_OFFLINE),
-    ("forget-peer-own.json", Setup::DEFAULT),
-    ("forget-peer-remove-queued.json", FRIEND_OFFLINE),
-    ("forget-peer-restricted.json", Setup::DEFAULT),
-    ("forget-peer-unknown.json", Setup::DEFAULT),
-    (
-        "pair-accept-rejected.json",
+        "errors.json",
         Setup {
             not_compared: &["/error/message"],
             ..Setup::DEFAULT
         },
     ),
     (
-        "pair-accept.json",
+        "forget-peer.json",
         Setup {
+            ids: &[("peer-a", "FRIEND-0002"), ("peer-b", "OWN-0004")],
+            ..Setup::DEFAULT
+        },
+    ),
+    (
+        "notifications.json",
+        Setup {
+            ids: &[("peer-a", "ME-0001"), ("peer-b", "FRIEND-0002")],
+            offline: &["OWN-0004"],
+            last_seen_at_ms: Some(1_765_800_000_000),
+            incoming: &[Incoming {
+                from: "FRIEND-0002",
+                topic: "lapis.friends",
+                message: "eyJraW5kIjoiaGVsbG8ifQ==",
+            }],
+            ..Setup::DEFAULT
+        },
+    ),
+    (
+        "pair.json",
+        Setup {
+            ids: &[("peer-a", "OTHER-0005")],
             invite_from: Some("OTHER-0005"),
-            ..Setup::DEFAULT
-        },
-    ),
-    (
-        "pair-start.json",
-        Setup {
             not_compared: &["/result/pairing"],
             ..Setup::DEFAULT
         },
     ),
     (
-        "peer-seen-last-seen.json",
+        "send-own.json",
         Setup {
-            last_seen_at_ms: Some(1_700_000_000_000),
-            ..BOTH_OFFLINE
-        },
-    ),
-    ("peer-seen-offline.json", BOTH_OFFLINE),
-    ("peer-seen-online.json", FRIEND_OFFLINE),
-    (
-        "received.json",
-        Setup {
-            incoming: &[Incoming {
-                from: "FRIEND-0002",
-                topic: "lapis.friends",
-                message: "aGVsbG8=",
-            }],
+            ids: &[("peer-a", "FRIEND-0002")],
             ..Setup::DEFAULT
         },
     ),
-    ("send-all-of-mixed.json", Setup::DEFAULT),
     (
-        "send-app-messages-missing-unreachable.json",
-        NO_APP_MESSAGES,
-    ),
-    ("send-delivered.json", Setup::DEFAULT),
-    ("send-offline-without-ttl-unreachable.json", FRIEND_OFFLINE),
-    ("send-own-scope-to-friend-unreachable.json", Setup::DEFAULT),
-    ("send-queued-with-ttl.json", FRIEND_OFFLINE),
-    (
-        "status-app-messages-missing.json",
+        "send.json",
         Setup {
-            not_compared: &["/result/problem/message"],
-            ..NO_APP_MESSAGES
+            ids: &[("peer-a", "FRIEND-0002"), ("peer-b", "NOPE-0009")],
+            ..Setup::DEFAULT
         },
     ),
-    ("status-ok.json", Setup::DEFAULT),
-    ("transport-ids.json", Setup::DEFAULT),
 ];
 
 /// The setup of the file `name`.

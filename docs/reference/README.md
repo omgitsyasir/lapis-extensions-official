@@ -6,13 +6,12 @@ lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend o
 `lapis-remote-store` and `lapis-p2p-sync` are `Remote` extensions (long-lived sidecars, since
 their 0.1.0-beta.1);
 `lapis-discord` is a `Service` package (0.1.0-beta.4, needs a core 0.1.0-beta.11 host) on the stamped P8 contract, tested
-against core's Service fixtures. `lapis-p2p-friends` is a `Service` package (0.1.0-beta.1) built
-contract-first on an in-process fake network, with a provisional manifest and contract
-fixtures, not yet released. Building, testing and the pinned
+against core's Service fixtures. `lapis-p2p-friends` is a `Service` package (0.1.0-beta.1, needs a core 0.1.0-beta.12
+host), tested against core's friends fixtures and an in-process fake network. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
-`v0.1.0-beta.11`:
+`v0.1.0-beta.12`:
 
 - [lapis-extension-sidecar.md][sidecar]: process model, framing, `acquire`, `describe`,
   `search`, `discover`, `version`, `cancel`, notifications, and the codes the host produces.
@@ -437,10 +436,10 @@ Overview, layout, crypto, secrets, OAuth setup, instance config and known limits
 - `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
   written in another style (for example a method name built at run time) would not be seen.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-sidecar.md
-[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-describe.schema.json
-[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-package.md
-[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-releases.md
-[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-tree-v1.md
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-extension-sidecar.md
+[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-describe.schema.json
+[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-extension-package.md
+[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-extension-releases.md
+[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-tree-v1.md
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06

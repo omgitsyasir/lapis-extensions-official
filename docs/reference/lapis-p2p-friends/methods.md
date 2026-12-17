@@ -3,8 +3,7 @@
 The `Service` sidecar protocol v1 (lapis-extension-sidecar.md, "Long-lived sidecars (Service)"):
 JSON-RPC 2.0 over stdin and stdout, one object per line, at most 1 MiB per incoming line. The
 sidecar sends no requests of its own. The `friend.*` shapes come from the contract
-`p9-identity-friends` (lapis-program), which core v0.1.0-beta.11 does not yet publish: they are
-provisional until core does (P9-core-03, see [README.md](README.md)). Source: `src/wire.rs`, the
+`p9-identity-friends` (lapis-program), as published by lapis-core v0.1.0-beta.12. Source: `src/wire.rs`, the
 shapes in `src/contract/`.
 
 Requests run in spawned tasks, at most 8 at a time (`MAX_IN_FLIGHT`). Up to 64 more wait for a
@@ -57,7 +56,7 @@ Before `initialize` every request except `initialize` itself is refused with [`-
 
 **Since** 0.1.0-beta.1
 
-**Params** `{userId, transportIds: [{kind, id}], message, scope, ttlSeconds?}`. `scope` is required, `own` or `friend`: whose content the message is (core's choice; `own` is never sent, see Notes). `message` is base64 (standard alphabet, padded or not) of at most 46 KiB (47104 decoded bytes: the cap is on bytes, never on the text length). At most 32 transports; `kind` matches `^[a-z][a-z0-9.-]{0,31}$`, `id` is 1 to 128 bytes. `ttlSeconds` is 1 to 604800. `userId` is core's and unused.
+**Params** `{userId, transportIds: [{kind, id}], message, scope, ttlSeconds?}`. `scope` is required, `own` or `friend`: whose content the message is (core's choice; `own` is never sent, see Notes). `message` is base64 (standard alphabet, padded or not) of at most 46 KiB (47104 decoded bytes: the cap is on bytes, never on the text length). At least 1 and at most 32 transports; `kind` matches `^[a-z][a-z0-9.-]{0,31}$`, `id` is 1 to 128 bytes. `ttlSeconds` is 1 to 604800. `userId` is core's and unused.
 
 **Result** `{results: [{transport, state}]}`: one entry per entry of `transportIds`, in request order (a transport named twice is sent once and answered twice). `state` is `delivered` (acknowledged by the peer), `queued` (kept for an offline peer; only with `ttlSeconds`) or `unreachable`. All of the transports are tried at once; a send never fails for network reasons: every p2p error, a peer that is not paired, a transport kind this sidecar does not serve and a missing app channel are `unreachable`, and so is every transport of an `own` message (nothing is sent).
 
@@ -105,7 +104,7 @@ Before `initialize` every request except `initialize` itself is refused with [`-
 
 **Since** 0.1.0-beta.1
 
-**Params** `{transport: {kind, id}, cause?}`. `transport` has the same shape and limits as in [`friend.send`](#friendsend). `cause` is `block` or `remove`; absent means `block`; `null` and any other value are refused. It is informational: both remove the peer at once. Unknown members are ignored.
+**Params** `{transport: {kind, id}, cause?}`. `transport` has the same shape and limits as in [`friend.send`](#friendsend). `cause` is `block` or `remove`; absent means `block`; `null` and any other value are refused. It is informational: both remove the peer at once (core v0.1.0-beta.12 sends none). Unknown members are ignored.
 
 **Result** `{removed}`. `removed: true` means this device stopped trusting that device now. It is `true` only when the role this device grants it is exactly `restricted`. `full`, `admin`, any other role name, a device that is not paired, a transport kind other than `p2p`, an id that is not a device id and this device's own id all answer `{removed: false}`, and nothing changes.
 

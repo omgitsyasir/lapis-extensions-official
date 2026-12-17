@@ -3,9 +3,8 @@
 //! A `Service` sidecar whose manifest declares the permission `friends`. Core owns friend
 //! records, envelopes, signatures and forwarding; this crate only moves opaque, size-capped
 //! messages between core and the peers the lapis-p2p daemon knows. The agreed contract is
-//! `p9-identity-friends` (lapis-program); the crate is built against it while core's friend
-//! shapes and permission (not in v0.1.0-beta.11) and the lapis-p2p app channel
-//! (`app.messages`) are pending.
+//! `p9-identity-friends` (lapis-program); core's side is published in
+//! lapis-core v0.1.0-beta.12; the lapis-p2p app channel (`app.messages`) is not wired yet.
 //!
 //! The crate holds:
 //!

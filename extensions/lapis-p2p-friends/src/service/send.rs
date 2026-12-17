@@ -43,6 +43,9 @@ fn mode_for(ttl_seconds: Option<u64>) -> SendMode {
 
 impl<C: AppChannel, P: Pairing> Shared<C, P> {
     async fn handle_send(self: Arc<Self>, params: SendParams) -> Result<SendResult, FriendsError> {
+        if params.transport_ids.is_empty() {
+            return Err(FriendsError::bad_request("no transport named"));
+        }
         if params.transport_ids.len() > MAX_TRANSPORTS_PER_SEND {
             return Err(FriendsError::bad_request(format!(
                 "at most {MAX_TRANSPORTS_PER_SEND} transports per send"

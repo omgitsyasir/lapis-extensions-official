@@ -3,8 +3,7 @@
 Every failure inside the sidecar is a `FriendsError { code, message }` (`src/error.rs`). Codes
 are kebab-case because the sidecar protocol requires `data.code` to match
 `^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain message bytes, peer names or the daemon's own error text and are cut to
-2 KiB. The `friends.*` codes are provisional: the agreed contract names none for the `friend.*`
-requests, and core was asked to name them. The `p2p.*` codes are the `problem` codes of the
+2 KiB. The `friends.*` codes are the ones lapis-core names (lapis-extension-sidecar.md). The `p2p.*` codes are the `problem` codes of the
 status object; they are never sent as request errors.
 
 `ErrorCode::retryable` is true for `friends.unavailable`, `friends.busy`, `p2p.daemon-unavailable`
@@ -25,7 +24,7 @@ reasons.
 
 **Result** n/a
 
-**Errors** Params the host sent are malformed: a missing or unknown `friend.send` `scope` (`own` or `friend`), a bad `ttlSeconds` (0 or over 604800), invalid base64, more than 32 transports, a transport with a malformed kind or an id over 128 bytes, a `friend.forgetPeer` `cause` that is not `block` or `remove` (`null` included). Retryable: no.
+**Errors** Params the host sent are malformed: a missing or unknown `friend.send` `scope` (`own` or `friend`), a bad `ttlSeconds` (0 or over 604800), invalid base64, no transport or more than 32, a transport with a malformed kind or an id over 128 bytes, a `friend.forgetPeer` `cause` that is not `block` or `remove` (`null` included). Retryable: no.
 
 **Events** n/a
 
@@ -63,7 +62,7 @@ reasons.
 
 **Example** `{"code":"friends.pair-failed","retryable":false}`
 
-**Notes** `ErrorCode::PairFailed`. Provisional name, isolated in `src/error.rs`; core was asked to name the codes.
+**Notes** `ErrorCode::PairFailed`.
 
 ### `friends.pair-rejected`
 
@@ -111,7 +110,7 @@ reasons.
 
 **Example** `{"code":"friends.busy","retryable":true}`
 
-**Notes** `ErrorCode::Busy`; the caps are `MAX_IN_FLIGHT` and `MAX_WAITING` in `src/wire/slots.rs`. Provisional name like the other `friends.*` codes. Only `friend.*` requests can get it; `status` and `initialize` are answered inline.
+**Notes** `ErrorCode::Busy`; the caps are `MAX_IN_FLIGHT` and `MAX_WAITING` in `src/wire/slots.rs`. Only `friend.*` requests can get it; `status` and `initialize` are answered inline.
 
 ### `p2p.app-messages-missing`
 
@@ -249,7 +248,7 @@ reasons.
 
 **Result** n/a
 
-**Errors** Invalid params of a `friend.*` request, with `data.code` `friends.bad-request`: a missing or mistyped member, a `ttlSeconds` out of range, invalid base64, a malformed transport, a pairing of 0 or over 2048 bytes. The message never repeats a value.
+**Errors** Invalid params of a `friend.*` request, with `data.code` `friends.bad-request`: a missing or mistyped member, a `ttlSeconds` out of range, invalid base64, no transport named, a malformed transport, a pairing of 0 or over 2048 bytes. The message never repeats a value.
 
 **Events** n/a
 

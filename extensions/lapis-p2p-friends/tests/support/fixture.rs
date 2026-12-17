@@ -1,11 +1,9 @@
 //! Replaying exchange fixtures (`send` = host to sidecar, `expect` = sidecar to host) through
 //! the wire against the fake network.
 //!
-//! The fixtures are in core's shape, only the exchange. What our provisional files need
-//! around them is in `setup.rs`, keyed by file name; the replay overwrites `params.pairing` of
-//! a `friend.pairAccept` send with the invite it made (when the setup has one), skips the
-//! fields the setup lists as `not_compared`, and, when a file starts with `initialize`, uses
-//! that exchange for the host's start instead of its own.
+//! What core's friend fixtures need around them is in `setup.rs`, keyed by file name; the
+//! replay renames the placeholder ids, overwrites `params.pairing` of a `friend.pairAccept`
+//! send with the invite it made (when the setup has one) and skips the `not_compared` fields.
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
@@ -17,16 +15,13 @@ use serde_json::{json, Value};
 use super::host::HostSim;
 use super::setup::{setup_of, Setup};
 
-pub const PROVISIONAL: &str =
-    "replace with lapis-core friend fixtures when core publishes them (P9-core-03)";
-
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures")
 }
 
-/// Our provisional folder.
+/// Core's vendored friend fixtures.
 pub fn dir() -> PathBuf {
-    root().join("p2p-friends/contract")
+    core_dir().join("friends")
 }
 
 /// Core's vendored sidecar fixtures.
@@ -91,14 +86,34 @@ fn node_of(host: &HostSim, id: &str) -> lapis_p2p_friends::fake::FakeNode {
         .clone()
 }
 
-/// Whether the file's first step is the host's `initialize`.
-fn starts_with_initialize(fixture: &Value) -> bool {
-    fixture["exchange"][0]["send"]["method"] == "initialize"
-}
-
 /// Plays the friend fixture file `name` against the world its setup describes.
 pub async fn replay_friend(name: &str, fixture: &Value) {
-    run(fixture, &setup_of(name), true).await;
+    let setup = setup_of(name);
+    let mut fixture = fixture.clone();
+    rename(&mut fixture, setup.ids);
+    if name == "errors.json" {
+        // Unrelated situations in one file: only these two arise in the default world.
+        let steps = fixture["exchange"].as_array_mut().expect("an exchange");
+        steps.retain(|s| {
+            let message = s.get("send").or_else(|| s.get("expect")).unwrap();
+            message["id"] == 2 || message["id"] == 4
+        });
+    }
+    run(&fixture, &setup, true).await;
+}
+
+/// Replaces every string value that is a placeholder id.
+fn rename(value: &mut Value, ids: &[(&str, &str)]) {
+    match value {
+        Value::String(s) => {
+            if let Some((_, to)) = ids.iter().find(|(from, _)| from == s) {
+                *s = (*to).to_owned();
+            }
+        }
+        Value::Object(map) => map.values_mut().for_each(|v| rename(v, ids)),
+        Value::Array(items) => items.iter_mut().for_each(|v| rename(v, ids)),
+        _ => {}
+    }
 }
 
 /// Plays one of core's own fixtures (default world, no start of its own). With `init` false
@@ -120,22 +135,18 @@ async fn run(fixture: &Value, setup: &Setup, init: bool) {
     }
     let _inbox = host.listen(&host.friend).await;
     let steps = fixture["exchange"].as_array().expect("an exchange");
-    let mut first = 0;
     let mut used: Vec<usize> = Vec::new();
     if init {
-        if starts_with_initialize(fixture) {
-            // The file's own initialize: its send and the answer it expects.
-            play(&mut host, &steps[..2], &mut used, setup, "").await;
-            first = 2;
-        } else {
-            host.init().await;
-        }
+        host.init().await;
         host.wait_until(|m| {
             m.iter()
                 .any(|v| v["method"] == "statusChanged" && v["params"]["daemon"] == "connected")
         })
         .await;
         host.settle().await;
+        // The start's own answers share ids with the fixture's requests.
+        let messages = host.messages();
+        used.extend((0..messages.len()).filter(|&i| messages[i].get("id").is_some()));
     }
     let mut invite = String::new();
     if let Some(from) = setup.invite_from {
@@ -150,7 +161,7 @@ async fn run(fixture: &Value, setup: &Setup, init: bool) {
             .await
             .unwrap();
     }
-    play(&mut host, &steps[first..], &mut used, setup, &invite).await;
+    play(&mut host, steps, &mut used, setup, &invite).await;
 }
 
 async fn play(

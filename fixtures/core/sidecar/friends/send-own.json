@@ -1,36 +1,35 @@
 {
-  "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
-  "description": "friend.send while the lapis-p2p daemon has no app messages: every transport is unreachable (the interim behaviour of the contract).",
+  "description": "friend.send to the user's own devices, never held without ttlSeconds: the sidecar reports unreachable for a peer that is not full or admin.",
   "direction": "host-sidecar",
   "exchange": [
     {
       "send": {
         "jsonrpc": "2.0",
-        "id": 2,
+        "id": 1,
         "method": "friend.send",
         "params": {
-          "userId": "user-1",
+          "userId": "hh3rhufgiqst6bcssqq3t5i3tmejphiiffmvtrhttehomf7vcopq",
           "transportIds": [
             {
               "kind": "p2p",
-              "id": "FRIEND-0002"
+              "id": "peer-a"
             }
           ],
-          "scope": "friend",
-          "message": "aGVsbG8="
+          "message": "eyJraW5kIjoiaGVsbG8ifQ==",
+          "scope": "own"
         }
       }
     },
     {
       "expect": {
         "jsonrpc": "2.0",
-        "id": 2,
+        "id": 1,
         "result": {
           "results": [
             {
               "transport": {
                 "kind": "p2p",
-                "id": "FRIEND-0002"
+                "id": "peer-a"
               },
               "state": "unreachable"
             }

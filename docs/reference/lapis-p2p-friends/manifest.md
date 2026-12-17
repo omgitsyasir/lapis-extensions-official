@@ -5,12 +5,8 @@
 crate's. `lapis-extpack` adds `files` with a BLAKE3 hash per file at pack time; packages are
 unsigned ([lapis-extension-package.md][package]).
 
-**Provisional against lapis-core v0.1.0-beta.11.** Beta.11 does not know the permission
-`friends`: its `ExtensionManifest` refuses these templates, and `lapis-extpack` at beta.11 will
-not pack them either. `tests/manifest.rs` pins the gap (`friends_permission_is_unknown_to_core_beta11`)
-and checks everything else by reading the same templates with `friends` swapped for `library`.
-There is no packaging or release wiring for this package (decision Q10/Q11); it arrives with the
-core release that adds `friends` ([channel.md](channel.md), "Replace when real").
+Needs lapis-core v0.1.0-beta.12, the first with the permission `friends`; `tests/manifest.rs`
+reads both templates with core's types.
 
 ```json
 {
@@ -95,7 +91,7 @@ no engine event, only to the lapis-p2p daemon) and no `gameSettingsSchema`.
 
 **Example** `"permissions": ["network", "friends"]`
 
-**Notes** The permission the contract adds for a friends transport: it lets the sidecar receive `friend.*` requests and send `friend.*` notifications. Unknown to lapis-core v0.1.0-beta.11, so the manifest is refused there until a release adds it.
+**Notes** The permission the contract adds for a friends transport: it lets the sidecar receive `friend.*` requests and send `friend.*` notifications. Known to lapis-core from v0.1.0-beta.12; older hosts refuse the manifest.
 
 ### `bin/lapis-p2p-friends`
 
@@ -111,7 +107,7 @@ no engine event, only to the lapis-p2p daemon) and no `gameSettingsSchema`.
 
 **Example** `"entryPoints": ["bin/lapis-p2p-friends.exe"]` (Windows), `["bin/lapis-p2p-friends"]` (Linux)
 
-**Notes** The sidecar binary, built from `src/main.rs`. No staging script lists it yet.
+**Notes** The sidecar binary, built from `src/main.rs`.
 
 ### `daemon`
 
@@ -129,4 +125,4 @@ no engine event, only to the lapis-p2p daemon) and no `gameSettingsSchema`.
 
 **Notes** The launcher sets it (`set_extension_config`); the file is read once at start, and core restarts a running sidecar when the config changes. Same key and shape as `lapis-p2p-sync`; read by `src/config.rs`, which a test checks against the schema.
 
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-package.md
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-extension-package.md

@@ -5,19 +5,12 @@ carries opaque, size-capped messages between lapis-core and the peers the lapis-
 knows. Core owns friend records, envelopes, signatures, forwarding and deduplication; this
 sidecar never reads a message.
 
-**Status: contract-first, not released.** It is built against the agreed contract
-`p9-identity-friends` and the lapis-p2p v0.2.0 contract (both in lapis-program, by name, not
-copied). The wire, the binary, the manifests and provisional contract fixtures are done and
-tested offline on virtual time. What is pending: a core release that knows the `friends`
-permission and publishes the real `friend.*` shapes and fixtures (P9-core-03; core is pinned at
-`v0.1.0-beta.11`, which does neither) and the lapis-p2p app channel
-(`app.messages`, `v1.app.*`). Nothing is packaged or published and nothing merges to `dev` until
-both exist. Against today's daemon the binary works as far
-as the daemon goes: transport ids, online state and pairing are live, every send is
-`unreachable`, and the status names `p2p.app-messages-missing` (or
-`p2p.app-messages-unsupported-client` for a daemon that has the feature). The list of what to
-replace is in [channel.md](channel.md) ("Replace when real"). Wire: [methods.md](methods.md);
-manifest: [manifest.md](manifest.md).
+**Status:** the manifests and wire follow lapis-core v0.1.0-beta.12, whose friends fixtures are
+replayed offline. Pending is the lapis-p2p app channel (`app.messages`, `v1.app.*`): against
+today's daemon transport ids, online state and pairing are live, every send is `unreachable`,
+and the status names `p2p.app-messages-missing` (or `p2p.app-messages-unsupported-client` for a
+daemon that has the feature). See [channel.md](channel.md) ("Replace when real"). Wire:
+[methods.md](methods.md); manifest: [manifest.md](manifest.md).
 
 ## The seam
 

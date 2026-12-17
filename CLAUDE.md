@@ -7,9 +7,9 @@ Rust monorepo for official Lapis extensions.
 - `extensions/lapis-p2p-sync/` — Device-group Remote (kind `Remote`, `remote:p2p-group`): sidecar wire over `lapis_p2p::group`; separate package from `lapis-p2p`, launcher-owned pairing and roles.
 - `extensions/lapis-remote-store/` — Cloud remote store (OpenDAL 0.57; S3/Drive/OneDrive/Dropbox/WebDAV) with client-side encryption; Remote extension (sidecar binary, protocol v1 on core beta.10).
 - `extensions/lapis-discord/` — Discord Rich Presence; Service extension (sidecar binary, protocol v1 on core beta.10, permission `library`).
-- `extensions/lapis-p2p-friends/` — Friends transport Service (kind `Service`, permission `friends`) on an AppChannel seam with an in-process fake; contract-first, not released; `fixtures/p2p-friends/` holds provisional contract fixtures.
+- `extensions/lapis-p2p-friends/` — Friends transport Service (kind `Service`, permission `friends`) on an AppChannel seam with an in-process fake; core's friends fixtures are in `fixtures/core/sidecar/friends/`.
 - `shared/` — Reserved for shared Rust helper crates; currently empty (no crate yet).
-- `fixtures/` — Committed offline fixtures (`steam/`, `p2p/`, `p2p-friends/` = provisional contract fixtures, `core/` = vendored lapis-core protocol fixtures) for deterministic tests; `mock_dumps/` is gitignored local raw dumps that no test reads.
+- `fixtures/` — Committed offline fixtures (`steam/`, `p2p/`, `core/` = vendored lapis-core protocol fixtures) for deterministic tests; `mock_dumps/` is gitignored local raw dumps that no test reads.
 - `docs/reference/` — Reference docs for every public surface (ROADMAP section 3 template); `just docs-check` checks them (non-blocking until P2).
 - `tools/docs-check/` — Workspace tool behind `just docs-check` (`publish = false`).
 - `packaging/` — Scripts to stage, pack and verify release archives for `lapis-core` (`6k`); packages are unsigned and carry per-file BLAKE3 hashes for integrity.

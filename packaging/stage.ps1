@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('lapis-discord', 'lapis-meta-steam', 'lapis-p2p', 'lapis-p2p-sync', 'lapis-remote-store')][string]$Extension,
+    [Parameter(Mandatory)][ValidateSet('lapis-discord', 'lapis-meta-steam', 'lapis-p2p-friends', 'lapis-p2p', 'lapis-p2p-sync', 'lapis-remote-store')][string]$Extension,
     [Parameter(Mandatory)][ValidateSet('windows', 'linux')][string]$Platform,
     [string]$Out
 )
@@ -68,6 +68,7 @@ try {
         }
         'lapis-discord' { $bins = @('lapis-discord') }
         'lapis-meta-steam' { $bins = @('lapis-meta-steam') }
+        'lapis-p2p-friends' { $bins = @('lapis-p2p-friends') }
         'lapis-p2p-sync' { $bins = @('lapis-p2p-sync') }
         'lapis-remote-store' { $bins = @('lapis-remote-store') }
     }

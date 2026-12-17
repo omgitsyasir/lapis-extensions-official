@@ -33,5 +33,5 @@ x11rb = { version = "0.14", default-features = false, features = ["screensaver"]
 
 [dev-dependencies]
 # The host's own types at the lapis-core release tag: P8-core-01/02 checks (check_config_schema, check_game_settings_schema, validate_config, with_defaults, game_settings_problems, ExtensionManifest, SERVICE_EVENTS, PresenceText).
-lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.11" }
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.12" }
 tokio = { version = "1.47", default-features = false, features = ["rt", "net", "io-util", "time", "sync", "macros", "test-util"] }

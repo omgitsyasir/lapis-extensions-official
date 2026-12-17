@@ -1,8 +1,7 @@
 //! The only code that knows contract names beyond the wire literals.
 //!
-//! Everything lapis-core v0.1.0-beta.11 lacks lives here: limits, the transport rule, the topic
-//! names, the data wrapper and the method names. When core publishes the real shapes, the
-//! change is this module plus the literals in `src/wire.rs`, the manifests and the fixtures.
+//! Limits, the transport rule, the topic names, the data wrapper and the method names of the
+//! friends contract (lapis-core v0.1.0-beta.12).
 
 pub mod forget;
 pub mod limits;

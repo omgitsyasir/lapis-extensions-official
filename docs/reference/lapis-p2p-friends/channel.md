@@ -133,7 +133,7 @@ sequence starts again after 1, 2, 4, 8, 16, 30 s.
 | Real channel, today's daemon: `config.changed` re-reads the peers (today's daemon has no `peer.added`/`removed`/`updated`); a daemon that lists `app.messages` is answered `Unsupported` (status problem `p2p.app-messages-unsupported-client`, not `p2p.app-messages-missing`); dropping the event stream closes the reader thread's connection within about 100 ms | `daemon_events.rs` |
 | Real pairing: a failed peer-list read is retried once and never treated as "everyone is new"; a `deviceId` in the result needs no list | `daemon_pairing.rs`: `pair_accept_retries_a_failed_peer_list_once`, `pair_accept_does_not_treat_every_peer_as_new_when_the_list_stays_unreadable`, `pair_accept_with_a_device_id_in_the_result_needs_no_peer_list` |
 | The wire: initialize, refusals, framing, shutdown (topics stay), the six requests, in-flight limit and cancel, every notification as one line | `wire_lifecycle.rs`, `wire_friend.rs`, `wire_forget.rs`, `wire_notifications.rs`, `binary.rs` (the real process, no daemon) |
-| Provisional contract fixtures and their replay | `contract_fixtures.rs`, `contract_replay.rs` |
+| Core's friends fixtures and their replay | `contract_fixtures.rs`, `contract_replay.rs` |
 
 The send path never reports a network failure as an error: only a bad request, an oversized
 message or a pairing failure is an error. The contract's open question (Q4) is settled by the
@@ -141,10 +141,8 @@ message or a pairing failure is an error. The contract's open question (Q4) is s
 
 ## Replace when real
 
-The checklist for the day a lapis-core release adds `friends` and its fixtures (P9-core-03;
-v0.1.0-beta.11, the current pin, has neither) and lapis-p2p ships `app.messages`
+The checklist for the day lapis-p2p ships `app.messages`
 (`v1.app.*`, typed `v1.app.topics.*`, roles semantics, immediate nack, the capability feature).
-Nothing merges to `dev` before both.
 
 The lapis-p2p side, in this crate:
 
@@ -177,21 +175,6 @@ Tests to add or move:
 
 The lapis-core side:
 
-- [ ] Bump every lapis-core pin to that release (crates, workflows, docs) and re-vendor all of
-  `fixtures/core` with the blob hashes in its README.
-- [ ] Vendor core's friend fixtures into `fixtures/core/sidecar/friends/`, delete
-  `fixtures/p2p-friends/contract/`, shrink `FILES` in `tests/contract_fixtures.rs` (the test
-  `no_core_friend_fixtures_are_vendored_yet` fails the moment both exist), re-key the setup
-  table in `tests/support/setup.rs` by core's file names, keep the replay test
-  pointed at the new folder, and reconcile any shape differences in `src/contract/` and the
-  Q-answers (sidecar kind, transport kind, base64, status, error codes, send time limit).
-- [ ] Flip `friends_permission_is_unknown_to_core_beta11` in `tests/manifest.rs` into "the host
-  reads the templates" with `Permission::Friends`, and run `ExtensionManifest::validate` on the
-  real templates.
-- [ ] Release wiring: `packaging/stage.ps1` and `stage.sh` (ValidateSet, case lists), the
-  `justfile` package and stage lists, the `package-check.yml` matrix, `release.yml` (tag prefix
-  `lapis-p2p-friends-v*` before `lapis-p2p-v*`), check that `lapis-extpack` accepts the permission,
-  version bump if needed. The user adds the tag rules to the release environment.
 - [ ] The status problem `p2p.app-messages-missing` stays for old daemons but must never appear
   against a daemon that has the feature.
 - [ ] Then merge `feat/p9-ext-01-friends` to `dev` (Planner, Worker, Auditor again for the
