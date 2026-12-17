@@ -52,7 +52,7 @@ Linux-only dependencies are checked on Windows too, and the other way round. It 
 
 ## Pinned lapis-core
 
-Everything that uses `lapis-core` pins the tag `v0.1.0-beta.11`:
+Everything that uses `lapis-core` pins the tag `v0.1.0-beta.12`:
 
 - `extensions/lapis-meta-steam/Cargo.toml`: dev-dependencies `lapis-domain` and
   `lapis-extensions`.
@@ -65,10 +65,13 @@ Everything that uses `lapis-core` pins the tag `v0.1.0-beta.11`:
 - `extensions/lapis-discord/Cargo.toml`: dev-dependency `lapis-domain` (its
   `tests/schemas.rs`, `tests/settings_launcher.rs` and `tests/manifest.rs` check the two
   settings schemas and the manifest templates with core's checkers and `SERVICE_EVENTS`).
+- `extensions/lapis-p2p-friends/Cargo.toml`: dev-dependency `lapis-domain` (its `tests/manifest.rs`
+  reads the manifest templates with core's types; including the
+  permission `friends`).
 - `.github/workflows/package-check.yml`: the default of `LAPIS_CORE_REF` (the repo variable of
   the same name overrides it), used to build `lapis-extpack`.
-- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.11` and
-  `core-ref: 'v0.1.0-beta.11'`.
+- `.github/workflows/release.yml`: `uses: .../extension-release.yml@v0.1.0-beta.12` and
+  `core-ref: 'v0.1.0-beta.12'`.
 
 `extensions/lapis-remote-store` uses `lapis-core` only in tests. It pins two lines for Rust 1.90:
 OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stage` and
@@ -78,7 +81,12 @@ OpenDAL 0.57 (0.59 needs Rust 1.91, 0.60 needs 1.95) and keyring 3.6. `just stag
 `extensions/lapis-discord` uses `lapis-core` only in tests. `just stage` and `just package`
 accept it (`lapis-discord <windows|linux>`); its kind `Service` with the `library` permission,
 `service.events` and an inline `gameSettingsSchema` needs a `lapis-extpack` of
-`v0.1.0-beta.11` or later.
+`v0.1.0-beta.12` or later.
+
+`extensions/lapis-p2p-friends` is staged and packaged like the others. Its in-process fake
+network (`src/fake/`) sits behind the cargo feature `fake`, off in the shipped binary; every
+test binary gets it through a self dev-dependency, so `cargo test --workspace` enables it
+without any flag. `cargo build --release -p lapis-p2p-friends` does not contain it.
 
 `Cargo.lock` holds five crates from the `lapis-core` git source: `lapis-domain`,
 `lapis-extensions`, `lapis-fs`, and the transitive `lapis-store` and `lapis-transfers`, one
@@ -111,7 +119,8 @@ CI and `just verify` always use the pinned tag.
   `lapis-meta-steam`) and `fixtures/p2p/` (fake-daemon scenarios and a small game tree for
   `lapis-p2p`) and `fixtures/core/` (copies of lapis-core protocol fixtures at the pinned tag,
   read by `lapis-meta-steam`'s `tests/too_wide.rs` and, for `sidecar/`, by
-  `lapis-remote-store`'s `tests/conformance_*.rs`).
+  `lapis-remote-store`'s `tests/conformance_*.rs`, and for `sidecar/friends/` by
+  `lapis-p2p-friends`'s `tests/contract_replay.rs`).
 - `fixtures/mock_dumps/` is gitignored: raw local Steam dumps that some fixtures were trimmed
   from. No test or build step reads it; the tests behave the same without it.
 - `shared/` is reserved for shared Rust helper crates and is empty for now.

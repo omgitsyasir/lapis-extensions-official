@@ -11,6 +11,18 @@ use super::info::DaemonInfo;
 use super::rpc::{spawn_events, spawn_requests, Daemon, DaemonClient, EventSink, RpcError};
 use super::types::Event;
 
+/// A further request connection, for calls that must not wait behind the others.
+pub fn open_requests(
+    address: &str,
+    connector: &dyn Connector,
+    timeout: Duration,
+) -> Result<DaemonClient, RpcError> {
+    let conn = connector
+        .connect(address)
+        .map_err(|e| RpcError::Unavailable(format!("cannot connect to the daemon: {e}")))?;
+    Ok(spawn_requests(conn, timeout))
+}
+
 /// What the events connection delivers.
 #[derive(Debug, Clone)]
 pub enum DaemonInput {
@@ -45,6 +57,18 @@ pub fn open_address(
     types: &[&str],
     timeout: Duration,
 ) -> Result<(DaemonClient, Receiver<DaemonInput>, String), RpcError> {
+    let params = json!({ "types": types });
+    open_address_with(address, connector, timeout, |_| Ok(params))
+}
+
+/// [`open_address`] with the `v1.events.subscribe` params chosen by `params`, which may ask the
+/// daemon first (for example for its capabilities).
+pub fn open_address_with(
+    address: &str,
+    connector: &dyn Connector,
+    timeout: Duration,
+    params: impl FnOnce(&DaemonClient) -> Result<Value, RpcError>,
+) -> Result<(DaemonClient, Receiver<DaemonInput>, String), RpcError> {
     let unavailable = |m: String| RpcError::Unavailable(m);
     let connect = || {
         connector
@@ -62,13 +86,13 @@ pub fn open_address(
             false
         }
     });
-    let types = types.iter().map(|t| (*t).to_owned()).collect();
-    match spawn_events(events_conn, types, sink).recv_timeout(timeout) {
+    let client = spawn_requests(request_conn, timeout);
+    let params = params(&client)?;
+    match spawn_events(events_conn, params, sink).recv_timeout(timeout) {
         Ok(Ok(())) => {}
         Ok(Err(m)) => return Err(unavailable(format!("subscribe failed: {m}"))),
         Err(_) => return Err(unavailable("subscribe timed out".to_owned())),
     }
-    let client = spawn_requests(request_conn, timeout);
     let status = client
         .call("v1.status", json!({}))
         .map_err(|e| unavailable(e.to_string()))?;

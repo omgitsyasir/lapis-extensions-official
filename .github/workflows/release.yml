@@ -1,10 +1,10 @@
-# The lapis-core tag v0.1.0-beta.11 must exist before a release tag is pushed
+# The lapis-core tag v0.1.0-beta.12 must exist before a release tag is pushed
 # (it provides the unsigned extension-release.yml).
 name: release
 
 on:
   push:
-    tags: ['lapis-discord-v*', 'lapis-meta-steam-v*', 'lapis-p2p-v*', 'lapis-p2p-sync-v*', 'lapis-remote-store-v*']
+    tags: ['lapis-discord-v*', 'lapis-meta-steam-v*', 'lapis-p2p-friends-v*', 'lapis-p2p-v*', 'lapis-p2p-sync-v*', 'lapis-remote-store-v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -50,6 +50,7 @@ jobs:
             lapis-meta-steam-v*) ext=lapis-meta-steam ;;
             # Before lapis-p2p-v*: the more specific prefix first.
             lapis-p2p-sync-v*) ext=lapis-p2p-sync ;;
+            lapis-p2p-friends-v*) ext=lapis-p2p-friends ;;
             lapis-p2p-v*) ext=lapis-p2p ;;
             lapis-remote-store-v*) ext=lapis-remote-store ;;
             *) echo "::error::tag $RELEASE_TAG has no known extension prefix"; exit 1 ;;
@@ -114,14 +115,14 @@ jobs:
     needs: [resolve, build]
     permissions:
       contents: write
-    uses: omgitsyasir/lapis-core/.github/workflows/extension-release.yml@v0.1.0-beta.11
+    uses: omgitsyasir/lapis-core/.github/workflows/extension-release.yml@v0.1.0-beta.12
     with:
       # The full tag, e.g. lapis-p2p-v0.2.0-beta.1; the release is created under it.
       tag: ${{ inputs.tag || github.ref_name }}
       # The reusable workflow strips this prefix and an optional `v` and marks the release
-      # a prerelease only when the version that remains has a `-` (lapis-core v0.1.0-beta.11).
+      # a prerelease only when the version that remains has a `-` (lapis-core v0.1.0-beta.12).
       tag-prefix: ${{ needs.resolve.outputs.tag-prefix }}
       platforms: 'windows linux'
       manifest: ${{ needs.resolve.outputs.manifest }}
       artifact: 'staging-{platform}'
-      core-ref: 'v0.1.0-beta.11'
+      core-ref: 'v0.1.0-beta.12'

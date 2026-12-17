@@ -34,9 +34,17 @@ pub enum RpcError {
 /// Calls into the daemon.
 pub trait Daemon {
     fn call(&self, method: &str, params: Value) -> Result<Value, RpcError>;
+
+    /// [`Daemon::call`] that also gives `error.data.reason` of a failed call (lapis-p2p v0.2.0).
+    fn call_reasoned(&self, method: &str, params: Value) -> Result<Value, Failure> {
+        self.call(method, params).map_err(|e| (e, None))
+    }
 }
 
-type Reply = Sender<Result<Value, RpcError>>;
+/// A failed call with its `error.data.reason`, when the daemon sent one.
+pub type Failure = (RpcError, Option<String>);
+
+type Reply = Sender<Result<Value, Failure>>;
 type Request = (u64, String, Value, Reply);
 
 /// The request connection.
@@ -48,14 +56,19 @@ pub struct DaemonClient {
 
 impl Daemon for DaemonClient {
     fn call(&self, method: &str, params: Value) -> Result<Value, RpcError> {
+        self.call_reasoned(method, params).map_err(|(e, _)| e)
+    }
+
+    fn call_reasoned(&self, method: &str, params: Value) -> Result<Value, Failure> {
+        let unavailable = |m: String| (RpcError::Unavailable(m), None);
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let (reply, answer) = channel();
         self.requests
             .send((id, method.to_owned(), params, reply))
-            .map_err(|_| RpcError::Unavailable("request connection closed".to_owned()))?;
+            .map_err(|_| unavailable("request connection closed".to_owned()))?;
         match answer.recv_timeout(self.timeout) {
             Ok(result) => result,
-            Err(_) => Err(RpcError::Unavailable(format!("{method} timed out"))),
+            Err(_) => Err(unavailable(format!("{method} timed out"))),
         }
     }
 }
@@ -101,8 +114,8 @@ fn response_result(message: &Value) -> Result<Value, RpcError> {
     Ok(message.get("result").cloned().unwrap_or(Value::Null))
 }
 
-fn exchange(conn: &mut Conn, id: u64, method: &str, params: &Value) -> Result<Value, RpcError> {
-    let unavailable = |e: std::io::Error| RpcError::Unavailable(e.to_string());
+fn exchange(conn: &mut Conn, id: u64, method: &str, params: &Value) -> Result<Value, Failure> {
+    let unavailable = |e: std::io::Error| (RpcError::Unavailable(e.to_string()), None);
     let request = json!({"jsonrpc":"2.0","id":id,"method":method,"params":params});
     let mut text = request.to_string();
     text.push('\n');
@@ -113,9 +126,12 @@ fn exchange(conn: &mut Conn, id: u64, method: &str, params: &Value) -> Result<Va
     loop {
         let message = read_message(&mut *conn.reader)
             .map_err(unavailable)?
-            .ok_or_else(|| RpcError::Unavailable("connection closed".to_owned()))?;
+            .ok_or_else(|| (RpcError::Unavailable("connection closed".to_owned()), None))?;
         if message.get("id").and_then(Value::as_u64) == Some(id) {
-            return response_result(&message);
+            return response_result(&message).map_err(|e| {
+                let reason = message.pointer("/error/data/reason");
+                (e, reason.and_then(Value::as_str).map(str::to_owned))
+            });
         }
     }
 }
@@ -123,7 +139,7 @@ fn exchange(conn: &mut Conn, id: u64, method: &str, params: &Value) -> Result<Va
 fn request_worker(mut conn: Conn, requests: Receiver<Request>) {
     while let Ok((id, method, params, reply)) = requests.recv() {
         let result = exchange(&mut conn, id, &method, &params);
-        let failed = matches!(result, Err(RpcError::Unavailable(_)));
+        let failed = matches!(result, Err((RpcError::Unavailable(_), _)));
         let _ = reply.send(result);
         if failed {
             break;
@@ -136,11 +152,10 @@ pub(crate) type EventSink = Box<dyn FnMut(Option<Event>) -> bool + Send>;
 
 fn events_worker(
     mut conn: Conn,
-    types: Vec<String>,
+    params: Value,
     mut sink: EventSink,
     subscribed: Sender<Result<(), String>>,
 ) {
-    let params = json!({ "types": types });
     let request = json!({"jsonrpc":"2.0","id":1,"method":"v1.events.subscribe","params":params});
     let mut text = request.to_string();
     text.push('\n');
@@ -184,11 +199,11 @@ fn events_worker(
 /// Starts the events worker on `conn`; the receiver gets the subscribe outcome.
 pub(crate) fn spawn_events(
     conn: Conn,
-    types: Vec<String>,
+    params: Value,
     sink: EventSink,
 ) -> Receiver<Result<(), String>> {
     let (subscribed, subscribed_rx) = channel();
-    thread::spawn(move || events_worker(conn, types, sink, subscribed));
+    thread::spawn(move || events_worker(conn, params, sink, subscribed));
     subscribed_rx
 }
 
@@ -226,7 +241,7 @@ pub fn connect(
             false
         }
     });
-    let subscribed_rx = spawn_events(events_conn, types, sink);
+    let subscribed_rx = spawn_events(events_conn, json!({ "types": types }), sink);
 
     match subscribed_rx.recv_timeout(timing.rpc_timeout) {
         Ok(Ok(())) => {}

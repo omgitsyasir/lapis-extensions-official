@@ -42,9 +42,15 @@ const COVERED: &[&str] = &[
 ];
 
 /// The vendored fixtures of other kinds (Service exchanges, a provider's presenceText),
-/// replayed by lapis-discord and lapis-meta-steam. Listed by name, so a new Remote fixture
+/// replayed by lapis-discord, lapis-meta-steam and lapis-p2p-friends. Listed by name, so a new Remote fixture
 /// still fails the guard.
 const NOT_REMOTE: &[&str] = &[
+    "friends/errors",
+    "friends/forget-peer",
+    "friends/notifications",
+    "friends/pair",
+    "friends/send",
+    "friends/send-own",
     "initialize/service",
     "initialize/service-language",
     "presenceText/empty",

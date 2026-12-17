@@ -6,11 +6,12 @@ lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend o
 `lapis-remote-store` and `lapis-p2p-sync` are `Remote` extensions (long-lived sidecars, since
 their 0.1.0-beta.1);
 `lapis-discord` is a `Service` package (0.1.0-beta.4, needs a core 0.1.0-beta.11 host) on the stamped P8 contract, tested
-against core's Service fixtures. Building, testing and the pinned
+against core's Service fixtures. `lapis-p2p-friends` is a `Service` package (0.1.0-beta.1, needs a core 0.1.0-beta.12
+host), tested against core's friends fixtures and an in-process fake network. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
-`v0.1.0-beta.11`:
+`v0.1.0-beta.12`:
 
 - [lapis-extension-sidecar.md][sidecar]: process model, framing, `acquire`, `describe`,
   `search`, `discover`, `version`, `cancel`, notifications, and the codes the host produces.
@@ -236,6 +237,59 @@ Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-
 Overview, data folders and environment: [lapis-p2p/README.md](lapis-p2p/README.md).
 Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 
+### lapis-p2p-friends (41 surfaces)
+
+| Category | Surface | Doc |
+| :--- | :--- | :--- |
+| method | `friend.forgetPeer` | [methods.md](lapis-p2p-friends/methods.md#friendforgetpeer) |
+| method | `friend.pairAccept` | [methods.md](lapis-p2p-friends/methods.md#friendpairaccept) |
+| method | `friend.pairStart` | [methods.md](lapis-p2p-friends/methods.md#friendpairstart) |
+| method | `friend.send` | [methods.md](lapis-p2p-friends/methods.md#friendsend) |
+| method | `initialize` | [methods.md](lapis-p2p-friends/methods.md#initialize) |
+| method | `status` | [methods.md](lapis-p2p-friends/methods.md#status) |
+| notification-in | `$/cancel` | [methods.md](lapis-p2p-friends/methods.md#cancel) |
+| notification-in | `hostParamsChanged` | [methods.md](lapis-p2p-friends/methods.md#hostparamschanged) |
+| notification-in | `shutdown` | [methods.md](lapis-p2p-friends/methods.md#shutdown) |
+| notification-out | `friend.peerSeen` | [methods.md](lapis-p2p-friends/methods.md#friendpeerseen) |
+| notification-out | `friend.received` | [methods.md](lapis-p2p-friends/methods.md#friendreceived) |
+| notification-out | `friend.transportIds` | [methods.md](lapis-p2p-friends/methods.md#friendtransportids) |
+| notification-out | `statusChanged` | [methods.md](lapis-p2p-friends/methods.md#statuschanged) |
+| rpc-code | `-32000` | [errors.md](lapis-p2p-friends/errors.md#-32000) |
+| rpc-code | `-32600` | [errors.md](lapis-p2p-friends/errors.md#-32600) |
+| rpc-code | `-32601` | [errors.md](lapis-p2p-friends/errors.md#-32601) |
+| rpc-code | `-32602` | [errors.md](lapis-p2p-friends/errors.md#-32602) |
+| env | `LAPIS_EXTENSION_CONFIG` | [README.md](lapis-p2p-friends/README.md#lapis_extension_config) |
+| env | `LAPIS_EXTENSION_KIND` | [README.md](lapis-p2p-friends/README.md#lapis_extension_kind) |
+| error-code | `friends.bad-request` | [errors.md](lapis-p2p-friends/errors.md#friendsbad-request) |
+| error-code | `friends.busy` | [errors.md](lapis-p2p-friends/errors.md#friendsbusy) |
+| error-code | `friends.pair-failed` | [errors.md](lapis-p2p-friends/errors.md#friendspair-failed) |
+| error-code | `friends.pair-rejected` | [errors.md](lapis-p2p-friends/errors.md#friendspair-rejected) |
+| error-code | `friends.too-large` | [errors.md](lapis-p2p-friends/errors.md#friendstoo-large) |
+| error-code | `friends.unavailable` | [errors.md](lapis-p2p-friends/errors.md#friendsunavailable) |
+| error-code | `p2p.app-messages-missing` | [errors.md](lapis-p2p-friends/errors.md#p2papp-messages-missing) |
+| error-code | `p2p.app-messages-unsupported-client` | [errors.md](lapis-p2p-friends/errors.md#p2papp-messages-unsupported-client) |
+| error-code | `p2p.daemon-not-configured` | [errors.md](lapis-p2p-friends/errors.md#p2pdaemon-not-configured) |
+| error-code | `p2p.daemon-unavailable` | [errors.md](lapis-p2p-friends/errors.md#p2pdaemon-unavailable) |
+| error-code | `p2p.topics-failed` | [errors.md](lapis-p2p-friends/errors.md#p2ptopics-failed) |
+| daemon-rpc | `v1.capabilities` | [daemon.md](lapis-p2p-friends/daemon.md#v1capabilities) |
+| daemon-rpc | `v1.config.get` | [daemon.md](lapis-p2p-friends/daemon.md#v1configget) |
+| daemon-rpc | `v1.pair.accept` | [daemon.md](lapis-p2p-friends/daemon.md#v1pairaccept) |
+| daemon-rpc | `v1.pair.cancel` | [daemon.md](lapis-p2p-friends/daemon.md#v1paircancel) |
+| daemon-rpc | `v1.app.topics.set` | [daemon.md](lapis-p2p-friends/daemon.md#v1apptopicsset) |
+| daemon-rpc | `v1.app.topics.remove` | [daemon.md](lapis-p2p-friends/daemon.md#v1apptopicsremove) |
+| daemon-rpc | `v1.app.send` | [daemon.md](lapis-p2p-friends/daemon.md#v1appsend) |
+| daemon-rpc | `v1.pair.start` | [daemon.md](lapis-p2p-friends/daemon.md#v1pairstart) |
+| daemon-rpc | `v1.peers.list` | [daemon.md](lapis-p2p-friends/daemon.md#v1peerslist) |
+| daemon-rpc | `v1.peers.remove` | [daemon.md](lapis-p2p-friends/daemon.md#v1peersremove) |
+| config | `daemon` | [manifest.md](lapis-p2p-friends/manifest.md#daemon) |
+| kind | `Service` | [manifest.md](lapis-p2p-friends/manifest.md#service) |
+| capability | `service:friends` | [manifest.md](lapis-p2p-friends/manifest.md#servicefriends) |
+| permission | `friends` | [manifest.md](lapis-p2p-friends/manifest.md#friends) |
+| permission | `network` | [manifest.md](lapis-p2p-friends/manifest.md#network) |
+| entry-point | `bin/lapis-p2p-friends` | [manifest.md](lapis-p2p-friends/manifest.md#binlapis-p2p-friends) |
+
+Overview, the channel seam and contract constants: [lapis-p2p-friends/README.md](lapis-p2p-friends/README.md); the wire is in [methods.md](lapis-p2p-friends/methods.md) and the manifest (kind, capability, permissions, entry point) in [manifest.md](lapis-p2p-friends/manifest.md).
+
 ### lapis-p2p-sync (40 surfaces)
 
 | Category | Surface | Doc |
@@ -385,10 +439,10 @@ Overview, layout, crypto, secrets, OAuth setup, instance config and known limits
 - `tools/docs-check` reads the surface with plain text rules, not a Rust parser; a surface
   written in another style (for example a method name built at run time) would not be seen.
 
-[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-sidecar.md
-[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-describe.schema.json
-[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension.schema.json
-[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-package.md
-[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-releases.md
-[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-tree-v1.md
-[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06
+[sidecar]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-extension-sidecar.md
+[describe-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-describe.schema.json
+[manifest-schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-extension.schema.json
+[package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-extension-package.md
+[releases]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-extension-releases.md
+[tree]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-tree-v1.md
+[sync]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.12/protocol/v1/lapis-sync.md#6-remote-sidecar-protocol-p4-core-06

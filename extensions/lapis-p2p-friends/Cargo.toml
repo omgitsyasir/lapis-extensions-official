@@ -1,0 +1,39 @@
+[package]
+name = "lapis-p2p-friends"
+description = "Friends transport for Lapis (Service sidecar over the lapis-p2p daemon app channel)"
+version = "0.1.0-beta.1"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# The in-process fake network (`src/fake/`). Off in the shipped binary; tests turn it on through
+# the self dev-dependency below.
+fake = []
+
+[lib]
+name = "lapis_p2p_friends"
+
+[[bin]]
+name = "lapis-p2p-friends"
+path = "src/main.rs"
+
+[dependencies]
+lapis-p2p = { path = "../lapis-p2p" }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1.47", default-features = false, features = ["rt", "io-util", "io-std", "time", "sync", "macros"] }
+
+[dev-dependencies]
+# The host's own types at the lapis-core release tag, for the manifest and fixture checks.
+lapis-domain = { git = "https://github.com/omgitsyasir/lapis-core", tag = "v0.1.0-beta.12" }
+tempfile = "3"
+tokio = { version = "1.47", default-features = false, features = ["rt", "io-util", "io-std", "time", "sync", "macros", "test-util"] }
+# Turns the `fake` feature on for every test binary.
+lapis-p2p-friends = { path = ".", features = ["fake"] }

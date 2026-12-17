@@ -1,4 +1,4 @@
-//! Core's Remote fixtures (v0.1.0-beta.11, vendored in fixtures/core/sidecar) for ops, blobs,
+//! Core's Remote fixtures (v0.1.0-beta.12, vendored in fixtures/core/sidecar) for ops, blobs,
 //! cancellation and notifications, replayed against the wire in process.
 
 mod support;
