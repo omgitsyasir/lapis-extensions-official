@@ -20,7 +20,7 @@ if [ "$platform" != "$host" ]; then
   exit 1
 fi
 
-daemon_tag=v0.1.0
+daemon_tag=v0.2.0
 if [ "$platform" = windows ]; then exe=.exe; else exe=""; fi
 
 cd "$root"

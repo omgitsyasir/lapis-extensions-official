@@ -1708,7 +1708,7 @@ dependencies = [
 
 [[package]]
 name = "lapis-p2p"
-version = "0.2.0-beta.1"
+version = "0.2.0-beta.2"
 dependencies = [
  "blake3",
  "lapis-domain",

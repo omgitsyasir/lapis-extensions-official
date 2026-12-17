@@ -4,7 +4,7 @@ Official Lapis extension that lets friends send installed games and extensions t
 other over a peer-to-peer link.
 
 - Kind: `Acquisition`, provides `acquisition:p2p`, permission `network`.
-- Ships two programs: the pinned `lapis-p2p` daemon (Go, MPL-2.0, release v0.1.0, tier
+- Ships two programs: the pinned `lapis-p2p` daemon (Go, MPL-2.0, release v0.2.0, tier
   `standard`) and the `lapis-p2p-acquire` sidecar (Rust, this repo).
 - The launcher (not lapis-core) starts and supervises the daemon. The sidecar only drives
   it for one acquire.

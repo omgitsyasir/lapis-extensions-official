@@ -1,7 +1,7 @@
 [package]
 name = "lapis-p2p"
 description = "Peer-to-peer acquisition sidecar for Lapis (drives the lapis-p2p daemon)"
-version = "0.2.0-beta.1"
+version = "0.2.0-beta.2"
 publish = false
 edition.workspace = true
 rust-version.workspace = true

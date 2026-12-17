@@ -1,8 +1,8 @@
 # `lapis-p2p` daemon control API, as this crate uses it
 
-The daemon is [lapis-p2p v0.1.0](https://github.com/omgitsyasir/lapis-p2p/tree/v0.1.0), a
+The daemon is [lapis-p2p v0.2.0](https://github.com/omgitsyasir/lapis-p2p/tree/v0.2.0), a
 separate, read-only repo that owns its API docs (control socket:
-[docs/embedding.md, "Control socket"](https://github.com/omgitsyasir/lapis-p2p/blob/v0.1.0/docs/embedding.md#control-socket-any-language)).
+[docs/embedding.md, "Control socket"](https://github.com/omgitsyasir/lapis-p2p/blob/v0.2.0/docs/embedding.md#control-socket-any-language)).
 This page lists only what `lapis-p2p-acquire` (`src/daemon/`, `src/session/`) and the
 device-group library ([group.md](group.md), `src/group/`, wrappers in `src/daemon/api.rs` and
 `src/daemon/api_transfer.rs`) send and read; other daemon methods and fields are out of scope.

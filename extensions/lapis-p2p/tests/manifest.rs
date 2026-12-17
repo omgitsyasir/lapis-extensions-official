@@ -75,7 +75,7 @@ fn names_and_provides_are_valid() {
 #[test]
 fn daemon_hashes_are_pinned() {
     assert!(SHA256.ends_with('\n') && !SHA256.contains('\r'));
-    let line = Regex::new("^[0-9a-f]{64}  (lapis-p2p_v0.1.0_[a-z0-9_.]+)$").unwrap();
+    let line = Regex::new("^[0-9a-f]{64}  (lapis-p2p_v0.2.0_[a-z0-9_.]+)$").unwrap();
     let lines: Vec<&str> = SHA256.lines().collect();
     assert_eq!(lines.len(), 2);
     let names: Vec<&str> = lines
@@ -85,8 +85,8 @@ fn daemon_hashes_are_pinned() {
     assert_eq!(
         names,
         [
-            "lapis-p2p_v0.1.0_windows_amd64.exe",
-            "lapis-p2p_v0.1.0_linux_amd64"
+            "lapis-p2p_v0.2.0_windows_amd64.exe",
+            "lapis-p2p_v0.2.0_linux_amd64"
         ]
     );
     assert!(!SHA256.contains("-core") && !SHA256.contains("-full"));

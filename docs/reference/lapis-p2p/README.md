@@ -1,6 +1,6 @@
 # `lapis-p2p` reference
 
-Peer-to-peer acquisition extension, version 0.2.0-beta.1. Kind `Acquisition`, capability
+Peer-to-peer acquisition extension, version 0.2.0-beta.2. Kind `Acquisition`, capability
 `acquisition:p2p`. The design is in [DESIGN.md](../../../extensions/lapis-p2p/DESIGN.md) and the
 crate [README](../../../extensions/lapis-p2p/README.md); this folder lists every public surface
 in the [doc template](../README.md#doc-standard).
@@ -13,7 +13,7 @@ The package ships two programs:
 - `bin/lapis-p2p-acquire` (`.exe` on Windows), built from this crate (`src/main.rs`): the
   sidecar the host starts for one `acquire`, as the [sidecar protocol][sidecar] describes.
 - `bin/lapis-p2p`: the vendored Go daemon from
-  [lapis-p2p v0.1.0](https://github.com/omgitsyasir/lapis-p2p/tree/v0.1.0), not built here. The
+  [lapis-p2p v0.2.0](https://github.com/omgitsyasir/lapis-p2p/tree/v0.2.0), not built here. The
   launcher starts and supervises it, not lapis-core. The sidecar only drives it over its control
   socket ([daemon.md](daemon.md)) and never starts, stops or reconfigures it.
 

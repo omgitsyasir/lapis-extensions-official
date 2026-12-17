@@ -1,5 +1,5 @@
 //! DESIGN section 11b: two real daemons on loopback. Run with
-//! `LAPIS_P2P_BIN=<lapis-p2p v0.1.0> cargo test -p lapis-p2p --test loopback -- --ignored`.
+//! `LAPIS_P2P_BIN=<lapis-p2p v0.2.0> cargo test -p lapis-p2p --test loopback -- --ignored`.
 
 mod loopback_support;
 

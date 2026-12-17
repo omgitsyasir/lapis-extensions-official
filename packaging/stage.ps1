@@ -14,7 +14,7 @@ if ($Platform -ne $host_platform) {
     exit 1
 }
 
-$DaemonTag = 'v0.1.0'
+$DaemonTag = 'v0.2.0'
 $exeSuffix = if ($Platform -eq 'windows') { '.exe' } else { '' }
 
 function Get-DaemonBinary {

@@ -18,7 +18,7 @@ pub fn binary() -> Option<PathBuf> {
     match std::env::var_os("LAPIS_P2P_BIN") {
         Some(path) => Some(PathBuf::from(path)),
         None => {
-            eprintln!("skipped: set LAPIS_P2P_BIN to a lapis-p2p v0.1.0 binary");
+            eprintln!("skipped: set LAPIS_P2P_BIN to a lapis-p2p v0.2.0 binary");
             None
         }
     }

@@ -8,7 +8,7 @@ identical except for `platforms` and the `.exe` of the entry points:
 | :--- | :--- |
 | `schemaVersion` | `2` |
 | `id` | `lapis-p2p` |
-| `version` | `0.2.0-beta.1`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
+| `version` | `0.2.0-beta.2`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
 | `kind` | [`Acquisition`](#acquisition) |
 | `displayName` | `Peer-to-peer (lapis-p2p)` |
 | `provides` | [`acquisition:p2p`](#acquisitionp2p) |
@@ -106,7 +106,7 @@ arguments (outside this repo).
 
 **Example** `"entryPoints": ["bin/lapis-p2p-acquire", "bin/lapis-p2p"]` (Linux)
 
-**Notes** `entryPoints[1]`, the vendored Go daemon from the lapis-p2p release `v0.1.0`
+**Notes** `entryPoints[1]`, the vendored Go daemon from the lapis-p2p release `v0.2.0`
 (MPL-2.0). Listed as an entry point so release unpacking makes it executable on Unix and the
 host finds it from the manifest. Staging downloads it and checks it against
 `packaging/lapis-p2p/daemon.sha256` and the release's `SHA256SUMS`; its licence files ship as
