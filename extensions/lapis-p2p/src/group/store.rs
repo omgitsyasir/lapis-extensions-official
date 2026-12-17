@@ -90,7 +90,7 @@ pub struct GroupStore {
 }
 
 impl GroupStore {
-    /// Creates the folders, registers the share, recovers the outbox, reads the members from
+    /// Creates the folders, registers the share (closing it if open), recovers the outbox, reads the members from
     /// `v1.peers.list` and loads their cursors (cancelling pulls a previous process left),
     /// deletes a leftover 02a member record and reads `transfer.directory`.
     pub fn open(
@@ -106,7 +106,7 @@ impl GroupStore {
         let dirs = GroupDirs::new(&cfg.data_dir);
         fs::create_dir_all(dirs.share())?;
         fs::create_dir_all(dirs.tmp())?;
-        share::register(&*daemon, &dirs.share())?;
+        let registered = share::register(&*daemon, &dirs.share())?;
         let outbox = Outbox::open(
             &dirs,
             &cfg.self_id,
@@ -115,6 +115,9 @@ impl GroupStore {
         )?;
         let members = Membership::from_peers(&cfg.self_id, &peers_list(&*daemon)?);
         let mut notes = Vec::new();
+        if registered == share::Registered::Repaired {
+            notes.push(share::REPAIRED_NOTE.to_owned());
+        }
         if members.skipped > 0 {
             notes.push(format!(
                 "{} member peers with an invalid device id were skipped",
@@ -196,6 +199,7 @@ impl GroupStore {
                 "a batch may hold at most {max} bytes"
             )));
         }
+        let daemon_up = self.guard_publish()?;
         let seq = self
             .outbox
             .push(&self.dirs, batch_id, bytes, &self.cfg.limits)?;
@@ -203,7 +207,7 @@ impl GroupStore {
             eprintln!("lapis-p2p group: pruning old heads failed: {why}");
             self.note_once(format!("pruning old heads failed: {why}"));
         }
-        if let Ok(online) = self.online() {
+        if let Some(Ok(online)) = daemon_up.then(|| self.online()) {
             let mut report = PassReport::default();
             if let Err(e) = self.send_hints(&online, &mut report) {
                 self.last_error = Some(e);
@@ -254,11 +258,13 @@ impl GroupStore {
         })
     }
 
-    /// Drains events, scans the mailbox, admits ops, sends due hints and drives every member,
-    /// within the per-pass bounds. Never blocks on the network.
+    /// Checks the share is closed, drains events, scans the mailbox, admits ops, sends due
+    /// hints and drives every member, within the per-pass bounds. Never blocks on the network.
     pub fn pass(&mut self) -> Result<PassReport> {
         let mut report = PassReport::default();
         self.last_error = None;
+        // Before anything is sent or pulled, and before the events are taken off the queue.
+        self.guard_share()?;
         let events = self.drain_events();
         if self.lost {
             return Err(GroupError::daemon_unavailable(

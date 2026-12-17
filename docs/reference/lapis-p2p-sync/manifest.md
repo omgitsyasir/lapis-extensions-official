@@ -10,7 +10,7 @@ pinned tag.
 {
   "schemaVersion": 2,
   "id": "lapis-p2p-sync",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.1-beta.1",
   "kind": "Remote",
   "displayName": "My devices sync (lapis-p2p)",
   "provides": ["remote:p2p-group"],

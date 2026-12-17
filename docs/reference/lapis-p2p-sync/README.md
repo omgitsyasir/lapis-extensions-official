@@ -1,7 +1,7 @@
 # `lapis-p2p-sync`
 
 The device-group Remote of Lapis sync: kind `Remote`, capability `remote:p2p-group`, package
-`lapis-p2p-sync` (separate from the `lapis-p2p` acquisition package), version 0.1.0-beta.2.
+`lapis-p2p-sync` (separate from the `lapis-p2p` acquisition package), version 0.1.1-beta.1.
 One long-lived sidecar keeps the op log and blobs in step across the user's own devices
 through the lapis-p2p daemon the launcher supervises. The group itself (share layout, heads,
 pull engine) is the library `lapis_p2p::group` documented in
@@ -23,6 +23,23 @@ pull engine) is the library `lapis_p2p::group` documented in
   pairs devices and sets roles (`v1.peer.role {peer, role}`, `full` on both sides); this
   sidecar never pairs, sets roles, unpairs or relays.
 - One instance (`maxInstances` 1).
+
+## Trust boundary
+
+Only the daemon's `full` and `admin` peers may read the sync data. The sidecar keeps the
+`lapis-sync` share closed (`allow` empty, `allowAllTrusted` off): it checks when it opens the
+daemon, before every pass and before publishing, repairs an open share, and publishes, sends
+and pulls nothing when the repair fails
+([Share registration](../lapis-p2p/group.md#share-registration)). The daemon serves the share
+itself, so a change made between two checks is served until the next one. The host must never
+add peers to the `allow` list of `lapis-sync`.
+
+### Security fix in 0.1.1-beta.1
+
+0.1.0-beta.1 and 0.1.0-beta.2 accepted an existing `lapis-sync` share when only its path
+matched. A `restricted` peer could pull the sync data if that share had it in `allow` or had
+`allowAllTrusted` set; the sidecar itself set neither, so something else had to. 0.1.1-beta.1
+closes such a share the first time it opens the daemon.
 
 ## Process and environment
 
@@ -141,7 +158,8 @@ starts again.
 
 1. Run the lapis-p2p daemon and set `daemon.controlAddress` in this extension's config.
 2. Pair the user's devices and set each peer's role with `v1.peer.role {peer, role: "full"}`
-   on both sides (`admin` also counts as a member; `restricted` does not).
+   on both sides (`admin` also counts as a member; `restricted` does not). Never add a peer
+   to the `allow` list of the share `lapis-sync`.
 3. Add one remote instance of `remote:p2p-group` on each device.
 4. Set `transfer.directory` in the daemon, or the group runs without file transfers.
 

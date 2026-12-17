@@ -48,6 +48,7 @@ impl GroupStore {
 
     /// Adds a local file as blob `hash` (queued for the next published blob index).
     pub fn put_blob(&mut self, hash: &str, path: &Path) -> Result<PutOutcome> {
+        self.guard_publish()?;
         let cap = self.cfg.limits.max_blob_bytes;
         self.outbox.put_blob(&self.dirs, hash, path, cap)
     }
@@ -101,6 +102,7 @@ impl GroupStore {
                 "every member with blob {hash} is offline"
             )));
         };
+        self.guard_share()?;
         self.ensure_peers()?;
         self.issue(&peer, kind)?;
         self.save_peers()?;

@@ -36,6 +36,7 @@ fn share_registration_is_idempotent() {
     let root = w.data(0).join("group").join("share");
     assert_eq!(shares[0]["path"], root.to_str().unwrap());
     assert_eq!(shares[0]["allow"], json!([]));
+    assert_ne!(shares[0]["allowAllTrusted"], true);
     let adds = w.mesh.calls_of(A, "v1.config.set");
     assert_eq!(adds.len(), 1, "only the first open writes: {adds:?}");
     assert_eq!(adds[0]["path"], "shares.-");

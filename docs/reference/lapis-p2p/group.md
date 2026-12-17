@@ -91,11 +91,36 @@ blobs are kept (no compaction in 02a).
 
 ## Share registration
 
-`share::register` reads `v1.config.get {path:"shares"}`. An entry `lapis-sync` with our
-path is left alone (no write); one with another path is [`group.config`](#groupconfig).
-Otherwise it appends `{"name":"lapis-sync","path":<abs>,"allow":[]}` with
-`v1.config.set {path:"shares.-"}` and reads the list back. `allow` stays empty because
-`full` peers may pull every share. `config.replace` and `allowAllTrusted` are never used.
+The daemon serves a share to every `full` or `admin` peer, and also to any peer in the
+entry's `allow`, or to every trusted peer (`restricted` included) when `allowAllTrusted` is
+true. Members are `full` or `admin`, so the entry must be **closed**: `allow` absent or
+empty, and `allowAllTrusted` absent or false.
+
+`share::register` reads `v1.config.get {path:"shares"}`:
+
+- No `lapis-sync` entry: it appends `{"name":"lapis-sync","path":<abs>,"allow":[]}` with
+  `v1.config.set {path:"shares.-"}` and reads the list back.
+- An entry with another path, or more than one entry: [`group.config`](#groupconfig),
+  nothing is written.
+- An entry with our path that is closed: left alone (no write).
+- An entry with our path that is open: it writes `shares.<i>.allowAllTrusted` = `false` and
+  `shares.<i>.allow` = `[]`, nothing else, reads the list back, and requires exactly one
+  entry with our name and path that is closed, else `group.config`. A repair adds a `status`
+  note.
+
+It runs on `open` and again at the start of every `pass`, and before `push_ops`, `put_blob`
+and a `get_blob` that starts a pull. On an error nothing is published, sent or pulled
+(`push_ops` and `put_blob` still work while the daemon is down, since nobody can pull
+then; no hint is sent). An entry removed while running is added again.
+
+The daemon can address a share only by its index. If another writer adds or removes an
+earlier share between the read and a write, the write lands on a different share: both
+values only take access away, so that share becomes narrower, never wider, and no name or
+path changes. If `lapis-sync` is then still open, the call fails and the next one repairs
+it. `config.replace` is never used, and access is never widened.
+
+A share that was open between two checks was served in that time. The host must never add
+peers to the `allow` list of `lapis-sync` or set its `allowAllTrusted`.
 
 ## Membership
 
@@ -256,7 +281,7 @@ Offline | NotConfigured | Failed, message?, members}`.
   each pass (proposed handover p2p-peer-events.md).
 - No relay between members: device C gets device B's ops only from B itself (or through
   another remote).
-- No config compare-and-swap (it now matters only for the one-time share append) and no peer
+- No config compare-and-swap (it matters for the share append and repair) and no peer
   `lastSeenAt`; `lastPullAt` is only this device's own last successful pull (handover
   p2p-config-and-presence.md).
 - A shared file must never be rewritten while it may be served (handover
@@ -428,7 +453,9 @@ other bytes.
 
 **Example** `group.config: share lapis-sync points somewhere else (["/elsewhere"])`
 
-**Notes** Share `lapis-sync` exists with another path, or `shares` is not a list.
+**Notes** Share `lapis-sync` exists with another path, or `shares` is not a list, or the
+share is open to peers that are not members and could not be closed (see
+[Share registration](#share-registration)).
 
 ### `group.io`
 
