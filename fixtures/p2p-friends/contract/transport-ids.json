@@ -1,8 +1,31 @@
 {
   "_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11",
-  "description": "friend.transportIds: after initialize the sidecar tells core the transports this device can be reached on (kind p2p, the daemon's device id). Sent when the id is new, never as an empty set.",
+  "description": "friend.transportIds: after initialize the sidecar tells core the transports this device can be reached on (kind p2p, the daemon's device id). Sent when the id is new, never as an empty set. The file starts with core's own initialize exchange, which the replay then uses instead of its own.",
   "direction": "host-sidecar",
   "exchange": [
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": 1,
+          "kind": "Service",
+          "deviceId": "9e2a0000-0000-4000-8000-000000000001",
+          "engineVersion": "0.1.0-beta.9",
+          "hostParams": {}
+        }
+      }
+    },
+    {
+      "expect": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": 1
+        }
+      }
+    },
     {
       "expect": {
         "jsonrpc": "2.0",

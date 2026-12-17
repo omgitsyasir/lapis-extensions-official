@@ -3,11 +3,8 @@
 
 mod support;
 
-use std::sync::mpsc::channel;
-use std::time::Duration;
-
 use lapis_p2p_friends::channel::{AppChannel, ChannelError, ChannelEvent, SendError, SendMode};
-use lapis_p2p_friends::daemon::EVENT_TYPES;
+use lapis_p2p_friends::daemon::{DaemonChannel, EVENT_TYPES};
 use lapis_p2p_friends::error::ErrorCode;
 use lapis_p2p_friends::service::{AppMessages, Deps, Service};
 use serde_json::json;
@@ -21,15 +18,6 @@ fn app_daemon() -> ScriptedDaemon {
     ScriptedDaemon::new()
         .answer("v1.capabilities", json!({ "features": ["app.messages"] }))
         .answer("v1.peers.list", json!([]))
-}
-
-/// Waits (really, on a blocking thread) while a reader thread works.
-async fn real_pause() {
-    let _ = tokio::task::spawn_blocking(|| {
-        let (_keep, never) = channel::<()>();
-        let _ = never.recv_timeout(Duration::from_millis(50));
-    })
-    .await;
 }
 
 #[test]
@@ -89,18 +77,24 @@ async fn status_blames_the_client_not_the_daemon_when_the_feature_is_listed() {
 
 #[tokio::test(start_paused = true)]
 async fn dropping_the_event_stream_closes_the_event_connection_promptly() {
-    let (channel, events) = channel_over(&ScriptedDaemon::new(), ME);
+    // The daemon is handed over with no other clone, so its drop signal says the event
+    // connection (and the link that held it) is gone. The wait is on that channel, not a clock.
+    let daemon = ScriptedDaemon::new();
+    let gone = daemon.on_drop();
+    let scripted = Scripted::new(daemon, ME);
+    let events = scripted.events.clone();
+    let (opener, _) = opener(vec![scripted]);
+    let channel = DaemonChannel::new(opener);
     let rx = channel.subscribe(&[]).await.unwrap();
     assert!(events.send(peer_event("peer.connected", FRIEND)).is_ok());
     drop(rx);
-    // The reader thread notices within its poll interval and drops its end of the connection.
-    let mut closed = false;
-    for _ in 0..40 {
-        real_pause().await;
-        if events.send(peer_event("peer.connected", FRIEND)).is_err() {
-            closed = true;
-            break;
-        }
-    }
-    assert!(closed, "the reader thread kept the event connection open");
+    // The reader thread notices within its poll interval and lets go of the connection.
+    let closed = tokio::task::spawn_blocking(move || gone.recv())
+        .await
+        .unwrap();
+    assert!(
+        closed.is_ok(),
+        "the reader thread kept the event connection open"
+    );
+    assert!(events.send(peer_event("peer.connected", FRIEND)).is_err());
 }

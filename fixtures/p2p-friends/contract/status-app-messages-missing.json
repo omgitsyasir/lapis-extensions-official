@@ -2,9 +2,6 @@
   "_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11",
   "description": "status against a daemon without app messages names the problem p2p.app-messages-missing.",
   "direction": "host-sidecar",
-  "world": {
-    "appMessages": false
-  },
   "exchange": [
     {
       "send": {
@@ -23,7 +20,7 @@
           "appMessages": "missing",
           "problem": {
             "code": "p2p.app-messages-missing",
-            "message": "<any>"
+            "message": "the lapis-p2p daemon has no app messages; sends are unreachable"
           }
         }
       }

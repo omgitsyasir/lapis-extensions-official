@@ -17,6 +17,7 @@ pub enum ErrorCode {
     PairFailed,
     PairRejected,
     Unavailable,
+    Busy,
     AppMessagesMissing,
     AppMessagesUnsupportedClient,
     DaemonNotConfigured,
@@ -26,12 +27,13 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every code, in documentation order.
-    pub const ALL: [ErrorCode; 10] = [
+    pub const ALL: [ErrorCode; 11] = [
         ErrorCode::BadRequest,
         ErrorCode::TooLarge,
         ErrorCode::PairFailed,
         ErrorCode::PairRejected,
         ErrorCode::Unavailable,
+        ErrorCode::Busy,
         ErrorCode::AppMessagesMissing,
         ErrorCode::AppMessagesUnsupportedClient,
         ErrorCode::DaemonNotConfigured,
@@ -46,6 +48,7 @@ impl ErrorCode {
             ErrorCode::PairFailed => "friends.pair-failed",
             ErrorCode::PairRejected => "friends.pair-rejected",
             ErrorCode::Unavailable => "friends.unavailable",
+            ErrorCode::Busy => "friends.busy",
             ErrorCode::AppMessagesMissing => "p2p.app-messages-missing",
             ErrorCode::AppMessagesUnsupportedClient => "p2p.app-messages-unsupported-client",
             ErrorCode::DaemonNotConfigured => "p2p.daemon-not-configured",
@@ -58,7 +61,10 @@ impl ErrorCode {
     pub fn retryable(self) -> bool {
         matches!(
             self,
-            ErrorCode::Unavailable | ErrorCode::DaemonUnavailable | ErrorCode::TopicsFailed
+            ErrorCode::Unavailable
+                | ErrorCode::Busy
+                | ErrorCode::DaemonUnavailable
+                | ErrorCode::TopicsFailed
         )
     }
 }
@@ -100,6 +106,7 @@ impl FriendsError {
         pair_failed => PairFailed,
         pair_rejected => PairRejected,
         unavailable => Unavailable,
+        busy => Busy,
     }
 
     /// The `data` member of a JSON-RPC error: `{code, retryable}`.

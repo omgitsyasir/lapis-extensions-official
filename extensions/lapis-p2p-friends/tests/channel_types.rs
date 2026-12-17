@@ -144,7 +144,7 @@ fn error_codes_are_unique_and_match_the_core_pattern() {
         );
         assert!(seen.insert(text), "duplicate {text}");
     }
-    assert_eq!(seen.len(), 10);
+    assert_eq!(seen.len(), 11);
 }
 
 #[test]
@@ -157,6 +157,7 @@ fn only_daemon_trouble_codes_are_retryable() {
         retryable,
         [
             ErrorCode::Unavailable,
+            ErrorCode::Busy,
             ErrorCode::DaemonUnavailable,
             ErrorCode::TopicsFailed
         ]

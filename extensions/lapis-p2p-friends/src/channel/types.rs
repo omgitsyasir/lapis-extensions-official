@@ -224,7 +224,9 @@ pub enum ChannelError {
     Unsupported,
     #[error("daemon unavailable")]
     Unavailable,
-    #[error("daemon error {code}: {message}")]
+    /// The daemon's own text may hold device names: it is kept in `message` but never shown
+    /// by `Display` (so never logged); only the code is.
+    #[error("daemon error {code}")]
     Failed { code: i64, message: String },
 }
 
@@ -235,6 +237,7 @@ pub enum PairError {
     Rejected,
     #[error("daemon unavailable")]
     Unavailable,
-    #[error("pairing failed: {0}")]
+    /// The daemon's text may hold device names: kept, never shown by `Display`.
+    #[error("pairing failed")]
     Failed(String),
 }

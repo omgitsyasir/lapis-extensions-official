@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::watch;
+use tokio::time::{sleep_until, Instant};
 
 use super::status::{AppMessages, Problem, Status};
 use super::{Notification, Shared, RETRY_AFTER};
@@ -193,11 +194,19 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
     }
 
     async fn event_loop(&self, events: &mut UnboundedReceiver<ChannelEvent>) {
+        // The state re-send is due a fixed RETRY_AFTER after the notification found no room;
+        // events arriving meanwhile do not move it.
+        let mut due: Option<Instant> = None;
         loop {
-            let dirty = self.lock_state().dirty;
+            if self.lock_state().dirty {
+                due.get_or_insert_with(|| Instant::now() + RETRY_AFTER);
+            } else {
+                due = None;
+            }
             let event = tokio::select! {
                 event = events.recv() => event,
-                () = tokio::time::sleep(RETRY_AFTER), if dirty => {
+                () = sleep_until(due.unwrap_or_else(Instant::now)), if due.is_some() => {
+                    due = None;
                     self.resend_state().await;
                     continue;
                 }

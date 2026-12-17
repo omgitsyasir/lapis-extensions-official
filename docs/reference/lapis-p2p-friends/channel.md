@@ -147,7 +147,8 @@ The lapis-core side:
   `fixtures/core` with the blob hashes in its README.
 - [ ] Vendor core's friend fixtures into `fixtures/core/sidecar/friends/`, delete
   `fixtures/p2p-friends/contract/`, shrink `FILES` in `tests/contract_fixtures.rs` (the test
-  `no_core_friend_fixtures_are_vendored_yet` fails the moment both exist), keep the replay test
+  `no_core_friend_fixtures_are_vendored_yet` fails the moment both exist), re-key the setup
+  table in `tests/support/setup.rs` by core's file names, keep the replay test
   pointed at the new folder, and reconcile any shape differences in `src/contract/` and the
   Q-answers (sidecar kind, transport kind, base64, status, error codes, send time limit).
 - [ ] Flip `friends_permission_is_unknown_to_core_beta10` in `tests/manifest.rs` into "the host

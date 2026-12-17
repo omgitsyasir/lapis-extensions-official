@@ -1,10 +1,11 @@
 //! Replaying exchange fixtures (`send` = host to sidecar, `expect` = sidecar to host) through
 //! the wire against the fake network.
 //!
-//! Our provisional fixtures add two things core's files lack, so the replay of core's own
-//! files at beta.11 needs neither: a top-level `world` (how the fake network looks) and the
-//! placeholders `"<any>"` (matches any value) and `"<invite>"` (a pairing text made by the
-//! world's `pairInviteFrom`). Everything else is core's format.
+//! The fixtures are in core's shape, only the exchange. What our provisional files need
+//! around them is in `setup.rs`, keyed by file name; the replay overwrites `params.pairing` of
+//! a `friend.pairAccept` send with the invite it made (when the setup has one), skips the
+//! fields the setup lists as `not_compared`, and, when a file starts with `initialize`, uses
+//! that exchange for the host's start instead of its own.
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
@@ -14,6 +15,7 @@ use lapis_p2p_friends::contract::wrapper::{encode, from_base64};
 use serde_json::{json, Value};
 
 use super::host::HostSim;
+use super::setup::{setup_of, Setup};
 
 pub const PROVISIONAL: &str = "replace with lapis-core fixtures at v0.1.0-beta.11";
 
@@ -51,28 +53,32 @@ pub fn load(path: &Path) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{path:?}: {e}"))
 }
 
-/// Whether `actual` is `expected`, where the string `<any>` matches any value.
-pub fn matches(expected: &Value, actual: &Value) -> bool {
-    match (expected, actual) {
-        (Value::String(s), _) if s == "<any>" => true,
-        (Value::Object(e), Value::Object(a)) => {
-            e.len() == a.len()
-                && e.iter()
-                    .all(|(k, v)| a.get(k).is_some_and(|x| matches(v, x)))
-        }
-        (Value::Array(e), Value::Array(a)) => {
-            e.len() == a.len() && e.iter().zip(a).all(|(e, a)| matches(e, a))
-        }
-        _ => expected == actual,
-    }
+/// Whether `actual` is `expected`, except at the JSON pointers in `skip`, where only the
+/// member's presence counts.
+pub fn matches(expected: &Value, actual: &Value, skip: &[&str]) -> bool {
+    same(expected, actual, skip, "")
 }
 
-fn replace_invite(value: &mut Value, invite: &str) {
-    match value {
-        Value::String(s) if s == "<invite>" => *s = invite.to_owned(),
-        Value::Array(items) => items.iter_mut().for_each(|v| replace_invite(v, invite)),
-        Value::Object(map) => map.values_mut().for_each(|v| replace_invite(v, invite)),
-        _ => {}
+fn same(expected: &Value, actual: &Value, skip: &[&str], at: &str) -> bool {
+    if skip.contains(&at) {
+        return true;
+    }
+    match (expected, actual) {
+        (Value::Object(e), Value::Object(a)) => {
+            e.len() == a.len()
+                && e.iter().all(|(k, v)| {
+                    a.get(k)
+                        .is_some_and(|x| same(v, x, skip, &format!("{at}/{k}")))
+                })
+        }
+        (Value::Array(e), Value::Array(a)) => {
+            e.len() == a.len()
+                && e.iter()
+                    .zip(a)
+                    .enumerate()
+                    .all(|(i, (e, a))| same(e, a, skip, &format!("{at}/{i}")))
+        }
+        _ => expected == actual,
     }
 }
 
@@ -84,24 +90,45 @@ fn node_of(host: &HostSim, id: &str) -> lapis_p2p_friends::fake::FakeNode {
         .clone()
 }
 
-/// Plays `fixture`. With `init` the replay first does what a host does at start (initialize,
-/// then waits for the session); core's initialize fixtures are replayed with `init` false.
+/// Whether the file's first step is the host's `initialize`.
+fn starts_with_initialize(fixture: &Value) -> bool {
+    fixture["exchange"][0]["send"]["method"] == "initialize"
+}
+
+/// Plays the friend fixture file `name` against the world its setup describes.
+pub async fn replay_friend(name: &str, fixture: &Value) {
+    run(fixture, &setup_of(name), true).await;
+}
+
+/// Plays one of core's own fixtures (default world, no start of its own). With `init` false
+/// the replay does nothing before the first step.
 pub async fn replay(fixture: &Value, init: bool) {
-    let world = fixture.get("world").cloned().unwrap_or_else(|| json!({}));
+    run(fixture, &Setup::DEFAULT, init).await;
+}
+
+async fn run(fixture: &Value, setup: &Setup, init: bool) {
     let mut host = HostSim::new();
-    if world["appMessages"] == false {
+    if !setup.app_messages {
         host.net.set_app_messages(&host.me, false);
     }
-    for id in world["offline"].as_array().into_iter().flatten() {
-        host.net
-            .set_online(&node_of(&host, id.as_str().unwrap()), false);
+    for id in setup.offline {
+        host.net.set_online(&node_of(&host, id), false);
     }
-    if let Some(ms) = world["lastSeenAtMs"].as_u64() {
+    if let Some(ms) = setup.last_seen_at_ms {
         *host.spy.last_seen.lock().unwrap() = Some(ms);
     }
     let _inbox = host.listen(&host.friend).await;
+    let steps = fixture["exchange"].as_array().expect("an exchange");
+    let mut first = 0;
+    let mut used: Vec<usize> = Vec::new();
     if init {
-        host.init().await;
+        if starts_with_initialize(fixture) {
+            // The file's own initialize: its send and the answer it expects.
+            play(&mut host, &steps[..2], &mut used, setup, "").await;
+            first = 2;
+        } else {
+            host.init().await;
+        }
         host.wait_until(|m| {
             m.iter()
                 .any(|v| v["method"] == "statusChanged" && v["params"]["daemon"] == "connected")
@@ -110,35 +137,37 @@ pub async fn replay(fixture: &Value, init: bool) {
         host.settle().await;
     }
     let mut invite = String::new();
-    if let Some(from) = world["pairInviteFrom"].as_str() {
+    if let Some(from) = setup.invite_from {
         let node = host.net.add_node(from);
         invite = node.pair_start(600).await.unwrap();
     }
-    for incoming in world["incoming"].as_array().into_iter().flatten() {
-        let from = node_of(&host, incoming["from"].as_str().unwrap());
-        let bytes = from_base64(incoming["message"].as_str().unwrap()).unwrap();
-        let topic = incoming["topic"].as_str().unwrap();
-        from.send(
-            host.me.id(),
-            topic,
-            encode(&bytes),
-            lapis_p2p_friends::channel::SendMode::direct(),
-        )
-        .await
-        .unwrap();
+    for incoming in setup.incoming {
+        let from = node_of(&host, incoming.from);
+        let bytes = from_base64(incoming.message).unwrap();
+        let mode = lapis_p2p_friends::channel::SendMode::direct();
+        from.send(host.me.id(), incoming.topic, encode(&bytes), mode)
+            .await
+            .unwrap();
     }
-    play(&mut host, fixture, &invite).await;
+    play(&mut host, &steps[first..], &mut used, setup, &invite).await;
 }
 
-async fn play(host: &mut HostSim, fixture: &Value, invite: &str) {
-    let mut used: Vec<usize> = Vec::new();
-    for step in fixture["exchange"].as_array().expect("an exchange") {
+async fn play(
+    host: &mut HostSim,
+    steps: &[Value],
+    used: &mut Vec<usize>,
+    setup: &Setup,
+    invite: &str,
+) {
+    for step in steps {
         if let Some(send) = step.get("send") {
             let mut send = send.clone();
-            replace_invite(&mut send, invite);
+            if !invite.is_empty() && send["method"] == "friend.pairAccept" {
+                send["params"]["pairing"] = json!(invite);
+            }
             host.raw(&send.to_string()).await;
         } else if let Some(expect) = step.get("expect") {
-            expect_message(host, expect, &mut used).await;
+            expect_message(host, expect, used, setup).await;
         } else if step.get("expectClosed") == Some(&json!(true)) {
             host.closed().await;
         } else {
@@ -146,8 +175,7 @@ async fn play(host: &mut HostSim, fixture: &Value, invite: &str) {
         }
     }
 }
-
-async fn expect_message(host: &HostSim, expect: &Value, used: &mut Vec<usize>) {
+async fn expect_message(host: &HostSim, expect: &Value, used: &mut Vec<usize>, setup: &Setup) {
     let is_answer = expect.get("id").is_some();
     let found = |messages: &[Value], used: &[usize]| {
         messages.iter().position(|m| {
@@ -165,7 +193,7 @@ async fn expect_message(host: &HostSim, expect: &Value, used: &mut Vec<usize>) {
     let messages = host.messages();
     let at = found(&messages, used).unwrap();
     assert!(
-        matches(expect, &messages[at]),
+        matches(expect, &messages[at], setup.not_compared),
         "expected {expect}\n     got {}",
         messages[at]
     );

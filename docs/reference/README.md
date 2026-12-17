@@ -260,6 +260,7 @@ Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 | env | `LAPIS_EXTENSION_CONFIG` | [README.md](lapis-p2p-friends/README.md#lapis_extension_config) |
 | env | `LAPIS_EXTENSION_KIND` | [README.md](lapis-p2p-friends/README.md#lapis_extension_kind) |
 | error-code | `friends.bad-request` | [errors.md](lapis-p2p-friends/errors.md#friendsbad-request) |
+| error-code | `friends.busy` | [errors.md](lapis-p2p-friends/errors.md#friendsbusy) |
 | error-code | `friends.pair-failed` | [errors.md](lapis-p2p-friends/errors.md#friendspair-failed) |
 | error-code | `friends.pair-rejected` | [errors.md](lapis-p2p-friends/errors.md#friendspair-rejected) |
 | error-code | `friends.too-large` | [errors.md](lapis-p2p-friends/errors.md#friendstoo-large) |

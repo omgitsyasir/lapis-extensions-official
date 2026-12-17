@@ -86,6 +86,8 @@ fn bridge(
             Err(RecvTimeoutError::Timeout) => {}
         }
     }
+    // The event connection goes first, then the link that holds the rest of it.
+    drop(events);
     channel.drop_link(link);
 }
 

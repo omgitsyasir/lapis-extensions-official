@@ -7,8 +7,16 @@ sidecar sends no requests of its own. The `friend.*` shapes come from the contra
 provisional until core v0.1.0-beta.11 (see [README.md](README.md)). Source: `src/wire.rs`, the
 shapes in `src/contract/`.
 
-Requests run in spawned tasks, at most 8 at a time (the rest wait for a slot), and are answered
-in any order. Every `error` of a `friend.*` request has `data` `{code, retryable}` ([errors.md](errors.md)).
+Requests run in spawned tasks, at most 8 at a time (`MAX_IN_FLIGHT`). Up to 64 more wait for a
+slot (`MAX_WAITING`); a request that arrives when 8 run and 64 wait is refused at once with
+[`friends.busy`](errors.md#friendsbusy) (retryable). Answers come in any order. Every `error` of a `friend.*` request has `data` `{code, retryable}` ([errors.md](errors.md)).
+Core forwards at most 20 notifications per second from a sidecar and drops the rest. The sidecar
+cannot see that drop: it only knows when its own queue to core (256 entries) was full, and sends
+the latest state again then. Notifications are therefore best effort per burst; keep bursts short
+(a snapshot of many peers at start is the case to watch). The sidecar's log lines never include the
+daemon's own error text, which may hold device names: only a code or a fixed summary is logged,
+and the `friends.pair-failed` message is a fixed sentence too.
+
 Before `initialize` every request except `initialize` itself is refused with [`-32600`](errors.md#-32600).
 
 ## Requests from core

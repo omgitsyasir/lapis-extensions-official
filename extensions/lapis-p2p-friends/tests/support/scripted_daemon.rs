@@ -21,6 +21,16 @@ struct Inner {
     sticky: HashMap<String, Answer>,
     log: Vec<(String, Value)>,
     gate: Option<Receiver<()>>,
+    /// Told once, when the last holder of the daemon lets go of it.
+    on_drop: Option<Sender<()>>,
+}
+
+impl Drop for Inner {
+    fn drop(&mut self) {
+        if let Some(tx) = self.on_drop.take() {
+            let _ = tx.send(());
+        }
+    }
 }
 
 #[derive(Clone, Default)]
@@ -65,6 +75,14 @@ impl ScriptedDaemon {
         let (tx, rx) = channel();
         self.with(|i| i.gate = Some(rx));
         tx
+    }
+
+    /// A signal that arrives when the last holder drops this daemon (an explicit channel to
+    /// wait on instead of a clock). Hand the daemon over without keeping a clone.
+    pub fn on_drop(&self) -> Receiver<()> {
+        let (tx, rx) = channel();
+        self.with(|i| i.on_drop = Some(tx));
+        rx
     }
 
     pub fn calls(&self) -> Vec<String> {

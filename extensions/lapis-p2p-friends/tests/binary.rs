@@ -43,6 +43,14 @@ fn spawn() -> Sidecar {
     }
 }
 
+/// A failed assertion must not leave the sidecar running: it is killed when this goes away.
+impl Drop for Sidecar {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
 impl Sidecar {
     fn write(&mut self, value: Value) {
         let stdin = self.stdin.as_mut().expect("stdin is open");

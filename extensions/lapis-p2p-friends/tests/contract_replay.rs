@@ -1,4 +1,5 @@
-//! P8: every contract fixture, replayed through the wire against the fake network.
+//! P8: every contract fixture, replayed through the wire against the fake network (the setup
+//! of each file is in `support/setup.rs`).
 
 mod support;
 
@@ -13,7 +14,7 @@ async fn replays_every_contract_fixture() {
     for name in files {
         let fixture = load(&dir().join(&name));
         println!("replaying {name}");
-        replay(&fixture, true).await;
+        replay_friend(&name, &fixture).await;
     }
 }
 

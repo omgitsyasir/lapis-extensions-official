@@ -2,13 +2,13 @@
 
 Every failure inside the sidecar is a `FriendsError { code, message }` (`src/error.rs`). Codes
 are kebab-case because the sidecar protocol requires `data.code` to match
-`^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain message bytes or peer names and are cut to
+`^[a-z0-9][a-z0-9._-]{0,63}$`. Messages never contain message bytes, peer names or the daemon's own error text and are cut to
 2 KiB. The `friends.*` codes are provisional: the agreed contract names none for the `friend.*`
 requests, and core was asked to name them. The `p2p.*` codes are the `problem` codes of the
 status object; they are never sent as request errors.
 
-`ErrorCode::retryable` is true for `friends.unavailable`, `p2p.daemon-unavailable` and
-`p2p.topics-failed` (daemon trouble only).
+`ErrorCode::retryable` is true for `friends.unavailable`, `friends.busy`, `p2p.daemon-unavailable`
+and `p2p.topics-failed` (daemon trouble and a full request queue only).
 
 On the wire a `friend.*` request error is `{code, message, data: {code, retryable}}`: the JSON-RPC
 code is `-32602` for `friends.bad-request` and `-32000` for every other `friends.*` code; the
@@ -97,6 +97,22 @@ reasons.
 
 **Notes** `ErrorCode::Unavailable`. A send never uses it: a send that cannot reach the daemon is `unreachable` in the result.
 
+### `friends.busy`
+
+**Since** 0.1.0-beta.1
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** 8 requests are running and 64 more are waiting for a slot, so this one is refused at once and nothing was done. Retry shortly. Retryable: yes.
+
+**Events** n/a
+
+**Example** `{"code":"friends.busy","retryable":true}`
+
+**Notes** `ErrorCode::Busy`; the caps are `MAX_IN_FLIGHT` and `MAX_WAITING` in `src/wire/slots.rs`. Provisional name like the other `friends.*` codes. Only `friend.*` requests can get it; `status` and `initialize` are answered inline.
+
 ### `p2p.app-messages-missing`
 
 **Since** 0.1.0-beta.1
@@ -111,7 +127,7 @@ reasons.
 
 **Example** `{"code":"p2p.app-messages-missing","message":"..."}` as the `problem` of `status`
 
-**Notes** `ErrorCode::AppMessagesMissing`. Interim state until lapis-p2p ships app messages; the user has to update the p2p extension.
+**Notes** `ErrorCode::AppMessagesMissing`. Interim state until lapis-p2p ships app messages. The fix it asks for: update the lapis-p2p daemon (the p2p extension), because the daemon is the side that lacks the feature.
 
 ### `p2p.daemon-not-configured`
 
@@ -175,7 +191,7 @@ reasons.
 
 **Example** `{"code":"p2p.app-messages-unsupported-client","message":"..."}` as the `problem` of `status`, with `appMessages` `available`
 
-**Notes** `ErrorCode::AppMessagesUnsupportedClient`; provisional, to be removed when `src/daemon/app.rs` is real ([channel.md](channel.md)). It exists so the status never says the daemon lacks a feature it has.
+**Notes** `ErrorCode::AppMessagesUnsupportedClient`; provisional, to be removed when `src/daemon/app.rs` is real ([channel.md](channel.md)); until then it is the honest answer. The fix it asks for: update this extension (`lapis-p2p-friends`), because the daemon already has the feature and this build cannot use it. It exists so the status never tells a user to update the daemon when the daemon is fine; the two codes are kept apart on purpose and both stay.
 
 ### `-32000`
 
@@ -185,7 +201,7 @@ reasons.
 
 **Result** n/a
 
-**Errors** The JSON-RPC server error of a `friend.*` request, always with `data: {code, retryable}`: `friends.too-large`, `friends.pair-failed`, `friends.pair-rejected`, `friends.unavailable`.
+**Errors** The JSON-RPC server error of a `friend.*` request, always with `data: {code, retryable}`: `friends.too-large`, `friends.pair-failed`, `friends.pair-rejected`, `friends.unavailable`, `friends.busy`.
 
 **Events** n/a
 

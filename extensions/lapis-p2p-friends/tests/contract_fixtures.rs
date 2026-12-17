@@ -8,6 +8,7 @@ use lapis_p2p_friends::contract::wrapper::from_base64;
 use lapis_p2p_friends::contract::TransportId;
 use serde_json::Value;
 use support::fixture::*;
+use support::setup::{setup_of, SETUP};
 
 /// The exact set of provisional files. At beta.11 the files go and this shrinks to nothing.
 const FILES: [&str; 15] = [
@@ -72,15 +73,9 @@ fn every_fixture_has_description_direction_and_exchange() {
             assert_eq!(message["jsonrpc"], "2.0", "{name}");
             assert!(step.as_object().unwrap().len() == 1, "{name}");
         }
-        // Only the members of core's format, plus ours.
+        // Only the members of core's format (plus the marker), and no placeholders.
         for key in fixture.as_object().unwrap().keys() {
-            let known = [
-                "_provisional",
-                "description",
-                "direction",
-                "exchange",
-                "world",
-            ];
+            let known = ["_provisional", "description", "direction", "exchange"];
             assert!(known.contains(&key.as_str()), "{name}: {key}");
         }
     }
@@ -159,4 +154,60 @@ fn no_core_friend_fixtures_are_vendored_yet() {
         }
     }
     assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn the_setup_table_and_the_folder_list_the_same_files_both_ways() {
+    let table: Vec<&str> = SETUP.iter().map(|(n, _)| *n).collect();
+    let folder = names(&dir());
+    for name in &folder {
+        assert!(
+            table.contains(&name.as_str()),
+            "{name} has no entry in SETUP"
+        );
+    }
+    for name in &table {
+        assert!(
+            folder.iter().any(|f| f == name),
+            "SETUP names {name}, which is not in the folder"
+        );
+    }
+    assert_eq!(table.len(), folder.len(), "a file is in SETUP twice");
+}
+
+#[test]
+fn no_file_holds_a_placeholder_or_a_world_member() {
+    for (name, fixture) in all() {
+        let text = fixture.to_string();
+        for banned in ["<any>", "<invite>"] {
+            assert!(!text.contains(banned), "{name}: {banned}");
+        }
+        assert!(fixture.get("world").is_none(), "{name}");
+    }
+}
+
+#[test]
+fn every_not_compared_pointer_points_into_an_expected_message() {
+    for (name, fixture) in all() {
+        for pointer in setup_of(&name).not_compared {
+            let found = fixture["exchange"].as_array().unwrap().iter().any(|step| {
+                step.get("expect")
+                    .is_some_and(|m| m.pointer(pointer).is_some())
+            });
+            assert!(found, "{name}: {pointer} is in no expect");
+        }
+    }
+}
+
+#[test]
+fn a_pair_accept_file_has_an_invite_setup_unless_it_expects_a_rejection() {
+    for (name, fixture) in all() {
+        let accepts = fixture.to_string().contains("friend.pairAccept");
+        let rejected = fixture.to_string().contains("friends.pair-rejected");
+        assert_eq!(
+            setup_of(&name).invite_from.is_some(),
+            accepts && !rejected,
+            "{name}"
+        );
+    }
 }

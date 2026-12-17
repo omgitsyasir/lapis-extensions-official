@@ -8,7 +8,8 @@
 //!
 //! Method and notification names are literals here (docs-check reads them); a test checks the
 //! friend ones against [`crate::contract::names`]. Requests run in spawned tasks, at most
-//! [`MAX_IN_FLIGHT`] at a time, and are answered in any order; `$/cancel` drops the answer.
+//! [`MAX_IN_FLIGHT`] at a time with up to [`MAX_WAITING`] more waiting (the rest get
+//! `friends.busy`), and are answered in any order; `$/cancel` drops the answer.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -16,7 +17,6 @@ use std::sync::{Arc, Mutex};
 use serde::Serialize;
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite, BufReader};
-use tokio::sync::Semaphore;
 use tokio::task::AbortHandle;
 
 use crate::channel::{AppChannel, Pairing};
@@ -26,8 +26,11 @@ use crate::service::{self, LogFn, Notification, Service};
 mod decode;
 mod frame;
 mod handshake;
+mod slots;
 
 use frame::{read_line, Incoming, Line, Outbox, MAX_IN_LINE};
+use slots::{Admission, Slots};
+pub use slots::{MAX_IN_FLIGHT, MAX_WAITING};
 
 /// The methods core may call.
 pub const METHODS: &[&str] = &[
@@ -48,9 +51,6 @@ pub(crate) const INVALID_REQUEST: i64 = -32600;
 pub(crate) const METHOD_NOT_FOUND: i64 = -32601;
 /// JSON-RPC invalid params.
 pub(crate) const INVALID_PARAMS: i64 = -32602;
-
-/// Requests that run at once; the rest wait for a free slot.
-pub const MAX_IN_FLIGHT: usize = 8;
 
 /// What [`serve`] needs from the outside world.
 pub struct Deps<C, P> {
@@ -98,18 +98,27 @@ async fn call<C: AppChannel, P: Pairing>(
 fn spawn_request<C: AppChannel, P: Pairing>(
     service: &Service<C, P>,
     out: &Outbox,
-    slots: &Arc<Semaphore>,
+    slots: &Slots,
     inflight: &InFlight,
     id: Value,
     method: String,
     params: Value,
 ) {
+    let Some(admission) = slots.admit() else {
+        let busy = FriendsError::busy("too many requests are waiting; try again shortly");
+        let (code, message, data) = decode::render(&busy);
+        out.respond_err(&id, code, message, Some(data));
+        return;
+    };
     let key = id.to_string();
-    let (service, out, slots) = (service.clone(), out.clone(), slots.clone());
+    let (service, out) = (service.clone(), out.clone());
     let table = inflight.clone();
     let done_key = key.clone();
     let task = tokio::spawn(async move {
-        let permit = slots.acquire_owned().await;
+        let permit = match admission {
+            Admission::Running(permit) => Some(permit),
+            Admission::Waiting(waiter) => waiter.slot().await,
+        };
         let answer = call(&service, &method, params).await;
         drop(permit);
         match answer {
@@ -162,7 +171,7 @@ where
             }
         })
     };
-    let slots = Arc::new(Semaphore::new(MAX_IN_FLIGHT));
+    let slots = Slots::new();
     let inflight: InFlight = Arc::default();
     let mut initialized = false;
     let mut reader = BufReader::new(input);

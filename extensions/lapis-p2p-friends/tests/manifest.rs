@@ -52,13 +52,17 @@ fn the_version_equals_the_cargo_version() {
 #[test]
 fn friends_permission_is_unknown_to_core_beta10() {
     for text in [WINDOWS, LINUX] {
-        let refused = match ExtensionManifest::from_json(text.as_bytes()) {
-            Err(_) => true,
-            Ok(m) => m.validate().is_err(),
+        let refusal = match ExtensionManifest::from_json(text.as_bytes()) {
+            Err(e) => e.to_string(),
+            Ok(m) => m
+                .validate()
+                .expect_err("beta.10 must not accept `friends` (the pin moved: flip this test)")
+                .to_string(),
         };
+        // The refusal is about the permission, not some other defect of the template.
         assert!(
-            refused,
-            "beta.10 must not accept `friends` (the pin moved: flip this test)"
+            refusal.contains("friends"),
+            "the refusal must name `friends`, got: {refusal}"
         );
     }
 }

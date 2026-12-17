@@ -53,7 +53,10 @@ fn pair_error(error: PairError) -> FriendsError {
         PairError::Unavailable => {
             FriendsError::unavailable("the lapis-p2p daemon is not reachable")
         }
-        PairError::Failed(message) => FriendsError::pair_failed(message),
+        // The daemon's own text may hold device names: it is neither logged nor passed on.
+        PairError::Failed(_) => {
+            FriendsError::pair_failed("the daemon could not complete the pairing")
+        }
     }
 }
 

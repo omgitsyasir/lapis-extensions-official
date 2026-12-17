@@ -19,7 +19,7 @@
         "id": 2,
         "error": {
           "code": -32000,
-          "message": "<any>",
+          "message": "the pairing is wrong, expired or used",
           "data": {
             "code": "friends.pair-rejected",
             "retryable": false
