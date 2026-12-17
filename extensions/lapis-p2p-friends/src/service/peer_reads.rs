@@ -5,6 +5,8 @@
 //! ones at most once per [`LOG_EVERY`], and the first successful read logs the recovery. All of
 //! this holds across sessions: while the daemon is unavailable for the peer list, the reads
 //! follow the reconnect delays instead.
+//!
+//! [`LogGate`] is that logging rule; the daemon line of `start.rs` uses it too.
 
 use std::time::Duration;
 
@@ -14,12 +16,35 @@ const FIRST_DELAY: Duration = Duration::from_secs(1);
 const MAX_DELAY: Duration = Duration::from_secs(60);
 const LOG_EVERY: Duration = Duration::from_secs(60);
 
+/// When a repeating failure is logged: the first one, further ones at most once per
+/// [`LOG_EVERY`], and one success after them; the default is "not failing".
+#[derive(Default)]
+pub struct LogGate {
+    logged_at: Option<Instant>,
+}
+
+impl LogGate {
+    /// Records a failure; returns whether to log it.
+    pub fn failed(&mut self, now: Instant) -> bool {
+        let log = self.logged_at.is_none_or(|at| now - at >= LOG_EVERY);
+        if log {
+            self.logged_at = Some(now);
+        }
+        log
+    }
+
+    /// Records a success; returns whether there had been failures.
+    pub fn succeeded(&mut self) -> bool {
+        std::mem::take(self).logged_at.is_some()
+    }
+}
+
 /// The reads that failed since the last successful one; the default is "none".
 #[derive(Default)]
 pub struct PeerReads {
     /// The delay before `retry_at` and that time.
     retry: Option<(Duration, Instant)>,
-    logged_at: Option<Instant>,
+    log: LogGate,
 }
 
 impl PeerReads {
@@ -37,11 +62,7 @@ impl PeerReads {
             }
             Some(_) => {}
         }
-        let log = self.logged_at.is_none_or(|at| now - at >= LOG_EVERY);
-        if log {
-            self.logged_at = Some(now);
-        }
-        log
+        self.log.failed(now)
     }
 
     /// Records a successful read; returns whether reads had been failing.

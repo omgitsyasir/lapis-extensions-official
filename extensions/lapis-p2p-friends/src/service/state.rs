@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use tokio::time::Instant;
 
 use super::forget_store::Records;
-use super::peer_reads::PeerReads;
+use super::peer_reads::{LogGate, PeerReads};
 use super::status::Status;
 use crate::channel::PeerId;
 
@@ -50,6 +50,8 @@ pub struct State {
     pub epoch: u64,
     /// Failed peer-list reads since the last successful one, across sessions.
     pub peer_reads: PeerReads,
+    /// The "daemon is not usable" line, across sessions.
+    pub daemon_log: LogGate,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,6 +83,7 @@ impl State {
             memory_noted: false,
             epoch: 0,
             peer_reads: PeerReads::default(),
+            daemon_log: LogGate::default(),
         }
     }
 

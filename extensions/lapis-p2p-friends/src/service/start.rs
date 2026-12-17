@@ -9,6 +9,7 @@
 use std::time::Duration;
 
 use tokio::sync::watch;
+use tokio::time::Instant;
 
 use super::status::{AppMessages, Problem, Status};
 use super::{Notification, Shared, RETRY_AFTER};
@@ -174,7 +175,9 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
     }
 
     fn daemon_down(&self, error: &ChannelError) -> Ended {
-        self.log(&format!("the lapis-p2p daemon is not usable: {error}"));
+        if self.lock_state().daemon_log.failed(Instant::now()) {
+            self.log(&format!("the lapis-p2p daemon is not usable: {error}"));
+        }
         self.daemon_gone()
     }
 

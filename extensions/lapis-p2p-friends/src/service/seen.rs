@@ -193,10 +193,16 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             };
             match self.channel.peers().await {
                 Ok(peers) => {
-                    let (recovered, current) = {
+                    let (recovered, daemon_back, current) = {
                         let mut state = self.lock_state();
-                        (state.peer_reads.succeeded(), state.epoch == epoch)
+                        // A live session that read the peers is fully up.
+                        let daemon_back = state.live && state.daemon_log.succeeded();
+                        let recovered = state.peer_reads.succeeded();
+                        (recovered, daemon_back, state.epoch == epoch)
                     };
+                    if daemon_back {
+                        self.log("the lapis-p2p daemon is usable again");
+                    }
                     if recovered {
                         self.log("the peers can be read again");
                     }
