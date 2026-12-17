@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use tokio::io::{duplex, AsyncBufReadExt as _, AsyncWriteExt as _, BufReader, DuplexStream};
 use tokio::task::JoinHandle;
 
-use super::rig::Spy;
+use super::spy::Spy;
 use super::Events;
 
 pub struct HostSim {
@@ -67,6 +67,7 @@ impl HostSim {
             pairing: me.clone(),
             log: Arc::new(move |line| sink.lock().unwrap().push(line.to_owned())),
             not_configured,
+            state_dir: None,
         };
         let task = tokio::spawn(serve(sidecar_in, sidecar_out, deps));
         let lines: Arc<Mutex<Vec<String>>> = Arc::default();
@@ -148,7 +149,7 @@ impl HostSim {
     pub async fn init(&mut self) -> Value {
         let params = json!({
             "protocolVersion": 1, "kind": "Service", "deviceId": "dev",
-            "engineVersion": "0.1.0-beta.10", "hostParams": {}
+            "engineVersion": "0.1.0-beta.11", "hostParams": {}
         });
         self.request("initialize", params).await
     }
@@ -227,13 +228,15 @@ impl HostSim {
     }
 }
 
-/// The `friend.send` params for `to` (device ids), `message` as padded base64.
+/// The friend-scope `friend.send` params for `to` (device ids), `message` as padded base64.
 pub fn send_params(to: &[&str], message: &str, ttl: Option<u64>) -> Value {
     let transports: Vec<Value> = to
         .iter()
         .map(|id| json!({"kind": "p2p", "id": id}))
         .collect();
-    let mut params = json!({"userId": "u1", "transportIds": transports, "message": message});
+    let mut params = json!({
+        "userId": "u1", "transportIds": transports, "message": message, "scope": "friend"
+    });
     if let Some(ttl) = ttl {
         params["ttlSeconds"] = json!(ttl);
     }

@@ -57,6 +57,12 @@ fn main() -> ExitCode {
         }
         Err(_) => log_line("LAPIS_EXTENSION_KIND is not set; serving the Service protocol"),
     }
+    let state_dir = std::env::var_os("LAPIS_EXTENSION_DATA_DIR")
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute());
+    if state_dir.is_none() {
+        log_line("LAPIS_EXTENSION_DATA_DIR is not an absolute path; nothing is kept on disk");
+    }
     let config = std::env::var_os("LAPIS_EXTENSION_CONFIG").map(PathBuf::from);
     let (opener, not_configured) = opener(daemon_address(config.as_deref()));
     let channel = DaemonChannel::new(opener);
@@ -75,6 +81,7 @@ fn main() -> ExitCode {
         channel,
         log: Arc::new(log_line),
         not_configured,
+        state_dir,
     };
     let result = runtime.block_on(serve(tokio::io::stdin(), tokio::io::stdout(), deps));
     // The stdin reader thread may still be blocked in a read: do not wait for it.

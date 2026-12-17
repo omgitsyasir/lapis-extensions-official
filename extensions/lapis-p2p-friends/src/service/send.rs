@@ -3,7 +3,8 @@
 //! One task per unique transport, all at once. The whole request is bounded by
 //! [`SEND_DEADLINE`]; a transport still pending then is `unreachable`. A send never fails for
 //! network reasons: every channel error is `unreachable`. The data is the wrapper around the
-//! decoded bytes; the sidecar never reads them.
+//! decoded bytes; the sidecar never reads them. The request's scope picks the topic, and an
+//! own-scope message is not sent to a peer that is not an own device.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -16,8 +17,8 @@ use tokio::time::{timeout_at, Instant};
 use super::{Service, Shared};
 use crate::channel::{AppChannel, Pairing, PeerInfo, SendMode};
 use crate::contract::limits::{check_ttl, MAX_TRANSPORTS_PER_SEND};
-use crate::contract::send::{SendParams, SendResult, TransportResult};
-use crate::contract::topics::topic_for_role;
+use crate::contract::send::{Scope, SendParams, SendResult, TransportResult};
+use crate::contract::topics::topic_for_scope;
 use crate::contract::wrapper::{encode, from_base64};
 use crate::contract::{TransportId, TransportState};
 use crate::error::FriendsError;
@@ -63,8 +64,9 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                 unique.push(transport.clone());
             }
         }
+        let mode = mode_for(params.ttl_seconds);
         let done = self
-            .send_all(&unique, &data, mode_for(params.ttl_seconds), deadline)
+            .send_all(&unique, &data, params.scope, mode, deadline)
             .await;
         let results = params
             .transport_ids
@@ -84,13 +86,14 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         self: &Arc<Self>,
         unique: &[TransportId],
         data: &Value,
+        scope: Scope,
         mode: SendMode,
         deadline: Instant,
     ) -> HashMap<TransportId, TransportState> {
         let mut done = HashMap::new();
         let ready = self.lock_state().ready;
-        // One look at the peers per request: the role decides the topic, so a changed role
-        // applies at once.
+        // One look at the peers per request: the role decides who may get own content, so a
+        // changed role applies at once.
         let peers: Vec<PeerInfo> = if ready {
             match timeout_at(deadline, self.channel.peers()).await {
                 Ok(Ok(peers)) => peers,
@@ -99,6 +102,8 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         } else {
             Vec::new()
         };
+        let topic = topic_for_scope(scope);
+        let mut not_own = false;
         let mut set = JoinSet::new();
         for transport in unique {
             let Some(peer) = transport.to_peer_id() else {
@@ -107,12 +112,20 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             let info = peers.iter().find(|p| p.device_id == peer);
             self.track(&peer, info.map(|p| (p.online, p.last_seen_at_ms)));
             let Some(info) = info else { continue };
-            let (this, transport) = (self.clone(), transport.clone());
-            let (topic, data) = (topic_for_role(&info.role), data.clone());
+            if scope == Scope::Own && !info.role.is_own() {
+                not_own = true;
+                continue;
+            }
+            let (this, transport, data) = (self.clone(), transport.clone(), data.clone());
             set.spawn(async move {
                 let sent = this.channel.send(&peer, topic, data, mode).await;
                 (transport, TransportState::from_send(&sent))
             });
+        }
+        if not_own {
+            self.log(
+                "friend.send: an own-scope message was not sent to a peer that is not an own device",
+            );
         }
         loop {
             match timeout_at(deadline, set.join_next()).await {

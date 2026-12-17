@@ -1,5 +1,5 @@
 {
-  "_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11",
+  "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
   "description": "friend.send without ttlSeconds to an offline peer: never queued, never waits for a connection; the result is unreachable.",
   "direction": "host-sidecar",
   "exchange": [
@@ -16,6 +16,7 @@
               "id": "FRIEND-0002"
             }
           ],
+          "scope": "friend",
           "message": "aGVsbG8="
         }
       }

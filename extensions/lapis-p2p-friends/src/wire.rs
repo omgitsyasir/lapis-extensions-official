@@ -1,8 +1,9 @@
 //! The `Service` sidecar wire (protocol v1, lapis-extension-sidecar.md "Long-lived sidecars
 //! (Service)"): JSON-RPC 2.0 over stdin and stdout, one object per line.
 //!
-//! Core sends the requests `initialize`, `status`, `friend.send`, `friend.pairStart` and
-//! `friend.pairAccept`, and the notifications `shutdown`, `$/cancel` and `hostParamsChanged`.
+//! Core sends the requests `initialize`, `status`, `friend.send`, `friend.pairStart`,
+//! `friend.pairAccept` and `friend.forgetPeer`, and the notifications `shutdown`, `$/cancel`
+//! and `hostParamsChanged`.
 //! This sidecar sends the notifications `friend.received`, `friend.peerSeen`,
 //! `friend.transportIds` and `statusChanged`. It sends no requests of its own.
 //!
@@ -12,6 +13,7 @@
 //! `friends.busy`), and are answered in any order; `$/cancel` drops the answer.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
@@ -39,6 +41,7 @@ pub const METHODS: &[&str] = &[
     "friend.send",
     "friend.pairStart",
     "friend.pairAccept",
+    "friend.forgetPeer",
 ];
 /// The notifications core sends.
 pub const NOTIFICATIONS_IN: &[&str] = &["shutdown", "$/cancel", "hostParamsChanged"];
@@ -59,6 +62,8 @@ pub struct Deps<C, P> {
     pub log: LogFn,
     /// Why there is no daemon address (the service then never connects).
     pub not_configured: Option<String>,
+    /// The extension's data directory (see `service::Deps::state_dir`).
+    pub state_dir: Option<PathBuf>,
 }
 
 type InFlight = Arc<Mutex<HashMap<String, AbortHandle>>>;
@@ -90,6 +95,9 @@ async fn call<C: AppChannel, P: Pairing>(
         )),
         "friend.pairAccept" => Ok(to_value(
             &service.pair_accept(decode::params(params)?).await?,
+        )),
+        "friend.forgetPeer" => Ok(to_value(
+            &service.forget_peer(decode::params(params)?).await?,
         )),
         _ => Err(FriendsError::bad_request("unknown method")),
     }
@@ -162,6 +170,7 @@ where
     let out = Outbox::start(output, log.clone());
     let mut service_deps = service::Deps::new(log.clone());
     service_deps.not_configured = deps.not_configured;
+    service_deps.state_dir = deps.state_dir;
     let (service, mut notices) = Service::new(deps.channel, deps.pairing, service_deps);
     let forwarding = {
         let out = out.clone();

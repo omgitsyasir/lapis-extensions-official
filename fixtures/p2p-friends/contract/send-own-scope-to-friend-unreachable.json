@@ -1,0 +1,42 @@
+{
+  "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
+  "description": "friend.send with scope own to a restricted friend: own content is never sent to a peer that is not an own device, so the result is unreachable.",
+  "direction": "host-sidecar",
+  "exchange": [
+    {
+      "send": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "friend.send",
+        "params": {
+          "userId": "user-1",
+          "transportIds": [
+            {
+              "kind": "p2p",
+              "id": "FRIEND-0002"
+            }
+          ],
+          "scope": "own",
+          "message": "aGVsbG8="
+        }
+      }
+    },
+    {
+      "expect": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "results": [
+            {
+              "transport": {
+                "kind": "p2p",
+                "id": "FRIEND-0002"
+              },
+              "state": "unreachable"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

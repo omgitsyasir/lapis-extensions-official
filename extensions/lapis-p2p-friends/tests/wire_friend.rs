@@ -57,17 +57,55 @@ async fn friend_send_with_bad_params_is_minus_32602_with_a_data_code() {
     for params in [
         json!({}),
         json!(null),
-        json!({"transportIds": "no", "message": "aGk="}),
-        json!({"transportIds": [], "message": 7}),
+        json!({"transportIds": "no", "message": "aGk=", "scope": "friend"}),
+        json!({"transportIds": [], "message": 7, "scope": "friend"}),
         send_params(&["FRIEND-0002"], "aGk=", Some(0)),
         send_params(&["FRIEND-0002"], "aGk=", Some(604_801)),
-        json!({"transportIds": [{"kind": "P2P", "id": "x"}], "message": "aGk="}),
+        json!({"transportIds": [{"kind": "P2P", "id": "x"}], "message": "aGk=", "scope": "friend"}),
     ] {
         let answer = host.request("friend.send", params.clone()).await;
         assert_eq!(answer["error"]["code"], -32602, "{params}");
         assert_eq!(answer["error"]["data"]["code"], "friends.bad-request");
         assert_eq!(answer["error"]["data"]["retryable"], false);
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn send_without_scope_is_32602_bad_request_and_nothing_is_sent() {
+    let mut host = HostSim::new();
+    host.started().await;
+    let mut inbox = host.listen(&host.friend).await;
+    let mut params = send_params(&["FRIEND-0002"], "aGk=", Some(60));
+    params.as_object_mut().unwrap().remove("scope");
+    let answer = host.request("friend.send", params).await;
+    assert_eq!(answer["error"]["code"], -32602);
+    assert_eq!(answer["error"]["data"]["code"], "friends.bad-request");
+    assert_eq!(answer["error"]["data"]["retryable"], false);
+    assert!(host.spy.sent().is_empty(), "nothing was sent");
+    assert!(host.me.pending().unwrap().is_empty(), "nothing was queued");
+    assert!(messages(&drain(&mut inbox)).is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn send_with_an_unknown_scope_is_32602_bad_request() {
+    let mut host = HostSim::new();
+    host.started().await;
+    let mut inbox = host.listen(&host.friend).await;
+    for scope in [
+        json!("friends"),
+        json!("Own"),
+        json!(""),
+        json!(null),
+        json!(1),
+    ] {
+        let mut params = send_params(&["FRIEND-0002"], "aGk=", None);
+        params["scope"] = scope.clone();
+        let answer = host.request("friend.send", params).await;
+        assert_eq!(answer["error"]["code"], -32602, "{scope}");
+        assert_eq!(answer["error"]["data"]["code"], "friends.bad-request");
+    }
+    assert!(host.spy.sent().is_empty(), "nothing was sent");
+    assert!(messages(&drain(&mut inbox)).is_empty());
 }
 
 #[tokio::test(start_paused = true)]

@@ -1,4 +1,4 @@
-//! [`Pairing`] over `v1.pair.start` and `v1.pair.accept`.
+//! [`Pairing`] over `v1.pair.start`, `v1.pair.accept` and `v1.pair.cancel`.
 //!
 //! Params are exactly the documented members: the daemon decodes strictly, so there is no
 //! `intent` until the daemon ships it. `v1.pair.start` runs in `invite` mode, whose
@@ -63,6 +63,11 @@ impl Pairing for DaemonChannel {
         let text = invite_text(&result)
             .ok_or_else(|| PairError::Failed("the daemon gave no invite".to_owned()))?;
         if text.len() > MAX_PAIRING_BYTES {
+            // Nobody can use this invite, so it is not left open at the daemon (best effort).
+            if let Some(session) = result.get("sessionId").and_then(Value::as_str) {
+                let cancel = json!({ "sessionId": session });
+                let _ = self.call("v1.pair.cancel", cancel).await;
+            }
             return Err(PairError::Failed(format!(
                 "the invite is over {MAX_PAIRING_BYTES} bytes"
             )));

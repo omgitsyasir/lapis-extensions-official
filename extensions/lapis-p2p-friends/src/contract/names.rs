@@ -4,7 +4,12 @@
 //! two lists agree, so they cannot drift.
 
 /// Requests from core.
-pub const ALL_METHODS: [&str; 3] = ["friend.send", "friend.pairStart", "friend.pairAccept"];
+pub const ALL_METHODS: [&str; 4] = [
+    "friend.send",
+    "friend.pairStart",
+    "friend.pairAccept",
+    "friend.forgetPeer",
+];
 
 /// Notifications to core.
 pub const ALL_NOTIFICATIONS_OUT: [&str; 3] =

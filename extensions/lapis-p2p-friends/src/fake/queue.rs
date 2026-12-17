@@ -146,13 +146,22 @@ impl World {
     /// order. A message the receiver cannot take yet (no receiver, rate limited) stays at its
     /// place and holds back the ones behind it until the next try; a topic the receiver does
     /// not offer ends the message with `Expired`. A peer without `app.messages` gets nothing:
-    /// its queue waits for the feature or the ttl.
+    /// its queue waits for the feature or the ttl. A sender that no longer trusts `to` sends
+    /// nothing: its queue waits for the ttl.
     pub fn flush_to(&mut self, to: &PeerId) {
         self.expire_due();
         if !self.nodes.get(to).is_some_and(|n| n.app_messages) {
             return;
         }
         for from in self.queues.senders_for(to) {
+            // A sender that removed `to` has no connection to it any more.
+            let trusts = self
+                .nodes
+                .get(&from)
+                .is_some_and(|n| n.peers.contains_key(to));
+            if !trusts {
+                continue;
+            }
             while let Some(msg) = self.queues.pop_front(&from, to) {
                 match try_deliver(self, &from, to, &msg.id, &msg.topic, &msg.data, true) {
                     Outcome::Delivered => self.emit(

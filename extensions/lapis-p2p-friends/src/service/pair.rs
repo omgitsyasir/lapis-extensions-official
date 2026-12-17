@@ -34,12 +34,16 @@ impl<C: AppChannel, P: Pairing> Service<C, P> {
                 "pairing must be 1 to {MAX_PAIRING_BYTES} bytes"
             )));
         }
+        // A `friend.forgetPeer` waits until the new peer is paired and tracked.
+        let _ops = self.shared.peer_ops.lock().await;
         let peer = self
             .shared
             .pairing
             .pair_accept(text)
             .await
             .map_err(pair_error)?;
+        // Paired again: a removal still held back is off.
+        self.shared.drop_deferred(&peer);
         Arc::clone(&self.shared).enter_scope(&peer).await;
         Ok(PairAcceptResult {
             transport: TransportId::p2p(&peer),

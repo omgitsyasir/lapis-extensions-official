@@ -1,5 +1,5 @@
 {
-  "_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11",
+  "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
   "description": "status with a connected daemon that has app messages.",
   "direction": "host-sidecar",
   "exchange": [

@@ -17,7 +17,8 @@ use serde_json::{json, Value};
 use super::host::HostSim;
 use super::setup::{setup_of, Setup};
 
-pub const PROVISIONAL: &str = "replace with lapis-core fixtures at v0.1.0-beta.11";
+pub const PROVISIONAL: &str =
+    "replace with lapis-core friend fixtures when core publishes them (P9-core-03)";
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures")

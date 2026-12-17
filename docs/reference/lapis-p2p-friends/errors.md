@@ -25,7 +25,7 @@ reasons.
 
 **Result** n/a
 
-**Errors** Params the host sent are malformed: a bad `ttlSeconds` (0 or over 604800), invalid base64, more than 32 transports, a transport with a malformed kind or an id over 128 bytes. Retryable: no.
+**Errors** Params the host sent are malformed: a missing or unknown `friend.send` `scope` (`own` or `friend`), a bad `ttlSeconds` (0 or over 604800), invalid base64, more than 32 transports, a transport with a malformed kind or an id over 128 bytes. Retryable: no.
 
 **Events** n/a
 

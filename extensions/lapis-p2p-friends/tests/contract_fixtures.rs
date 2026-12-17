@@ -1,5 +1,5 @@
 //! P8: the provisional contract fixtures (`fixtures/p2p-friends/contract/`). They are derived
-//! from the contract text and replaced by core's own friend fixtures at v0.1.0-beta.11.
+//! from the contract text: core is pinned at beta.11, which publishes none (P9-core-03).
 
 mod support;
 
@@ -10,8 +10,12 @@ use serde_json::Value;
 use support::fixture::*;
 use support::setup::{setup_of, SETUP};
 
-/// The exact set of provisional files. At beta.11 the files go and this shrinks to nothing.
-const FILES: [&str; 15] = [
+/// The exact set of provisional files. When core publishes its own, the files go and this shrinks to nothing.
+const FILES: [&str; 20] = [
+    "forget-peer-deferred.json",
+    "forget-peer-own.json",
+    "forget-peer-restricted.json",
+    "forget-peer-unknown.json",
     "pair-accept-rejected.json",
     "pair-accept.json",
     "pair-start.json",
@@ -23,6 +27,7 @@ const FILES: [&str; 15] = [
     "send-app-messages-missing-unreachable.json",
     "send-delivered.json",
     "send-offline-without-ttl-unreachable.json",
+    "send-own-scope-to-friend-unreachable.json",
     "send-queued-with-ttl.json",
     "status-app-messages-missing.json",
     "status-ok.json",

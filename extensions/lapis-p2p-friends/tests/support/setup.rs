@@ -1,6 +1,7 @@
 //! What each provisional friend fixture needs around it, kept out of the files so that they
-//! have core's shape (only the exchange). At lapis-core v0.1.0-beta.11 the files are core's:
-//! copy them, re-key this table by their names, and delete `fixtures/p2p-friends/`.
+//! have core's shape (only the exchange). Core is pinned at beta.11, which publishes none; when
+//! it publishes friend fixtures (P9-core-03), copy them, re-key this table by their names, and
+//! delete `fixtures/p2p-friends/`.
 #![allow(dead_code)]
 
 /// A message waiting for the sidecar at start (sent by `from` on `topic`).
@@ -55,6 +56,10 @@ const NO_APP_MESSAGES: Setup = Setup {
 
 /// Every file of `fixtures/p2p-friends/contract/`, with its setup.
 pub const SETUP: &[(&str, Setup)] = &[
+    ("forget-peer-deferred.json", FRIEND_OFFLINE),
+    ("forget-peer-own.json", Setup::DEFAULT),
+    ("forget-peer-restricted.json", Setup::DEFAULT),
+    ("forget-peer-unknown.json", Setup::DEFAULT),
     (
         "pair-accept-rejected.json",
         Setup {
@@ -103,6 +108,7 @@ pub const SETUP: &[(&str, Setup)] = &[
     ),
     ("send-delivered.json", Setup::DEFAULT),
     ("send-offline-without-ttl-unreachable.json", FRIEND_OFFLINE),
+    ("send-own-scope-to-friend-unreachable.json", Setup::DEFAULT),
     ("send-queued-with-ttl.json", FRIEND_OFFLINE),
     (
         "status-app-messages-missing.json",

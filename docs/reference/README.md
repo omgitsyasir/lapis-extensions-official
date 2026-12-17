@@ -238,10 +238,11 @@ Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-
 Overview, data folders and environment: [lapis-p2p/README.md](lapis-p2p/README.md).
 Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 
-### lapis-p2p-friends (38 surfaces)
+### lapis-p2p-friends (41 surfaces)
 
 | Category | Surface | Doc |
 | :--- | :--- | :--- |
+| method | `friend.forgetPeer` | [methods.md](lapis-p2p-friends/methods.md#friendforgetpeer) |
 | method | `friend.pairAccept` | [methods.md](lapis-p2p-friends/methods.md#friendpairaccept) |
 | method | `friend.pairStart` | [methods.md](lapis-p2p-friends/methods.md#friendpairstart) |
 | method | `friend.send` | [methods.md](lapis-p2p-friends/methods.md#friendsend) |
@@ -272,9 +273,12 @@ Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
 | error-code | `p2p.daemon-unavailable` | [errors.md](lapis-p2p-friends/errors.md#p2pdaemon-unavailable) |
 | error-code | `p2p.topics-failed` | [errors.md](lapis-p2p-friends/errors.md#p2ptopics-failed) |
 | daemon-rpc | `v1.capabilities` | [daemon.md](lapis-p2p-friends/daemon.md#v1capabilities) |
+| daemon-rpc | `v1.config.get` | [daemon.md](lapis-p2p-friends/daemon.md#v1configget) |
 | daemon-rpc | `v1.pair.accept` | [daemon.md](lapis-p2p-friends/daemon.md#v1pairaccept) |
+| daemon-rpc | `v1.pair.cancel` | [daemon.md](lapis-p2p-friends/daemon.md#v1paircancel) |
 | daemon-rpc | `v1.pair.start` | [daemon.md](lapis-p2p-friends/daemon.md#v1pairstart) |
 | daemon-rpc | `v1.peers.list` | [daemon.md](lapis-p2p-friends/daemon.md#v1peerslist) |
+| daemon-rpc | `v1.peers.remove` | [daemon.md](lapis-p2p-friends/daemon.md#v1peersremove) |
 | config | `daemon` | [manifest.md](lapis-p2p-friends/manifest.md#daemon) |
 | kind | `Service` | [manifest.md](lapis-p2p-friends/manifest.md#service) |
 | capability | `service:friends` | [manifest.md](lapis-p2p-friends/manifest.md#servicefriends) |

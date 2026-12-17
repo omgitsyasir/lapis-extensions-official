@@ -158,6 +158,7 @@ fn contract_member_names_appear_only_in_contract_wire_and_tests() {
         "\"friend.send\"",
         "\"friend.pairStart\"",
         "\"friend.pairAccept\"",
+        "\"friend.forgetPeer\"",
         "\"friend.received\"",
         "\"friend.peerSeen\"",
         "\"friend.transportIds\"",

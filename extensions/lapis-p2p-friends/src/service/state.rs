@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::forget_store::Deferred;
 use super::status::Status;
 use crate::channel::PeerId;
 
@@ -25,6 +26,10 @@ pub struct State {
     pub ready: bool,
     /// Notifications dropped because the host did not keep up.
     pub dropped: u64,
+    /// Peers to remove once their queued messages are gone (see `forget.rs`).
+    pub deferred: Deferred,
+    /// The log already says that held back forgets are in memory only.
+    pub memory_noted: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,7 +51,16 @@ impl State {
             dirty: false,
             ready: false,
             dropped: 0,
+            deferred: Deferred::new(),
+            memory_noted: false,
         }
+    }
+
+    /// A removed peer leaves the scope; no `friend.peerSeen` is sent for it.
+    pub fn forget(&mut self, peer: &PeerId) {
+        self.scope.remove(peer);
+        self.own.remove(peer);
+        self.reported.remove(peer);
     }
 
     pub fn in_scope(&self, peer: &PeerId) -> bool {

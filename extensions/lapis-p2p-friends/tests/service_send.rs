@@ -4,7 +4,6 @@ mod support;
 
 use std::time::Duration;
 
-use lapis_p2p_friends::channel::Role;
 use lapis_p2p_friends::contract::send::SendParams;
 use lapis_p2p_friends::contract::wrapper::to_base64;
 use lapis_p2p_friends::contract::TransportState::{Delivered, Queued, Unreachable};
@@ -154,57 +153,4 @@ async fn a_worst_case_46_kib_message_is_delivered_through_the_fake() {
         [Delivered]
     );
     assert_eq!(bodies(&mut one), [b"abcd!".to_vec()]);
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_restricted_friend_gets_the_friends_topic() {
-    let (rig, _one, _two) = two_friends().await;
-    rig.service
-        .send(params(&[&rig.friend], b"x", None))
-        .await
-        .unwrap();
-    assert_eq!(rig.spy.sent()[0].1, "lapis.friends");
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_full_peer_gets_the_own_topic() {
-    let rig = Rig::started().await;
-    let mut rx = rig.listen(&rig.own).await;
-    let result = rig
-        .service
-        .send(params(&[&rig.own], b"mine", None))
-        .await
-        .unwrap();
-    assert_eq!(states(&result), [Delivered]);
-    assert_eq!(rig.spy.sent()[0].1, "lapis.friends.own");
-    assert_eq!(messages(&drain(&mut rx))[0].topic, "lapis.friends.own");
-}
-
-#[tokio::test(start_paused = true)]
-async fn an_admin_peer_gets_the_own_topic() {
-    let rig = Rig::started().await;
-    let _rx = rig.listen(&rig.own).await;
-    rig.net.set_role(&rig.me, &rig.own, Role::admin());
-    rig.service
-        .send(params(&[&rig.own], b"x", None))
-        .await
-        .unwrap();
-    assert_eq!(rig.spy.sent()[0].1, "lapis.friends.own");
-}
-
-#[tokio::test(start_paused = true)]
-async fn the_role_is_looked_up_on_every_send() {
-    let rig = Rig::started().await;
-    let _rx = rig.listen(&rig.own).await;
-    rig.service
-        .send(params(&[&rig.own], b"x", None))
-        .await
-        .unwrap();
-    rig.net.set_role(&rig.me, &rig.own, Role::restricted());
-    rig.service
-        .send(params(&[&rig.own], b"x", None))
-        .await
-        .unwrap();
-    let topics: Vec<_> = rig.spy.sent().into_iter().map(|(_, t)| t).collect();
-    assert_eq!(topics, ["lapis.friends.own", "lapis.friends"]);
 }

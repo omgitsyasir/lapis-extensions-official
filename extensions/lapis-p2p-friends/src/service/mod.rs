@@ -1,13 +1,16 @@
 //! The friends service: the contract's behaviour on the [`AppChannel`] and [`Pairing`] seam,
 //! free of JSON-RPC. Requests are methods ([`Service::send`], [`Service::pair_start`],
-//! [`Service::pair_accept`], [`Service::status`]); everything the sidecar tells core arrives
-//! as a [`Notification`] on the receiver `new` returns.
+//! [`Service::pair_accept`], [`Service::forget_peer`], [`Service::status`]); everything the
+//! sidecar tells core arrives as a [`Notification`] on the receiver `new` returns.
 //!
 //! [`Service::start`] runs the connection loop: capability probe, local id, topics, event
 //! subscription, snapshot of peer state, then events; after a loss it starts again with the
 //! backoff 1, 2, 4, 8, 16, 30 s (see `start.rs`). Topics stay registered when the service
 //! stops (lapis-p2p v0.2.0 A2): without a live subscription a sender gets `no receiver`.
+//! Held back forgets are looked at again by the same loop (see `forget.rs`).
 
+mod forget;
+pub mod forget_store;
 mod pair;
 mod receive;
 mod seen;
@@ -16,11 +19,13 @@ mod start;
 mod state;
 pub mod status;
 
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 
+pub use forget::{MAX_CAS_ATTEMPTS, MAX_WAIT_IDS, RECHECK_EVERY};
 pub use status::{AppMessages, DaemonState, Problem, Status};
 
 use crate::channel::{AppChannel, Pairing};
@@ -55,16 +60,24 @@ pub struct Deps {
     /// Set when there is no usable daemon address: the service never connects and its status
     /// names `p2p.daemon-not-configured`.
     pub not_configured: Option<String>,
+    /// The extension's data directory, where held back forgets are kept. `None` keeps them
+    /// in memory only.
+    pub state_dir: Option<PathBuf>,
+    /// The most peers whose removal is held back; further ones are removed at once.
+    pub max_deferred: usize,
 }
 
 impl Deps {
     pub const DEFAULT_QUEUE: usize = 256;
+    pub const DEFAULT_MAX_DEFERRED: usize = 256;
 
     pub fn new(log: LogFn) -> Self {
         Self {
             log,
             queue: Self::DEFAULT_QUEUE,
             not_configured: None,
+            state_dir: None,
+            max_deferred: Self::DEFAULT_MAX_DEFERRED,
         }
     }
 
@@ -78,6 +91,10 @@ pub(crate) struct Shared<C, P> {
     pub channel: C,
     pub pairing: P,
     state: Mutex<State>,
+    /// Serialises the operations that add or remove a trusted peer.
+    peer_ops: tokio::sync::Mutex<()>,
+    /// Told when a removal is held back.
+    deferred_added: tokio::sync::Notify,
     notices: mpsc::Sender<Notification>,
     deps: Deps,
     stop: watch::Sender<bool>,
@@ -100,10 +117,16 @@ impl<C, P> Clone for Service<C, P> {
 impl<C: AppChannel, P: Pairing> Service<C, P> {
     pub fn new(channel: C, pairing: P, deps: Deps) -> (Self, mpsc::Receiver<Notification>) {
         let (notices, receiver) = mpsc::channel(deps.queue.max(1));
+        let mut state = State::new();
+        if let Some(dir) = &deps.state_dir {
+            state.deferred = forget_store::load(dir, &*deps.log);
+        }
         let shared = Shared {
             channel,
             pairing,
-            state: Mutex::new(State::new()),
+            state: Mutex::new(state),
+            peer_ops: tokio::sync::Mutex::new(()),
+            deferred_added: tokio::sync::Notify::new(),
             notices,
             deps,
             stop: watch::channel(false).0,

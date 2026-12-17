@@ -27,6 +27,10 @@
 //!   overtakes it. A peer without `app.messages` is never flushed to.
 //! - a receiver rate limit of 50 messages per second per peer across topics (`-32002` reason
 //!   rate-limited, see `rate.rs`).
+//! - config versions (v0.2.0 A6): every peer edit changes a node's version; `remove_peer_if`
+//!   removes only at the current one. A node can lack them (`set_config_cas`), and a test can
+//!   land an edit between a role check and the removal (`race_next_remove`).
+//! - a queue is never flushed to a peer the sender no longer trusts; it expires at its ttl.
 //! - per node: the app-messages feature flag, a dropped and restored connection (`Lost`, then
 //!   `Unavailable`), a daemon restart (open pairings are lost; topics are config and queues are
 //!   on disk, so both survive) and single-use pairing codes with a virtual-time lifetime.
@@ -42,6 +46,7 @@ mod topics;
 mod world;
 
 pub use queue::Pending;
+pub use world::RaceEdit;
 
 use std::sync::{Arc, Mutex};
 
@@ -95,6 +100,7 @@ impl FakeNet {
         let mut w = lock(&self.shared);
         if let Some(n) = w.nodes.get_mut(&owner.id) {
             n.peers.remove(&peer.id);
+            n.config_version += 1;
         }
         w.emit(&owner.id, ChannelEvent::PeersChanged);
     }
@@ -104,8 +110,24 @@ impl FakeNet {
         let mut w = lock(&self.shared);
         if let Some(n) = w.nodes.get_mut(&owner.id) {
             n.peers.insert(peer.id.clone(), role);
+            n.config_version += 1;
         }
         w.emit(&owner.id, ChannelEvent::PeersChanged);
+    }
+
+    /// Whether `node`'s daemon has config versions; without them it removes no peer.
+    pub fn set_config_cas(&self, node: &FakeNode, available: bool) {
+        if let Some(n) = lock(&self.shared).nodes.get_mut(&node.id) {
+            n.cas = available;
+        }
+    }
+
+    /// Queues an edit of `owner`'s config about `peer`: one queued edit lands at the start of
+    /// each following `remove_peer_if`, after the role was read.
+    pub fn race_next_remove(&self, owner: &FakeNode, peer: &FakeNode, edit: RaceEdit) {
+        if let Some(n) = lock(&self.shared).nodes.get_mut(&owner.id) {
+            n.races.push_back((peer.id.clone(), edit));
+        }
     }
 
     /// Whether the other devices can reach `node`. Going online delivers what is queued for it.

@@ -7,6 +7,7 @@ pub mod rig;
 pub mod scripted_daemon;
 pub mod sends;
 pub mod setup;
+pub mod spy;
 
 use lapis_p2p_friends::channel::{
     AppChannel, ChannelEvent, Incoming, PeerId, Role, SendMode, TopicSpec,

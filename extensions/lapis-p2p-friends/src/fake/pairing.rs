@@ -21,6 +21,7 @@ pub fn pair_nodes(w: &mut World, a: &PeerId, b: &PeerId) {
             node.peers
                 .entry(peer.clone())
                 .or_insert_with(Role::restricted);
+            node.config_version += 1;
         }
         w.emit(owner, ChannelEvent::PeersChanged);
     }
@@ -59,6 +60,8 @@ impl Pairing for FakeNode {
             return Err(PairError::Failed("cannot pair with itself".into()));
         }
         pair_nodes(&mut w, &open.inviter, &self.id);
+        w.emit(&open.inviter, ChannelEvent::Paired(self.id.clone()));
+        w.emit(&self.id, ChannelEvent::Paired(open.inviter.clone()));
         Ok(open.inviter)
     }
 }

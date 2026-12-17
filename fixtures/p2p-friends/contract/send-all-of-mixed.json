@@ -1,5 +1,5 @@
 {
-  "_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11",
+  "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
   "description": "friend.send is all-of: one result per entry of transportIds, in request order, whatever the others did. An unpaired peer and a transport kind this sidecar does not serve are unreachable; neither fails the request.",
   "direction": "host-sidecar",
   "exchange": [
@@ -24,6 +24,7 @@
               "id": "@a:example.org"
             }
           ],
+          "scope": "friend",
           "message": "aGVsbG8="
         }
       }

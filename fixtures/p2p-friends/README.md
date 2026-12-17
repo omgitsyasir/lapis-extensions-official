@@ -1,12 +1,12 @@
 # `fixtures/p2p-friends/`
 
 Provisional wire fixtures for `lapis-p2p-friends`, derived from the contract text
-(`p9-identity-friends`, lapis-program) because lapis-core v0.1.0-beta.10 publishes none for the
-friends methods. They are in `contract/`, one JSON file per exchange, and every file says so in a
+(`p9-identity-friends`, lapis-program) because lapis-core is pinned at beta.11, which publishes none for
+the friends methods. They are in `contract/`, one JSON file per exchange, and every file says so in a
 top-level member:
 
 ```json
-"_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11"
+"_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)"
 ```
 
 ## Format
@@ -38,15 +38,16 @@ replay's.
 ## Files
 
 `send-delivered`, `send-all-of-mixed`, `send-queued-with-ttl`, `send-offline-without-ttl-unreachable`,
-`send-app-messages-missing-unreachable`, `pair-start`, `pair-accept`, `pair-accept-rejected`,
+`send-app-messages-missing-unreachable`, `send-own-scope-to-friend-unreachable`, `pair-start`, `pair-accept`, `pair-accept-rejected`,
 `received`, `peer-seen-online`, `peer-seen-offline`, `peer-seen-last-seen`, `transport-ids`,
-`status-ok`, `status-app-messages-missing`. `tests/contract_fixtures.rs` lists the folder against
+`status-ok`, `status-app-messages-missing`, `forget-peer-restricted`, `forget-peer-own`,
+`forget-peer-unknown`, `forget-peer-deferred`. `tests/contract_fixtures.rs` lists the folder against
 a constant and against the setup table, both ways; `tests/contract_replay.rs` replays every file through `serve()` against the fake and
 checks that every `friend.*` method and notification of the contract is covered.
 
-## Swap at lapis-core v0.1.0-beta.11
+## Swap when lapis-core publishes friend fixtures (P9-core-03)
 
-1. Bump the pin and re-vendor `fixtures/core/` (see `fixtures/core/README.md`).
+1. Bump the pin to the release that has them and re-vendor `fixtures/core/` (see `fixtures/core/README.md`).
 2. Copy core's friend fixtures byte-for-byte into `fixtures/core/sidecar/friends/` and add them to
    the table in `fixtures/core/README.md` with their blob hashes.
 3. Re-key the table in `tests/support/setup.rs` by core's file names (what each needs around it,

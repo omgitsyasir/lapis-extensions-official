@@ -121,7 +121,7 @@ fn the_binary_answers_every_send_unreachable_without_a_daemon() {
     let mut sidecar = spawn();
     sidecar.initialize();
     let params = json!({
-        "userId": "u", "message": "aGVsbG8=", "transportIds": [
+        "userId": "u", "message": "aGVsbG8=", "scope": "friend", "transportIds": [
             {"kind": "p2p", "id": "FRIEND-0002"}, {"kind": "p2p", "id": "OTHER-0003"}]
     });
     let answer = sidecar.call(2, "friend.send", params);

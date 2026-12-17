@@ -68,6 +68,49 @@ async fn pair_start_over_2048_bytes_is_refused() {
     assert_eq!(channel.pair_start(60).await.unwrap().len(), 2048);
 }
 
+/// An invite of exactly `len` bytes.
+fn invite_of(len: usize) -> String {
+    let head = "lapis://pair?";
+    format!("{head}{}", "x".repeat(len - head.len()))
+}
+
+#[tokio::test(start_paused = true)]
+async fn pair_start_over_2048_bytes_cancels_the_daemon_session() {
+    let answer = json!({ "sessionId": "s1", "uri": invite_of(2049) });
+    let daemon = ScriptedDaemon::new().answer("v1.pair.start", answer);
+    let (channel, _events) = channel_over(&daemon, ME);
+    assert!(matches!(
+        channel.pair_start(60).await,
+        Err(PairError::Failed(_))
+    ));
+    // The cancel is unanswered here (-32601): its failure does not change the error.
+    assert_eq!(daemon.calls(), ["v1.pair.start", "v1.pair.cancel"]);
+    assert_eq!(
+        daemon.params_of("v1.pair.cancel"),
+        [json!({ "sessionId": "s1" })]
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn pair_start_over_2048_bytes_without_a_session_id_fails_without_cancel() {
+    let daemon = ScriptedDaemon::new().answer("v1.pair.start", json!({ "uri": invite_of(2049) }));
+    let (channel, _events) = channel_over(&daemon, ME);
+    assert!(matches!(
+        channel.pair_start(60).await,
+        Err(PairError::Failed(_))
+    ));
+    assert_eq!(daemon.calls(), ["v1.pair.start"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn pair_start_at_exactly_2048_bytes_is_returned_and_nothing_is_cancelled() {
+    let answer = json!({ "sessionId": "s1", "uri": invite_of(2048) });
+    let daemon = ScriptedDaemon::new().answer("v1.pair.start", answer);
+    let (channel, _events) = channel_over(&daemon, ME);
+    assert_eq!(channel.pair_start(60).await.unwrap(), invite_of(2048));
+    assert_eq!(daemon.calls(), ["v1.pair.start"]);
+}
+
 #[tokio::test(start_paused = true)]
 async fn pair_accept_sends_the_code_and_reads_the_device_id_from_the_result() {
     let daemon = ScriptedDaemon::new().answer("v1.pair.accept", peer(FRIEND));
@@ -91,12 +134,8 @@ async fn pair_accept_falls_back_to_the_pair_succeeded_event() {
     events
         .send(event("pair.succeeded", json!({ "deviceId": FRIEND })))
         .unwrap();
-    events.send(peer_event("peer.connected", FRIEND)).unwrap();
-    // Once the next event is through, the pairing event was seen (it is not forwarded).
-    assert_eq!(
-        rx.recv().await.unwrap(),
-        ChannelEvent::PeerOnline(pid(FRIEND))
-    );
+    // Once the forwarded pairing is through, it was remembered too.
+    assert_eq!(rx.recv().await.unwrap(), ChannelEvent::Paired(pid(FRIEND)));
     assert_eq!(channel.pair_accept(INVITE).await.unwrap(), pid(FRIEND));
 }
 
@@ -219,11 +258,7 @@ async fn pair_accept_does_not_treat_every_peer_as_new_when_the_list_stays_unread
     events
         .send(event("pair.succeeded", json!({ "deviceId": FRIEND })))
         .unwrap();
-    events.send(peer_event("peer.connected", FRIEND)).unwrap();
-    assert_eq!(
-        rx.recv().await.unwrap(),
-        ChannelEvent::PeerOnline(pid(FRIEND))
-    );
+    assert_eq!(rx.recv().await.unwrap(), ChannelEvent::Paired(pid(FRIEND)));
     assert!(matches!(
         channel.pair_accept(INVITE).await,
         Err(PairError::Failed(_))

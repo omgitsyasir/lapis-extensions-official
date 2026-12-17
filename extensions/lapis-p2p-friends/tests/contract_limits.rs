@@ -2,12 +2,13 @@
 
 use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD, URL_SAFE};
 use base64::Engine as _;
-use lapis_p2p_friends::channel::{PeerId, Role};
+use lapis_p2p_friends::channel::PeerId;
+use lapis_p2p_friends::contract::send::Scope;
 use lapis_p2p_friends::contract::topics::{is_valid_topic, REGISTRATIONS};
 use lapis_p2p_friends::contract::transport::is_valid_kind;
 use lapis_p2p_friends::contract::wrapper::{decode, encode, from_base64, to_base64};
 use lapis_p2p_friends::contract::{
-    check_message_len, check_ttl, topic_for_role, TransportId, MAX_APP_DATA_BYTES,
+    check_message_len, check_ttl, topic_for_scope, TransportId, MAX_APP_DATA_BYTES,
     MAX_MESSAGE_BYTES, MAX_TTL_SECONDS, TOPIC_FRIENDS, TOPIC_OWN,
 };
 use lapis_p2p_friends::error::ErrorCode;
@@ -113,11 +114,15 @@ fn topics_match_the_p2p_topic_pattern() {
 }
 
 #[test]
-fn own_devices_use_the_own_topic_and_everyone_else_the_friends_topic() {
-    assert_eq!(topic_for_role(&Role::full()), TOPIC_OWN);
-    assert_eq!(topic_for_role(&Role::admin()), TOPIC_OWN);
-    assert_eq!(topic_for_role(&Role::restricted()), TOPIC_FRIENDS);
-    assert_eq!(topic_for_role(&Role::new("something-else")), TOPIC_FRIENDS);
+fn topic_follows_scope_not_role() {
+    assert_eq!(topic_for_scope(Scope::Own), TOPIC_OWN);
+    assert_eq!(topic_for_scope(Scope::Friend), TOPIC_FRIENDS);
+    // The wire spelling is lowercase.
+    assert_eq!(serde_json::to_value(Scope::Own).unwrap(), json!("own"));
+    assert_eq!(
+        serde_json::to_value(Scope::Friend).unwrap(),
+        json!("friend")
+    );
 }
 
 #[test]

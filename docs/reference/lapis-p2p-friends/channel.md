@@ -1,7 +1,8 @@
 # `lapis-p2p-friends` channel seam and the fake
 
 The sidecar is generic over two traits (`src/channel/mod.rs`): `AppChannel` (local id,
-capability probe, peers, typed topic registration, `send`, `subscribe`) and `Pairing`
+capability probe, peers, `role_snapshot` and `remove_peer_if`, `queued_ids`, typed topic
+registration, `send`, `subscribe`) and `Pairing`
 (`pair_start`, `pair_accept`). This page holds no template entries: it is prose, so
 `just docs-check` reads nothing from it.
 
@@ -13,11 +14,11 @@ name, not copied.
 
 - `FakeNode` (`src/fake/`, cargo feature `fake`): everything, from the texts above.
 - `DaemonChannel` (`src/daemon/`): the real part that exists in today's daemon: local id,
-  capability probe, peers with role, online state and features, peer events, reconnect and the
-  real pairing. Its app methods are gated stubs (`set_topic` and `remove_topic` answer
+  capability probe, peers with role, online state and features, the config-version check and
+  removal (lapis-p2p v0.2.0 A6), peer events, reconnect and the real pairing. Its app methods are gated stubs (`set_topic` and `remove_topic` answer
   `Missing`, or `Unsupported` when the daemon does list `app.messages` (it has the feature, this
-  client cannot use it yet); `send` answers `Unavailable`) and never call the daemon for app messages. Its
-  `subscribe` gives peer events only. See [daemon.md](daemon.md).
+  client cannot use it yet); `send` answers `Unavailable`; `queued_ids` answers like `set_topic`) and never call the daemon for app messages. Its
+  `subscribe` gives peer and pairing events only (`pair.succeeded` is `ChannelEvent::Paired`). See [daemon.md](daemon.md).
 
 Both are tested on the same traits; `tests/daemon_*.rs` use a scripted `Daemon`, never a
 socket or a pipe.
@@ -30,6 +31,23 @@ connectTimeoutSeconds?}`, and a subscription to the `app.*` events. `v1.events.s
 leave the `topics` member out when the filter is empty (never send an empty list); `error.data.reason`
 maps through `SendError::from_reason`. `peers.Status.lastSeenAt` goes into
 `PeerInfo::last_seen_at_ms`.
+
+## Check and remove
+
+`role_snapshot` gives `RoleSnapshot { version, roles }`, the role of every paired peer and the
+config version they were read from. `remove_peer_if(peer, version)` removes only while the
+config is still at that version. `RemoveError` is `Stale`, `NotFound`, `Unsupported` (no config
+versions), `Unavailable` or `Failed` (only the code is ever shown). The seam has no removal
+without a version.
+
+## Queued messages and removal
+
+`queued_ids(peer)` gives the ids of this device's messages still queued for `peer`
+(`Missing` or `Unsupported` without a usable app channel, which the service reads as "none").
+A removed peer gets no connection, so its queue would only expire: `friend.forgetPeer` holds the
+removal back while ids are queued (see [methods.md](methods.md#friendforgetpeer)).
+`ChannelEvent::Paired(peer)` says that a pairing with this device succeeded and ends a held back
+removal of that peer.
 
 ## Send options and errors
 
@@ -60,6 +78,10 @@ Topics are not removed on shutdown (v0.2.0 A2): both stay registered.
 | Caps 256 messages and 4 MiB per peer: `-32002` `queue-full`; `pending` and `cancel` (unknown id `-32602` `not-found`) | handover 1, queue | `fake_queue.rs` |
 | Receiver rate limit 50 messages per second per peer across topics: `-32002` `rate-limited` | handover 1, v0.2.0 A2 | `fake_rate.rs` |
 | Feature flag per node (`Missing`; peer events still flow), peers carry their `features` (A1), dropped and restored connection (`Lost`, then `Unavailable`) | handover 1; v0.2.0 A1 | `fake_features.rs` |
+| Config versions: every peer edit of a node changes its version (16 hex); `remove_peer_if` removes only at the current one; `set_config_cas(node, false)` gives `Unsupported` | v0.2.0 A6 | `fake_forget.rs` |
+| `race_next_remove(owner, peer, edit)`: one queued edit (role, unpair, another peer) lands at the start of each following `remove_peer_if`, after the role was read | for the race tests | `service_forget_races.rs` |
+| A queue is never flushed to a peer the sender no longer trusts; the message ends `Expired` at its ttl | lapis-p2p: a removed peer gets no connection | `fake_forget.rs` |
+| `queued_ids` lists the queue of one peer (`Missing` without app messages); `pair_accept` emits `Paired` to both sides | handover 1, queue and pairing | `service_forget_deferred.rs` |
 | Single-use pairing codes with a virtual-time lifetime; a daemon restart drops open pairings but keeps registered topics (daemon config) and queues | daemon pairing; v0.2.0 A2 | `fake_pairing.rs`, `fake_features.rs` |
 
 All timing is tokio virtual time (`#[tokio::test(start_paused = true)]`, `tokio::time::advance`).
@@ -74,7 +96,7 @@ The wait for a connection polls every 100 virtual milliseconds.
 ## What the service does (`src/service/`)
 
 JSON-RPC free: requests are methods of `Service` (`send`, `pair_start`, `pair_accept`,
-`status`), and everything the sidecar tells core is a `Notification` on a bounded queue (256;
+`forget_peer`, `status`), and everything the sidecar tells core is a `Notification` on a bounded queue (256;
 when the host is slow the newest is dropped and the count is logged at 1, 2, 4, 8, ...). The
 connection loop (`start`, `stop`) runs: capability probe, local id, topics (only with app
 messages), event subscription, snapshot of peer state, then events; after a loss the same
@@ -85,11 +107,15 @@ sequence starts again after 1, 2, 4, 8, 16, 30 s.
 | `friend.send` is all-of: one task per unique transport, one result per entry in request order, a duplicate is sent once | `service_send.rs`: `send_delivers_to_every_transport_and_reports_each_one`, `all_of_not_any_of_sends_to_every_transport_even_after_the_first_delivery`; `service_send_edges.rs`: `duplicate_transports_are_sent_once_and_answered_once_per_entry`, `results_keep_request_order_when_sends_finish_out_of_order` |
 | Without `ttlSeconds` a send never queues (`queue: false`, `connectTimeoutSeconds: 0`); with it the message is queued for an offline peer | `service_send.rs`: `send_to_an_offline_peer_without_ttl_is_unreachable_and_nothing_is_queued`, `send_to_an_offline_peer_with_ttl_is_queued_with_that_ttl`, `send_with_ttl_to_an_online_peer_is_delivered`; `service_send_modes.rs` (a spy records the mode that reaches the channel): `a_send_without_ttl_is_direct_and_never_waits_for_a_connection`, `a_send_with_ttl_queues_with_that_ttl_and_never_waits_for_a_connection` |
 | Limits: ttl 1 to 604800, 46 KiB decoded (padded or unpadded base64), 32 transports; nothing is sent on a bad request | `service_send.rs`: `ttl_zero_or_over_604800_is_a_bad_request`, `a_message_over_46_kib_is_too_large_and_never_sent`, `a_worst_case_46_kib_message_is_delivered_through_the_fake`; `service_send_edges.rs`: `more_than_32_transports_is_a_bad_request` |
-| Topic by the peer's role, looked up on every send (one `peers` call): `full` or `admin` is `lapis.friends.own`, anything else `lapis.friends` | `service_send.rs`: `a_restricted_friend_gets_the_friends_topic`, `a_full_peer_gets_the_own_topic`, `an_admin_peer_gets_the_own_topic`, `the_role_is_looked_up_on_every_send` |
+| Topic by the request's `scope`: `friend` is `lapis.friends` for any role; `own` is `lapis.friends.own`, only to a peer that is `full` or `admin` in the peer list read for this request (one `peers` call), else `unreachable` with no send and one log line per request | `service_send_scope.rs`: `friend_scope_uses_the_friends_topic_for_a_restricted_peer`, `friend_scope_uses_the_friends_topic_for_a_full_peer`, `own_scope_uses_the_own_topic_for_a_full_peer`, `own_scope_uses_the_own_topic_for_an_admin_peer`, `own_scope_to_a_restricted_peer_is_unreachable_and_nothing_is_sent`, `own_scope_to_an_unknown_role_is_unreachable_and_nothing_is_sent`, `own_scope_mixed_transports_answer_each_in_order`, `a_role_lowered_from_full_to_restricted_applies_to_the_next_own_send`; `wire_friend.rs`: `send_without_scope_is_32602_bad_request_and_nothing_is_sent`, `send_with_an_unknown_scope_is_32602_bad_request` |
 | Every channel error is `unreachable`: foreign kind, invalid or unpaired id (nothing is sent), `-32003`, `-32005`, `-32002`; no app messages or no daemon likewise | `service_send_edges.rs`: `a_foreign_transport_kind_is_unreachable_without_a_send`, `an_invalid_or_unpaired_device_id_is_unreachable`, `p2p_32003_32005_and_32002_all_become_unreachable`, `without_app_messages_every_send_is_unreachable`, `with_the_daemon_down_every_send_is_unreachable` |
 | The bytes are never read: they pass through the wrapper `{"v":1,"m":...}` | `service_send_edges.rs`: `message_bytes_pass_through_untouched_even_when_they_look_like_json` |
 | The request is bounded by 45 s; transports are concurrent, so it takes the slowest one, not the sum; a send still pending at 45 s is `unreachable` | `service_send_edges.rs`: `a_slow_transport_does_not_delay_the_others_beyond_its_own_timeout`, `a_send_that_never_finishes_is_unreachable_after_45_seconds`; `service_send_modes.rs`: `transports_run_in_parallel_not_one_after_the_other` (two 30 s transports finish in about 30 s) |
 | Pairing: `pair_start` ttl 1 to 604800; `pair_accept` gives `{p2p, inviter id}`; the new contact is `restricted` and uses the friends topic only; a wrong or used pairing is `friends.pair-rejected`; a down daemon is `friends.unavailable` | `service_pair.rs` (all six) |
+| `friend.forgetPeer` removes only a peer whose role is exactly `restricted`; anything else is `removed: false`; a daemon without config versions removes nothing; a removed peer leaves the `peerSeen` scope | `service_forget.rs`; `daemon_forget.rs`; `wire_forget.rs` |
+| The check and the removal are one step: an edit in between is `Stale` and the role is read again (3 tries); forgets and `pair_accept` run one at a time | `service_forget_races.rs` |
+| A removal is held back while messages are queued for the peer, and made by the same check once they are delivered, expired or cancelled; a role change or a new pairing ends it; over the caps the peer is removed at once | `service_forget_deferred.rs` |
+| Held back removals survive a restart; the store is replaced atomically, and a corrupt or oversize one is set aside | `service_forget_restart.rs`; `forget_store.rs` |
 | Startup registers `lapis.friends` (restricted, full, admin) and `lapis.friends.own` (full, admin) before it subscribes, only with app messages; a failure is retried 1, 2, 4 s | `service_start.rs`: `startup_registers_both_topics_with_the_right_roles`, `startup_without_app_messages_registers_nothing`, `a_topic_failure_is_retried_with_backoff_in_virtual_time` |
 | `friend.transportIds` only when the local id is new; a lost connection never sends an empty set; a reconnect registers the topics again | `service_start.rs`: `startup_sends_transport_ids_with_the_local_device_id`, `transport_ids_are_not_resent_when_unchanged_after_a_reconnect`, `transport_ids_change_when_the_daemon_identity_changes`, `transport_ids_are_never_emptied_by_a_lost_connection`, `a_lost_connection_reconnects_with_backoff_and_registers_the_topics_again` |
 | Stopping leaves both topics registered (v0.2.0 A2); the subscription ends, so a sender gets `no receiver` | `service_start.rs`: `stop_leaves_both_topics_registered_and_senders_get_no_receiver` |
@@ -101,16 +127,18 @@ sequence starts again after 1, 2, 4, 8, 16, 30 s.
 | The reconnect backoff is 1, 2, 4, 8, 16 and then 30 s for ever | `service_start.rs`: `the_backoff_between_attempts_is_capped_at_30_seconds` |
 | Real channel, today's daemon: `config.changed` re-reads the peers (today's daemon has no `peer.added`/`removed`/`updated`); a daemon that lists `app.messages` is answered `Unsupported` (status problem `p2p.app-messages-unsupported-client`, not `p2p.app-messages-missing`); dropping the event stream closes the reader thread's connection within about 100 ms | `daemon_events.rs` |
 | Real pairing: a failed peer-list read is retried once and never treated as "everyone is new"; a `deviceId` in the result needs no list | `daemon_pairing.rs`: `pair_accept_retries_a_failed_peer_list_once`, `pair_accept_does_not_treat_every_peer_as_new_when_the_list_stays_unreadable`, `pair_accept_with_a_device_id_in_the_result_needs_no_peer_list` |
-| The wire: initialize, refusals, framing, shutdown (topics stay), the five requests, in-flight limit and cancel, every notification as one line | `wire_lifecycle.rs`, `wire_friend.rs`, `wire_notifications.rs`, `binary.rs` (the real process, no daemon) |
+| The wire: initialize, refusals, framing, shutdown (topics stay), the six requests, in-flight limit and cancel, every notification as one line | `wire_lifecycle.rs`, `wire_friend.rs`, `wire_forget.rs`, `wire_notifications.rs`, `binary.rs` (the real process, no daemon) |
 | Provisional contract fixtures and their replay | `contract_fixtures.rs`, `contract_replay.rs` |
 
 The send path never reports a network failure as an error: only a bad request, an oversized
-message or a pairing failure is an error. The contract's open question (Q4) is decided here:
-the role is the only signal the sidecar has, so the topic follows the peer's role.
+message or a pairing failure is an error. The contract's open question (Q4) is settled by the
+`scope` of `friend.send`: the topic follows the scope, and the peer's role only decides whether
+own content may be sent to it at all.
 
 ## Replace when real
 
-The checklist for the day lapis-core v0.1.0-beta.11 is tagged and lapis-p2p ships `app.messages`
+The checklist for the day a lapis-core release adds `friends` and its fixtures (P9-core-03;
+v0.1.0-beta.11, the current pin, has neither) and lapis-p2p ships `app.messages`
 (`v1.app.*`, typed `v1.app.topics.*`, roles semantics, immediate nack, the capability feature).
 Nothing merges to `dev` before both.
 
@@ -126,6 +154,8 @@ The lapis-p2p side, in this crate:
   `app.denied` and map them to `ChannelEvent`. **Omit the `topics` member of
   `v1.events.subscribe` when the filter is empty, and when the daemon lacks `app.messages`**
   (never send an empty list).
+- [ ] `src/daemon/app.rs`: `queued_ids` becomes `v1.app.pending {peer}` giving the queued ids (until
+  then a daemon with app messages has nothing of ours queued).
 - [ ] `src/daemon/peers.rs`: read `peers.Status.lastSeenAt` into `PeerInfo::last_seen_at_ms`.
 - [ ] `src/daemon/pairing.rs`: send `intent: contact` once the pairing-intent capability exists
   (strict decoding refuses it before).
@@ -143,7 +173,7 @@ Tests to add or move:
 
 The lapis-core side:
 
-- [ ] Bump every lapis-core pin to `v0.1.0-beta.11` (crates, workflows, docs) and re-vendor all of
+- [ ] Bump every lapis-core pin to that release (crates, workflows, docs) and re-vendor all of
   `fixtures/core` with the blob hashes in its README.
 - [ ] Vendor core's friend fixtures into `fixtures/core/sidecar/friends/`, delete
   `fixtures/p2p-friends/contract/`, shrink `FILES` in `tests/contract_fixtures.rs` (the test
@@ -151,7 +181,7 @@ The lapis-core side:
   table in `tests/support/setup.rs` by core's file names, keep the replay test
   pointed at the new folder, and reconcile any shape differences in `src/contract/` and the
   Q-answers (sidecar kind, transport kind, base64, status, error codes, send time limit).
-- [ ] Flip `friends_permission_is_unknown_to_core_beta10` in `tests/manifest.rs` into "the host
+- [ ] Flip `friends_permission_is_unknown_to_core_beta11` in `tests/manifest.rs` into "the host
   reads the templates" with `Permission::Friends`, and run `ExtensionManifest::validate` on the
   real templates.
 - [ ] Release wiring: `packaging/stage.ps1` and `stage.sh` (ValidateSet, case lists), the

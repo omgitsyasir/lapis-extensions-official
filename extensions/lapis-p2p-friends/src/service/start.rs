@@ -4,7 +4,12 @@
 //! with app messages), event subscription, snapshot of peer state, then the event loop. Any
 //! failure or loss ends the session; the next one starts after 1, 2, 4, 8, 16, 30 s (30 s from
 //! then on), and a session that got as far as the event loop starts the schedule over.
+//!
+//! The event loop also looks at the held back forgets: all of them when a session starts and
+//! every [`RECHECK_EVERY`] while there are any, one when a message to its peer is delivered or
+//! expires. One peer is looked at per turn and only when no event waits.
 
+use std::collections::VecDeque;
 use std::time::Duration;
 
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -12,7 +17,7 @@ use tokio::sync::watch;
 use tokio::time::{sleep_until, Instant};
 
 use super::status::{AppMessages, Problem, Status};
-use super::{Notification, Shared, RETRY_AFTER};
+use super::{Notification, Shared, RECHECK_EVERY, RETRY_AFTER};
 use crate::channel::{AppChannel, ChannelError, ChannelEvent, Pairing, PeerId, Role, TopicSpec};
 use crate::contract::notify::TransportIdsParams;
 use crate::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS, TOPIC_OWN};
@@ -197,17 +202,40 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         // The state re-send is due a fixed RETRY_AFTER after the notification found no room;
         // events arriving meanwhile do not move it.
         let mut due: Option<Instant> = None;
+        // Held back forgets: the ones to look at now, and when all are due again.
+        let mut recheck = self.deferred_peers();
+        let mut tick: Option<Instant> = None;
         loop {
             if self.lock_state().dirty {
                 due.get_or_insert_with(|| Instant::now() + RETRY_AFTER);
             } else {
                 due = None;
             }
+            if self.lock_state().deferred.is_empty() {
+                tick = None;
+            } else {
+                tick.get_or_insert_with(|| Instant::now() + RECHECK_EVERY);
+            }
             let event = tokio::select! {
+                // Events first: a pairing that ends a held back forget is handled before the
+                // next recheck.
+                biased;
                 event = events.recv() => event,
                 () = sleep_until(due.unwrap_or_else(Instant::now)), if due.is_some() => {
                     due = None;
                     self.resend_state().await;
+                    continue;
+                }
+                () = sleep_until(tick.unwrap_or_else(Instant::now)), if tick.is_some() => {
+                    tick = None;
+                    recheck = self.deferred_peers();
+                    continue;
+                }
+                () = self.deferred_added.notified() => continue,
+                () = std::future::ready(()), if !recheck.is_empty() => {
+                    if let Some(peer) = recheck.pop_front() {
+                        self.reconcile(&peer).await;
+                    }
                     continue;
                 }
             };
@@ -218,10 +246,20 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                 ChannelEvent::PeerOffline(peer) => self.on_peer_state(&peer, false),
                 ChannelEvent::PeersChanged => self.resync_seen().await,
                 ChannelEvent::Lost => return,
-                ChannelEvent::Delivered { .. }
-                | ChannelEvent::Expired { .. }
-                | ChannelEvent::Denied { .. } => {}
+                ChannelEvent::Delivered { device_id, .. }
+                | ChannelEvent::Expired { device_id, .. } => {
+                    let held = self.lock_state().deferred.contains_key(&device_id);
+                    if held && !recheck.contains(&device_id) {
+                        recheck.push_back(device_id);
+                    }
+                }
+                ChannelEvent::Paired(peer) => self.drop_deferred(&peer),
+                ChannelEvent::Denied { .. } => {}
             }
         }
+    }
+
+    fn deferred_peers(&self) -> VecDeque<PeerId> {
+        self.lock_state().deferred.keys().cloned().collect()
     }
 }

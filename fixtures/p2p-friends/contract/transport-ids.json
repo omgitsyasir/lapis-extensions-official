@@ -1,5 +1,5 @@
 {
-  "_provisional": "replace with lapis-core fixtures at v0.1.0-beta.11",
+  "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
   "description": "friend.transportIds: after initialize the sidecar tells core the transports this device can be reached on (kind p2p, the daemon's device id). Sent when the id is new, never as an empty set. The file starts with core's own initialize exchange, which the replay then uses instead of its own.",
   "direction": "host-sidecar",
   "exchange": [

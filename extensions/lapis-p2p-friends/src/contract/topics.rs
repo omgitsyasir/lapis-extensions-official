@@ -1,9 +1,10 @@
 //! The two app-message topics and which roles may use them.
 //!
 //! The own-device topic is for the user's own devices (role `full` or `admin`); friends use
-//! the other one. The sidecar never reads the envelope, so the role is the only signal.
+//! the other one. The sidecar never reads the envelope: core names the scope of each send and
+//! the topic follows it.
 
-use crate::channel::Role;
+use super::send::Scope;
 
 pub const TOPIC_FRIENDS: &str = "lapis.friends";
 pub const TOPIC_OWN: &str = "lapis.friends.own";
@@ -27,12 +28,11 @@ pub const REGISTRATIONS: [Registration; 2] = [
     },
 ];
 
-/// The topic a message to a peer of this role goes on.
-pub fn topic_for_role(role: &Role) -> &'static str {
-    if role.is_own() {
-        TOPIC_OWN
-    } else {
-        TOPIC_FRIENDS
+/// The topic a message of this scope goes on, whatever the peer's role.
+pub fn topic_for_scope(scope: Scope) -> &'static str {
+    match scope {
+        Scope::Own => TOPIC_OWN,
+        Scope::Friend => TOPIC_FRIENDS,
     }
 }
 

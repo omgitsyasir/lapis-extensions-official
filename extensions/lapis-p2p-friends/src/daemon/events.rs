@@ -23,7 +23,8 @@ pub const EVENT_TYPES: [&str; 4] = ["peer.*", "pair.*", "config.changed", "event
 #[derive(Debug, PartialEq)]
 pub enum Mapped {
     Channel(ChannelEvent),
-    /// `pair.succeeded`: remembered for `pair_accept`, not forwarded.
+    /// `pair.succeeded`: remembered for `pair_accept`, and forwarded as
+    /// [`ChannelEvent::Paired`].
     Paired(PeerId),
     Ignored,
 }
@@ -70,7 +71,12 @@ fn bridge(
                         break;
                     }
                 }
-                Mapped::Paired(peer) => channel.remember_pair(peer),
+                Mapped::Paired(peer) => {
+                    channel.remember_pair(peer.clone());
+                    if out.send(ChannelEvent::Paired(peer)).is_err() {
+                        break;
+                    }
+                }
                 Mapped::Ignored => {}
             },
             Ok(DaemonInput::Lost) | Err(RecvTimeoutError::Disconnected) => {

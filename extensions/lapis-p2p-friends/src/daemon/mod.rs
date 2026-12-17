@@ -2,7 +2,7 @@
 //!
 //! Today's daemon gives the real local id, capability probe, peers with roles and online state,
 //! peer events, reconnect and pairing. App messages (`v1.app.*`) are not shipped, so
-//! `set_topic`, `remove_topic` and `send` are gated stubs (see `app.rs`).
+//! `set_topic`, `remove_topic`, `send` and `queued_ids` are gated stubs (see `app.rs`).
 //!
 //! The daemon client is blocking (`std` threads and channels), so every call runs on
 //! `spawn_blocking` and the event connection is bridged by one reader thread. The connection
@@ -11,6 +11,7 @@
 mod app;
 mod events;
 mod features;
+mod forget;
 mod pairing;
 mod peers;
 
@@ -25,8 +26,8 @@ use serde_json::Value;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use crate::channel::{
-    AppChannel, ChannelError, ChannelEvent, Features, PeerId, PeerInfo, SendError, SendMode, Sent,
-    TopicSpec,
+    AppChannel, ChannelError, ChannelEvent, Features, PeerId, PeerInfo, RemoveError, RoleSnapshot,
+    SendError, SendMode, Sent, TopicSpec,
 };
 
 /// How many recent `pair.succeeded` device ids are remembered for the accept fallback.
@@ -186,6 +187,11 @@ impl DaemonChannel {
         lock(&self.inner.pairs).iter().cloned().collect()
     }
 
+    /// A removed peer is not a recent pairing any more.
+    pub(crate) fn forget_pair(&self, peer: &PeerId) {
+        lock(&self.inner.pairs).retain(|p| p != peer);
+    }
+
     pub(crate) fn set_app(&self, id: u64, value: bool) {
         if let Some(conn) = lock(&self.inner.current).as_mut().filter(|c| c.id == id) {
             conn.app = Some(value);
@@ -216,6 +222,18 @@ impl AppChannel for DaemonChannel {
 
     async fn peers(&self) -> Result<Vec<PeerInfo>, ChannelError> {
         self.list_peers().await
+    }
+
+    async fn role_snapshot(&self) -> Result<RoleSnapshot, RemoveError> {
+        self.daemon_role_snapshot().await
+    }
+
+    async fn remove_peer_if(&self, peer: &PeerId, version: &str) -> Result<(), RemoveError> {
+        self.daemon_remove_peer_if(peer, version).await
+    }
+
+    async fn queued_ids(&self, peer: &PeerId) -> Result<Vec<String>, ChannelError> {
+        self.app_queued_ids(peer).await
     }
 
     async fn set_topic(&self, spec: TopicSpec) -> Result<(), ChannelError> {

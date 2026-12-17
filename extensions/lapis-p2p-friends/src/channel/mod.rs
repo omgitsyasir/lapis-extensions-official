@@ -14,8 +14,8 @@ use tokio::sync::mpsc::UnboundedReceiver;
 
 pub use codes::{INVALID, NOT_AVAILABLE, NOT_CONNECTED, PAIR_WRONG_CODE, QUEUE_FULL};
 pub use types::{
-    ChannelError, ChannelEvent, Features, Incoming, PairError, PeerId, PeerInfo, Role, SendError,
-    SendMode, SendState, Sent, TopicSpec,
+    ChannelError, ChannelEvent, Features, Incoming, PairError, PeerId, PeerInfo, RemoveError, Role,
+    RoleSnapshot, SendError, SendMode, SendState, Sent, TopicSpec,
 };
 
 /// Peers, topics, sends and events of the daemon's app channel.
@@ -28,6 +28,24 @@ pub trait AppChannel: Send + Sync + 'static {
 
     /// Every paired peer with the role this device grants it and whether it is online.
     fn peers(&self) -> impl Future<Output = Result<Vec<PeerInfo>, ChannelError>> + Send;
+
+    /// The role of every paired peer together with the config version they were read from.
+    fn role_snapshot(&self) -> impl Future<Output = Result<RoleSnapshot, RemoveError>> + Send;
+
+    /// Stops trusting `peer`, only if the config is still at `version`: the check and the
+    /// removal are one step. Otherwise [`RemoveError::Stale`] and nothing changes. There is no
+    /// removal without a version.
+    fn remove_peer_if(
+        &self,
+        peer: &PeerId,
+        version: &str,
+    ) -> impl Future<Output = Result<(), RemoveError>> + Send;
+
+    /// The ids of this device's messages still queued for `peer`.
+    fn queued_ids(
+        &self,
+        peer: &PeerId,
+    ) -> impl Future<Output = Result<Vec<String>, ChannelError>> + Send;
 
     /// Registers a topic for the roles in `spec` (idempotent per topic; other topics are
     /// untouched). Handover: "typed topics helpers".

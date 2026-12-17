@@ -3,7 +3,9 @@
 
 mod support;
 
-use lapis_p2p_friends::channel::{AppChannel, ChannelError, ChannelEvent, SendError, SendMode};
+use lapis_p2p_friends::channel::{
+    AppChannel, ChannelError, ChannelEvent, Pairing, SendError, SendMode,
+};
 use lapis_p2p_friends::daemon::{DaemonChannel, EVENT_TYPES};
 use lapis_p2p_friends::error::ErrorCode;
 use lapis_p2p_friends::service::{AppMessages, Deps, Service};
@@ -97,4 +99,30 @@ async fn dropping_the_event_stream_closes_the_event_connection_promptly() {
         "the reader thread kept the event connection open"
     );
     assert!(events.send(peer_event("peer.connected", FRIEND)).is_err());
+}
+
+#[tokio::test(start_paused = true)]
+async fn pair_succeeded_is_forwarded_as_paired_and_still_remembered() {
+    // Both are new after the accept and the daemon names no device: only the remembered
+    // `pair.succeeded` tells which one it was.
+    let daemon = ScriptedDaemon::new()
+        .then("v1.peers.list", Ok(json!([])))
+        .then(
+            "v1.peers.list",
+            Ok(json!([{ "deviceId": FRIEND }, { "deviceId": "CCCC-0003" }])),
+        )
+        .answer("v1.pair.accept", json!({}));
+    let (channel, events) = channel_over(&daemon, ME);
+    let mut rx = channel.subscribe(&[]).await.unwrap();
+    events
+        .send(peer_event("pair.succeeded", "CCCC-0003"))
+        .unwrap();
+    assert_eq!(
+        rx.recv().await.unwrap(),
+        ChannelEvent::Paired(pid("CCCC-0003"))
+    );
+    assert_eq!(
+        channel.pair_accept("invite").await.unwrap(),
+        pid("CCCC-0003")
+    );
 }

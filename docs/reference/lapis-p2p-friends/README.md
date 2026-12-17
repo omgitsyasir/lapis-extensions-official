@@ -8,10 +8,11 @@ sidecar never reads a message.
 **Status: contract-first, not released.** It is built against the agreed contract
 `p9-identity-friends` and the lapis-p2p v0.2.0 contract (both in lapis-program, by name, not
 copied). The wire, the binary, the manifests and provisional contract fixtures are done and
-tested offline on virtual time. What is pending: core v0.1.0-beta.11 (which knows the `friends`
-permission and publishes the real `friend.*` shapes and fixtures) and the lapis-p2p app channel
+tested offline on virtual time. What is pending: a core release that knows the `friends`
+permission and publishes the real `friend.*` shapes and fixtures (P9-core-03; core is pinned at
+`v0.1.0-beta.11`, which does neither) and the lapis-p2p app channel
 (`app.messages`, `v1.app.*`). Nothing is packaged or published and nothing merges to `dev` until
-both exist; core stays pinned at `v0.1.0-beta.10`. Against today's daemon the binary works as far
+both exist. Against today's daemon the binary works as far
 as the daemon goes: transport ids, online state and pairing are live, every send is
 `unreachable`, and the status names `p2p.app-messages-missing` (or
 `p2p.app-messages-unsupported-client` for a daemon that has the feature). The list of what to
@@ -22,8 +23,9 @@ manifest: [manifest.md](manifest.md).
 
 The sidecar is generic over two small traits in `src/channel/`:
 
-- `AppChannel`: local device id, capability probe, peers with their roles, typed topic
-  registration, `send` and an event stream (messages, delivery, expiry, denial, peer online
+- `AppChannel`: local device id, capability probe, peers with their roles, the roles with the
+  config version and removal of a peer only at that version (`role_snapshot`,
+  `remove_peer_if`), typed topic registration, `send` and an event stream (messages, delivery, expiry, denial, peer online
   state, connection loss). Specified by the lapis-p2p handover "app messages"; not shipped.
 - `Pairing`: single-use invites (`pair_start`, `pair_accept`). Exists in today's daemon.
 
@@ -73,6 +75,22 @@ names, params or host params.
 **Example** `LAPIS_EXTENSION_CONFIG=<dataDir>/.lapis/extension-config.json`
 
 **Notes** Read once at start by `src/main.rs`; see Configuration above.
+
+### `LAPIS_EXTENSION_DATA_DIR`
+
+**Since** 0.1.0-beta.1
+
+**Params** n/a
+
+**Result** n/a
+
+**Errors** Not set or not an absolute path: held back forgets ([`friend.forgetPeer`](methods.md#friendforgetpeer)) are kept in memory only, a restart loses them, and a stderr line says so.
+
+**Events** n/a
+
+**Example** `LAPIS_EXTENSION_DATA_DIR=<dataDir>`
+
+**Notes** Read once at start by `src/main.rs`. The only file written is `friends/forget-pending.json` (with temporary files in `friends/tmp`).
 
 ### `LAPIS_EXTENSION_KIND`
 
