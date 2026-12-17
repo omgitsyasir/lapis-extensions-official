@@ -41,7 +41,7 @@ replay's.
 `send-app-messages-missing-unreachable`, `send-own-scope-to-friend-unreachable`, `pair-start`, `pair-accept`, `pair-accept-rejected`,
 `received`, `peer-seen-online`, `peer-seen-offline`, `peer-seen-last-seen`, `transport-ids`,
 `status-ok`, `status-app-messages-missing`, `forget-peer-restricted`, `forget-peer-own`,
-`forget-peer-unknown`, `forget-peer-deferred`. `tests/contract_fixtures.rs` lists the folder against
+`forget-peer-unknown`, `forget-peer-deferred`, `forget-peer-block-queued`, `forget-peer-bad-cause`. `tests/contract_fixtures.rs` lists the folder against
 a constant and against the setup table, both ways; `tests/contract_replay.rs` replays every file through `serve()` against the fake and
 checks that every `friend.*` method and notification of the contract is covered.
 

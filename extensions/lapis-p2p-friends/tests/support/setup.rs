@@ -56,6 +56,14 @@ const NO_APP_MESSAGES: Setup = Setup {
 
 /// Every file of `fixtures/p2p-friends/contract/`, with its setup.
 pub const SETUP: &[(&str, Setup)] = &[
+    (
+        "forget-peer-bad-cause.json",
+        Setup {
+            not_compared: &["/error/message"],
+            ..Setup::DEFAULT
+        },
+    ),
+    ("forget-peer-block-queued.json", FRIEND_OFFLINE),
     ("forget-peer-deferred.json", FRIEND_OFFLINE),
     ("forget-peer-own.json", Setup::DEFAULT),
     ("forget-peer-restricted.json", Setup::DEFAULT),

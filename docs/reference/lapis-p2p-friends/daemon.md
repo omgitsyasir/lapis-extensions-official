@@ -14,8 +14,8 @@ device id) and `v1.events.subscribe` with the types `peer.*`, `pair.*`, `config.
 
 Every call runs on a blocking thread (`spawn_blocking`); an `Unavailable` answer drops the
 connection so the next call opens it again. The app calls (`v1.app.*`) are not made yet, among them
-the future `v1.app.pending {peer}` (the queued message ids, for a held back
-[`friend.forgetPeer`](methods.md#friendforgetpeer)): see [channel.md](channel.md).
+the future `v1.app.pending {peer}` (the queued message ids) and `v1.app.cancel {id}`, both for
+[`friend.forgetPeer`](methods.md#friendforgetpeer): see [channel.md](channel.md).
 
 ## Calls
 
@@ -59,7 +59,7 @@ the future `v1.app.pending {peer}` (the queued message ids, for a held back
 
 **Result** `{version, value}`, both from one snapshot: `version` is 16 lowercase hex characters, `value` the whole config. Reads `deviceId` and `role` of each entry of `value.peers`; no `peers` means none. A restricted peer has no `role` member (or an empty one); any other value is not `restricted`.
 
-**Errors** `-32602` (lapis-p2p v0.1.0 decodes strictly and refuses `withVersion`) and an answer without a config version mean the daemon cannot check and remove in one step: nothing is removed. A transport failure is [`friends.unavailable`](errors.md#friendsunavailable). Any other daemon error removes nothing (the code is logged).
+**Errors** `-32602` (lapis-p2p v0.1.0 decodes strictly and refuses `withVersion`) and an answer without a config version mean the daemon cannot check and remove in one step: nothing is removed. A transport failure is [`friends.unavailable`](errors.md#friendsunavailable). Any other daemon error removes nothing (the code is logged). In each of these cases [`friend.forgetPeer`](methods.md#friendforgetpeer) answers `friends.unavailable` and retries.
 
 **Events** n/a
 
@@ -75,7 +75,7 @@ the future `v1.app.pending {peer}` (the queued message ids, for a held back
 
 **Result** Ignored (`{ok, configVersion}`).
 
-**Errors** `-32002` (the config is no longer at `ifVersion`): the role is read again. `-32602` (no such peer): `removed: false`. A transport failure is `friends.unavailable`. Any other daemon error removes nothing.
+**Errors** `-32002` (the config is no longer at `ifVersion`): the role is read again. `-32602` (no such peer): `removed: false`. A transport failure is `friends.unavailable`. Any other daemon error removes nothing. A failed removal is answered `friends.unavailable` and retried.
 
 **Events** `config.changed` (and `peer.removed` in v0.2.0) on the events connection.
 

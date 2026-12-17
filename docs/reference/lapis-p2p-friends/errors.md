@@ -25,7 +25,7 @@ reasons.
 
 **Result** n/a
 
-**Errors** Params the host sent are malformed: a missing or unknown `friend.send` `scope` (`own` or `friend`), a bad `ttlSeconds` (0 or over 604800), invalid base64, more than 32 transports, a transport with a malformed kind or an id over 128 bytes. Retryable: no.
+**Errors** Params the host sent are malformed: a missing or unknown `friend.send` `scope` (`own` or `friend`), a bad `ttlSeconds` (0 or over 604800), invalid base64, more than 32 transports, a transport with a malformed kind or an id over 128 bytes, a `friend.forgetPeer` `cause` that is not `block` or `remove` (`null` included). Retryable: no.
 
 **Events** n/a
 
@@ -89,7 +89,7 @@ reasons.
 
 **Result** n/a
 
-**Errors** The daemon cannot be reached while pairing, or does not offer pairing. Retryable: yes.
+**Errors** The daemon cannot be reached while pairing, or does not offer pairing. Also [`friend.forgetPeer`](methods.md#friendforgetpeer) when the peer could not be removed yet (daemon unreachable or refusing, config changing, no config versions, role or queue unreadable): the sidecar keeps retrying by itself, meanwhile sends nothing to the peer and drops its messages, and asking again is safe. Also [`friend.pairAccept`](methods.md#friendpairaccept) when an unfinished forget of the inviter could not be made yet. Retryable: yes.
 
 **Events** n/a
 
@@ -105,7 +105,7 @@ reasons.
 
 **Result** n/a
 
-**Errors** 8 requests are running and 64 more are waiting for a slot, so this one is refused at once and nothing was done. Retry shortly. Retryable: yes.
+**Errors** 8 requests are running and 64 more are waiting for a slot, so this one is refused at once and nothing was done, except that a [`friend.forgetPeer`](methods.md#friendforgetpeer) is recorded before and made later by the sidecar. Retry shortly. Retryable: yes.
 
 **Events** n/a
 

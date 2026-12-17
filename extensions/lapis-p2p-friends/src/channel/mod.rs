@@ -41,11 +41,16 @@ pub trait AppChannel: Send + Sync + 'static {
         version: &str,
     ) -> impl Future<Output = Result<(), RemoveError>> + Send;
 
-    /// The ids of this device's messages still queued for `peer`.
+    /// The ids of this device's messages still queued for `peer`, on the friends topics only
+    /// (other apps of this device share the queue).
     fn queued_ids(
         &self,
         peer: &PeerId,
     ) -> impl Future<Output = Result<Vec<String>, ChannelError>> + Send;
+
+    /// Takes the queued message `id` out of the queue. An id that is not queued (delivered,
+    /// expired or cancelled meanwhile) is `Ok`.
+    fn cancel_queued(&self, id: &str) -> impl Future<Output = Result<(), ChannelError>> + Send;
 
     /// Registers a topic for the roles in `spec` (idempotent per topic; other topics are
     /// untouched). Handover: "typed topics helpers".

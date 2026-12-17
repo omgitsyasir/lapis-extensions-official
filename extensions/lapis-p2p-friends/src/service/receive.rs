@@ -23,6 +23,11 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             self.log("dropped an own-device message from a peer that is not an own device");
             return;
         }
+        // Last, so that a forget that started meanwhile counts.
+        if self.lock_state().is_pending(&incoming.device_id) {
+            self.log("dropped a message from a peer that is being forgotten");
+            return;
+        }
         self.emit(Notification::Received(ReceivedParams {
             transport: TransportId::p2p(&incoming.device_id),
             message: to_base64(&bytes),

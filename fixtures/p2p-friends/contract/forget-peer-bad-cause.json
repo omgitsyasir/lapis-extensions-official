@@ -1,0 +1,9 @@
+{
+  "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
+  "description": "forgetPeer with an unknown cause is refused with friends.bad-request; nothing is removed.",
+  "direction": "host-sidecar",
+  "exchange": [
+    {"send": {"jsonrpc": "2.0", "id": 2, "method": "friend.forgetPeer", "params": {"transport": {"kind": "p2p", "id": "FRIEND-0002"}, "cause": "mute"}}},
+    {"expect": {"jsonrpc": "2.0", "id": 2, "error": {"code": -32602, "message": "the params are missing or malformed", "data": {"code": "friends.bad-request", "retryable": false}}}}
+  ]
+}

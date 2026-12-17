@@ -5,17 +5,25 @@
 //! changed meanwhile is never removed; there is no removal without that check. The removal is
 //! local: the other side still trusts this device.
 //!
-//! While messages of this device are still queued for the peer the removal is held back (a
-//! record in `State::deferred`, on disk through `forget_store`): [`Shared::reconcile`] makes it,
-//! through the same check, once none of the messages that were queued at the time of the request
-//! is pending. A peer that is no longer `restricted`, or is paired again, loses its record.
+//! `cause: remove` waits for the messages of this device still queued for the peer; `block`
+//! (also no cause) cancels them and removes at once, and is never held back.
+//!
+//! A request is recorded (`forget_records.rs`) the moment it is read, before `$/cancel`,
+//! `shutdown`, a full queue or a wait can drop it, so nothing depends on core asking again.
+//! The record goes when the peer is removed or turns out not to be `restricted`. Until then it
+//! is held back (messages of this device are still queued for the peer) or due, and
+//! `forget_retry.rs` looks at it again through the same flow, `Shared::forget_now`. While a record exists nothing is sent to the
+//! peer and nothing from it reaches core.
 
 use std::collections::BTreeSet;
+use std::future::Future;
+use std::sync::Arc;
 use std::time::Duration;
 
-use super::{forget_store, Service, Shared};
-use crate::channel::{AppChannel, ChannelError, Pairing, PeerId, RemoveError, Role, RoleSnapshot};
-use crate::contract::forget::{ForgetPeerParams, ForgetPeerResult};
+use super::forget_retry::{is_contact, Checked};
+use super::{Service, Shared};
+use crate::channel::{AppChannel, ChannelError, Pairing, PeerId, RemoveError};
+use crate::contract::forget::{Cause, ForgetPeerParams, ForgetPeerResult};
 use crate::error::FriendsError;
 
 /// How often a removal that found the config changed is tried, the first try included.
@@ -38,128 +46,251 @@ const HELD_BACK: ForgetPeerResult = ForgetPeerResult {
     deferred: true,
 };
 
+/// What one try to forget a peer came to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Outcome {
+    Removed,
+    /// There is nothing to remove; any record is gone.
+    NotRemoved,
+    Deferred,
+    /// The peer may still be trusted: the caller keeps a record.
+    Failed,
+}
+
 impl<C: AppChannel, P: Pairing> Service<C, P> {
-    /// Needs the daemon only, not app messages or a started session.
-    pub async fn forget_peer(
+    /// The forget is recorded by this call itself, not when the future first runs: dropping the
+    /// future loses nothing. Needs the daemon only, not app messages or a started session.
+    pub fn forget_peer(
         &self,
         params: ForgetPeerParams,
-    ) -> Result<ForgetPeerResult, FriendsError> {
-        params.transport.validate()?;
-        match params.transport.to_peer_id() {
-            Some(peer) => self.shared.forget_contact(&peer).await,
-            None => Ok(NOT_REMOVED),
+    ) -> impl Future<Output = Result<ForgetPeerResult, FriendsError>> + Send + 'static {
+        let asked = params.transport.validate().map(|()| {
+            let peer = params.transport.to_peer_id();
+            peer.map(|peer| Asked::record(self.shared.clone(), peer, params.cause))
+        });
+        async move {
+            match asked? {
+                Some(asked) => {
+                    let Asked {
+                        shared,
+                        peer,
+                        cause,
+                    } = &asked;
+                    shared.request_forget(peer, *cause).await
+                }
+                None => Ok(NOT_REMOVED),
+            }
         }
     }
 }
 
+/// A request that was read and is not yet answered or dropped. While it lives the record of its
+/// peer is its own and no retry takes it; after that the record, if still there, is retried.
+struct Asked<C, P> {
+    shared: Arc<Shared<C, P>>,
+    peer: PeerId,
+    cause: Cause,
+}
+
+impl<C, P> Asked<C, P> {
+    fn record(shared: Arc<Shared<C, P>>, peer: PeerId, cause: Cause) -> Self {
+        *shared.lock_state().asked.entry(peer.clone()).or_default() += 1;
+        shared.record_due(&peer, cause);
+        Self {
+            shared,
+            peer,
+            cause,
+        }
+    }
+}
+
+impl<C, P> Drop for Asked<C, P> {
+    fn drop(&mut self) {
+        {
+            let mut state = self.shared.lock_state();
+            if let Some(count) = state.asked.get_mut(&self.peer) {
+                *count -= 1;
+                if *count == 0 {
+                    state.asked.remove(&self.peer);
+                }
+            }
+        }
+        self.shared.records_changed.notify_one();
+    }
+}
+
 impl<C: AppChannel, P: Pairing> Shared<C, P> {
-    /// Check, then remove or hold back, one caller at a time.
-    async fn forget_contact(&self, peer: &PeerId) -> Result<ForgetPeerResult, FriendsError> {
-        let _ops = self.peer_ops.lock().await;
-        match self.channel.local_id().await {
-            Ok(own) if &own == peer => return Ok(NOT_REMOVED),
-            Ok(_) => {}
-            Err(ChannelError::Unavailable) => return Err(unreachable_daemon()),
-            Err(e) => {
-                self.log(&format!("friend.forgetPeer: nothing was removed: {e}"));
-                return Ok(NOT_REMOVED);
-            }
-        }
-        let snapshot = match self.channel.role_snapshot().await {
-            Ok(snapshot) => snapshot,
-            Err(e) => return self.not_removed(&e),
-        };
-        if !is_contact(&snapshot, peer) {
-            self.drop_deferred(peer);
-            return Ok(NOT_REMOVED);
-        }
-        let queued = self.queued_for(peer).await.map_err(|e| {
-            self.log(&format!("friend.forgetPeer: nothing was removed: {e}"));
-            FriendsError::unavailable("the queued messages could not be read")
-        })?;
-        match self.waits_for(peer) {
-            // Asked again: messages queued since the first time do not count.
-            Some(wait_for) if !wait_for.is_disjoint(&queued) => return Ok(HELD_BACK),
-            Some(_) => {}
-            None if !queued.is_empty() && self.defer(peer, queued) => return Ok(HELD_BACK),
-            None => {}
-        }
-        match self.check_and_remove(peer, snapshot).await {
-            Ok(true) => Ok(REMOVED),
-            Ok(false) => Ok(NOT_REMOVED),
-            Err(e) => self.not_removed(&e),
-        }
-    }
-
-    /// Looks at a held back removal again. Skipped while another peer operation runs: a
-    /// later event or the next recheck tries again, so requests never wait behind a queue of
-    /// rechecks.
-    pub(super) async fn reconcile(&self, peer: &PeerId) {
-        let Ok(_ops) = self.peer_ops.try_lock() else {
-            return;
-        };
-        let Some(wait_for) = self.waits_for(peer) else {
-            return;
-        };
-        match self.channel.local_id().await {
-            Ok(own) if &own == peer => return self.drop_deferred(peer),
-            Ok(_) => {}
-            Err(_) => return,
-        }
-        let Ok(queued) = self.queued_for(peer).await else {
-            return;
-        };
-        let snapshot = match self.channel.role_snapshot().await {
-            Ok(snapshot) => snapshot,
-            Err(e) => {
-                let _ = self.not_removed(&e);
-                return;
-            }
-        };
-        if !is_contact(&snapshot, peer) {
-            return self.drop_deferred(peer);
-        }
-        if !wait_for.is_disjoint(&queued) {
-            return;
-        }
-        if let Err(e) = self.check_and_remove(peer, snapshot).await {
-            let _ = self.not_removed(&e);
-        }
-    }
-
-    /// The only removal: `peer` must be `restricted` at the config version it is removed at.
-    /// Starts from `snapshot` and reads again while that version is stale. Whether it removed.
-    async fn check_and_remove(
+    /// One peer operation at a time.
+    async fn request_forget(
         &self,
         peer: &PeerId,
-        mut snapshot: RoleSnapshot,
-    ) -> Result<bool, RemoveError> {
-        for attempt in 1..=MAX_CAS_ATTEMPTS {
-            if !is_contact(&snapshot, peer) {
-                self.drop_deferred(peer);
-                return Ok(false);
-            }
-            match self.channel.remove_peer_if(peer, &snapshot.version).await {
-                Ok(()) => {
-                    self.lock_state().forget(peer);
-                    // After the removal: a crash in between leaves a record that the next
-                    // look drops.
-                    self.drop_deferred(peer);
-                    return Ok(true);
-                }
-                Err(RemoveError::Stale) => {}
-                Err(RemoveError::NotFound) => {
-                    self.drop_deferred(peer);
-                    return Ok(false);
-                }
-                Err(e) => return Err(e),
-            }
-            if attempt < MAX_CAS_ATTEMPTS {
-                snapshot = self.channel.role_snapshot().await?;
+        asked: Cause,
+    ) -> Result<ForgetPeerResult, FriendsError> {
+        let _ops = self.peer_ops.lock().await;
+        // A block outranks a removal: a later removal does not weaken it.
+        let cause = match self.record_of(peer) {
+            Some(record) if record.cause == Cause::Block => Cause::Block,
+            _ => asked,
+        };
+        match self.forget_now(peer, cause, &mut || false).await {
+            Outcome::Removed => Ok(REMOVED),
+            Outcome::NotRemoved => Ok(NOT_REMOVED),
+            Outcome::Deferred => Ok(HELD_BACK),
+            Outcome::Failed => {
+                // The delays start from this answer.
+                self.lock_state().retry.remove(peer);
+                self.record_due(peer, cause);
+                Err(FriendsError::unavailable(
+                    "not removed yet; the sidecar keeps retrying",
+                ))
             }
         }
-        self.log("friend.forgetPeer: nothing was removed: the config kept changing");
-        Ok(false)
+    }
+
+    /// Before `peer` is paired again (the daemon refuses a device it still trusts): a forget
+    /// that is not finished is made now, through the same check. The caller holds `peer_ops`.
+    pub(super) async fn lift_forget(&self, peer: &PeerId) -> Result<(), FriendsError> {
+        let Some(record) = self.record_of(peer) else {
+            return Ok(());
+        };
+        let failed = || {
+            FriendsError::unavailable("the old pairing could not be removed yet; try again shortly")
+        };
+        let snapshot = self.channel.role_snapshot().await.map_err(|e| {
+            self.log_failure(&e);
+            failed()
+        })?;
+        if record.cause == Cause::Block && is_contact(&snapshot, peer) {
+            self.cancel_queued_for(peer).await;
+        }
+        match self.check_and_remove(peer, snapshot, &mut || false).await {
+            Ok(Checked::KeptChanging) => {
+                self.log("friend.pairAccept: nothing was removed: the config kept changing");
+                Err(failed())
+            }
+            Ok(_) => {
+                self.drop_pending(peer);
+                Ok(())
+            }
+            Err(e) => {
+                self.log_failure(&e);
+                Err(failed())
+            }
+        }
+    }
+
+    /// Check, then remove or hold back. The caller holds `peer_ops`. `ended` says whether the
+    /// record this run works for is gone (paired again); it is asked before every step that
+    /// changes something.
+    pub(super) async fn forget_now(
+        &self,
+        peer: &PeerId,
+        cause: Cause,
+        ended: &mut (dyn FnMut() -> bool + Send),
+    ) -> Outcome {
+        match self.channel.local_id().await {
+            Ok(own) if &own == peer => return self.nothing_to_remove(peer),
+            Ok(_) => {}
+            Err(e) => return self.read_failed(&e),
+        }
+        let snapshot = match self.channel.role_snapshot().await {
+            Ok(snapshot) => snapshot,
+            Err(e) => {
+                self.log_failure(&e);
+                return Outcome::Failed;
+            }
+        };
+        if !is_contact(&snapshot, peer) {
+            return self.nothing_to_remove(peer);
+        }
+        if ended() {
+            return Outcome::NotRemoved;
+        }
+        if cause == Cause::Block {
+            // Recorded first: nothing goes to or comes from the peer from here on, and a
+            // request that is dropped half way is retried.
+            self.hold_off(peer);
+            self.cancel_queued_for(peer).await;
+        } else {
+            let queued = match self.queued_for(peer).await {
+                Ok(queued) => queued,
+                Err(e) => return self.read_failed(&e),
+            };
+            match self.record_of(peer) {
+                // Messages queued since the first time do not count.
+                Some(record) if record.is_deferred() => {
+                    if !record.wait_for.is_disjoint(&queued) {
+                        return Outcome::Deferred;
+                    }
+                }
+                _ => {
+                    if ended() {
+                        return Outcome::NotRemoved;
+                    }
+                    if !queued.is_empty() && self.defer(peer, queued) {
+                        return Outcome::Deferred;
+                    }
+                }
+            }
+        }
+        match self.check_and_remove(peer, snapshot, ended).await {
+            Ok(Checked::Ended) => return Outcome::NotRemoved,
+            Ok(Checked::Removed) => {
+                // After the removal: a crash in between leaves a record that the next look
+                // drops.
+                self.drop_pending(peer);
+                return Outcome::Removed;
+            }
+            Ok(Checked::NotContact) => return self.nothing_to_remove(peer),
+            Ok(Checked::KeptChanging) => {
+                self.log("friend.forgetPeer: nothing was removed: the config kept changing");
+            }
+            Err(e) => self.log_failure(&e),
+        }
+        self.end_wait(peer);
+        Outcome::Failed
+    }
+
+    fn nothing_to_remove(&self, peer: &PeerId) -> Outcome {
+        self.drop_pending(peer);
+        Outcome::NotRemoved
+    }
+
+    fn read_failed(&self, error: &ChannelError) -> Outcome {
+        self.log(&format!("friend.forgetPeer: nothing was removed: {error}"));
+        Outcome::Failed
+    }
+
+    fn log_failure(&self, error: &RemoveError) {
+        match error {
+            RemoveError::Unsupported => self
+                .log("friend.forgetPeer: nothing was removed: lapis-p2p v0.2.0 or later is needed"),
+            e => self.log(&format!("friend.forgetPeer: nothing was removed: {e}")),
+        }
+    }
+
+    /// Cancels what is queued for `peer`. A failure never stops the removal: a removed peer
+    /// gets no connection, and a retry cancels again.
+    async fn cancel_queued_for(&self, peer: &PeerId) {
+        let queued = match self.queued_for(peer).await {
+            Ok(queued) => queued,
+            Err(e) => return self.log_not_cancelled(&e),
+        };
+        let mut failed = None;
+        for id in &queued {
+            if let Err(e) = self.channel.cancel_queued(id).await {
+                failed = Some(e);
+            }
+        }
+        if let Some(e) = failed {
+            self.log_not_cancelled(&e);
+        }
+    }
+
+    fn log_not_cancelled(&self, error: &ChannelError) {
+        self.log(&format!(
+            "friend.forgetPeer: queued messages could not be cancelled: {error}"
+        ));
     }
 
     /// The messages queued for `peer`; none without app messages (nothing was queued by us).
@@ -170,78 +301,4 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             Err(e) => Err(e),
         }
     }
-
-    fn waits_for(&self, peer: &PeerId) -> Option<BTreeSet<String>> {
-        self.lock_state().deferred.get(peer).cloned()
-    }
-
-    /// Records the held back removal, on disk first when there is a data directory. False
-    /// when it cannot be kept (over a limit, or not written): the caller then removes now,
-    /// because a lost record would leave the peer trusted.
-    fn defer(&self, peer: &PeerId, wait_for: BTreeSet<String>) -> bool {
-        let (kept, note) = {
-            let mut state = self.lock_state();
-            if wait_for.len() > MAX_WAIT_IDS || state.deferred.len() >= self.deps.max_deferred {
-                (false, Some("too many to hold back; removing now"))
-            } else {
-                state.deferred.insert(peer.clone(), wait_for);
-                match &self.deps.state_dir {
-                    Some(dir) if forget_store::save(dir, &state.deferred).is_err() => {
-                        state.deferred.remove(peer);
-                        (false, Some("the record was not written; removing now"))
-                    }
-                    Some(_) => (true, None),
-                    None => {
-                        let first = !std::mem::replace(&mut state.memory_noted, true);
-                        let note = "no data directory: a restart loses what is held back";
-                        (true, first.then_some(note))
-                    }
-                }
-            }
-        };
-        if let Some(note) = note {
-            self.log(&format!("friend.forgetPeer: {note}"));
-        }
-        if kept {
-            // The event loop starts its recheck timer.
-            self.deferred_added.notify_one();
-        }
-        kept
-    }
-
-    /// Ends a held back removal (if any) without removing anything.
-    pub(super) fn drop_deferred(&self, peer: &PeerId) {
-        let failed = {
-            let mut state = self.lock_state();
-            if state.deferred.remove(peer).is_none() {
-                return;
-            }
-            // Written under the state lock, so the file never goes back to an older state.
-            let dir = self.deps.state_dir.as_ref();
-            dir.is_some_and(|dir| forget_store::save(dir, &state.deferred).is_err())
-        };
-        if failed {
-            self.log("friend.forgetPeer: the held back forgets could not be written");
-        }
-    }
-
-    fn not_removed(&self, error: &RemoveError) -> Result<ForgetPeerResult, FriendsError> {
-        match error {
-            RemoveError::Unavailable => return Err(unreachable_daemon()),
-            RemoveError::NotFound => {}
-            RemoveError::Unsupported => self
-                .log("friend.forgetPeer: nothing was removed: lapis-p2p v0.2.0 or later is needed"),
-            e => self.log(&format!("friend.forgetPeer: nothing was removed: {e}")),
-        }
-        Ok(NOT_REMOVED)
-    }
-}
-
-/// Whether the snapshot grants `peer` exactly `restricted`.
-fn is_contact(snapshot: &RoleSnapshot, peer: &PeerId) -> bool {
-    snapshot.roles.get(peer).is_some_and(Role::is_restricted)
-}
-
-fn unreachable_daemon() -> FriendsError {
-    FriendsError::unavailable("the lapis-p2p daemon is not reachable")
 }

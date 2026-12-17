@@ -25,7 +25,7 @@ The sidecar is generic over two small traits in `src/channel/`:
 
 - `AppChannel`: local device id, capability probe, peers with their roles, the roles with the
   config version and removal of a peer only at that version (`role_snapshot`,
-  `remove_peer_if`), typed topic registration, `send` and an event stream (messages, delivery, expiry, denial, peer online
+  `remove_peer_if`), the queued message ids and their cancel (`queued_ids`, `cancel_queued`), typed topic registration, `send` and an event stream (messages, delivery, expiry, denial, peer online
   state, connection loss). Specified by the lapis-p2p handover "app messages"; not shipped.
 - `Pairing`: single-use invites (`pair_start`, `pair_accept`). Exists in today's daemon.
 
@@ -84,7 +84,7 @@ names, params or host params.
 
 **Result** n/a
 
-**Errors** Not set or not an absolute path: held back forgets ([`friend.forgetPeer`](methods.md#friendforgetpeer)) are kept in memory only, a restart loses them, and a stderr line says so.
+**Errors** Not set or not an absolute path: unfinished forgets ([`friend.forgetPeer`](methods.md#friendforgetpeer)) are kept in memory only, a restart loses them, and a stderr line says so.
 
 **Events** n/a
 

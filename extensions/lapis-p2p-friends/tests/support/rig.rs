@@ -2,11 +2,11 @@
 //! second friend and an own device, plus a spy (`spy.rs`) around the channel the service sees.
 #![allow(dead_code)]
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use lapis_p2p_friends::channel::{AppChannel, Role, TopicSpec};
-use lapis_p2p_friends::contract::forget::ForgetPeerParams;
+use lapis_p2p_friends::contract::forget::{Cause, ForgetPeerParams};
 use lapis_p2p_friends::contract::send::{Scope, SendParams};
 use lapis_p2p_friends::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS, TOPIC_OWN};
 use lapis_p2p_friends::contract::wrapper::to_base64;
@@ -182,13 +182,38 @@ impl Rig {
     }
 }
 
+/// Makes every write of the store in `dir` fail: its temp directory becomes a file.
+pub fn store_broken(dir: &Path) {
+    let tmp = dir.join("friends").join("tmp");
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(dir.join("friends")).unwrap();
+    std::fs::write(tmp, b"").unwrap();
+}
+
+/// Undoes [`store_broken`].
+pub fn store_fixed(dir: &Path) {
+    let tmp = dir.join("friends").join("tmp");
+    std::fs::remove_file(&tmp).unwrap();
+    std::fs::create_dir(tmp).unwrap();
+}
+
 pub fn transport(node: &FakeNode) -> TransportId {
     TransportId::p2p(node.id())
 }
 
+/// A forget without a cause, which is a block.
 pub fn forget(node: &FakeNode) -> ForgetPeerParams {
     ForgetPeerParams {
         transport: transport(node),
+        cause: Cause::default(),
+    }
+}
+
+/// A friend removal: it waits for the queued messages.
+pub fn forget_remove(node: &FakeNode) -> ForgetPeerParams {
+    ForgetPeerParams {
+        cause: Cause::Remove,
+        ..forget(node)
     }
 }
 

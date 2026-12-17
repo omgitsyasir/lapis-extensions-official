@@ -1,4 +1,4 @@
-//! A spy around the channel the service sees: records calls and can inject trouble.
+//! A spy around the channel the service sees: records calls, can inject trouble and events.
 #![allow(dead_code)]
 
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
@@ -11,7 +11,7 @@ use lapis_p2p_friends::channel::{
 };
 use lapis_p2p_friends::fake::FakeNode;
 use serde_json::Value;
-use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 use tokio::sync::oneshot;
 use tokio::time::Instant;
 
@@ -37,6 +37,23 @@ pub struct Spy {
     pub local_id: Arc<Mutex<Option<PeerId>>>,
     /// Subscribe without a topic filter, so the service sees messages on any topic.
     pub subscribe_all: Arc<AtomicBool>,
+    /// While set, every removal fails with it.
+    pub remove_error: Arc<Mutex<Option<RemoveError>>>,
+    /// Every id a cancel was asked for, in call order.
+    pub cancels: Arc<Mutex<Vec<String>>>,
+    /// While set, every cancel fails with it.
+    pub cancel_error: Arc<Mutex<Option<ChannelError>>>,
+    /// While set, every role read fails with it.
+    pub snapshot_error: Arc<Mutex<Option<RemoveError>>>,
+    /// The next `remove_peer_if` call waits for this.
+    remove_gate: Arc<Mutex<Option<oneshot::Receiver<()>>>>,
+    /// The next `role_snapshot` call waits for this.
+    snapshot_gate: Arc<Mutex<Option<oneshot::Receiver<()>>>>,
+    /// While set, every subscription fails.
+    pub fail_subscribe: Arc<AtomicBool>,
+    /// Later subscriptions also take the events of [`Spy::inject`].
+    merge: Arc<AtomicBool>,
+    injector: Arc<Mutex<Option<UnboundedSender<ChannelEvent>>>>,
 }
 
 impl Spy {
@@ -55,6 +72,15 @@ impl Spy {
             send_delay: Arc::default(),
             local_id: Arc::default(),
             subscribe_all: Arc::default(),
+            remove_error: Arc::default(),
+            cancels: Arc::default(),
+            cancel_error: Arc::default(),
+            snapshot_error: Arc::default(),
+            remove_gate: Arc::default(),
+            snapshot_gate: Arc::default(),
+            fail_subscribe: Arc::default(),
+            merge: Arc::default(),
+            injector: Arc::default(),
         }
     }
 
@@ -63,6 +89,34 @@ impl Spy {
         let (tx, rx) = oneshot::channel();
         *self.peers_gate.lock().unwrap() = Some(rx);
         tx
+    }
+
+    /// Holds the next removal until the returned sender is used or dropped.
+    pub fn hold_removes(&self) -> oneshot::Sender<()> {
+        let (tx, rx) = oneshot::channel();
+        *self.remove_gate.lock().unwrap() = Some(rx);
+        tx
+    }
+
+    /// Holds the next role read until the returned sender is used or dropped.
+    pub fn hold_snapshots(&self) -> oneshot::Sender<()> {
+        let (tx, rx) = oneshot::channel();
+        *self.snapshot_gate.lock().unwrap() = Some(rx);
+        tx
+    }
+
+    /// Call before the service subscribes.
+    pub fn merge_events(&self) {
+        self.merge.store(true, Ordering::SeqCst);
+    }
+
+    /// An event as if the daemon had sent it.
+    pub fn inject(&self, event: ChannelEvent) {
+        let injector = self.injector.lock().unwrap();
+        let _ = injector
+            .as_ref()
+            .expect("a merged subscription")
+            .send(event);
     }
 
     /// (role snapshots read, removals tried).
@@ -89,6 +143,10 @@ impl Spy {
             .iter()
             .map(|(_, n)| n.clone())
             .collect()
+    }
+
+    pub fn cancelled(&self) -> Vec<String> {
+        self.cancels.lock().unwrap().clone()
     }
 
     pub fn sent(&self) -> Vec<(PeerId, String)> {
@@ -121,19 +179,43 @@ impl AppChannel for Spy {
 
     async fn role_snapshot(&self) -> Result<RoleSnapshot, RemoveError> {
         self.snapshot_calls.fetch_add(1, Ordering::SeqCst);
+        let gate = self.snapshot_gate.lock().unwrap().take();
+        if let Some(gate) = gate {
+            let _ = gate.await;
+        }
         let snapshot = self.inner.role_snapshot().await;
         // Others run between the check and the removal, as with a real daemon.
         tokio::task::yield_now().await;
-        snapshot
+        match self.snapshot_error.lock().unwrap().clone() {
+            Some(error) => Err(error),
+            None => snapshot,
+        }
     }
 
     async fn remove_peer_if(&self, peer: &PeerId, version: &str) -> Result<(), RemoveError> {
         self.remove_calls.fetch_add(1, Ordering::SeqCst);
+        let gate = self.remove_gate.lock().unwrap().take();
+        if let Some(gate) = gate {
+            let _ = gate.await;
+        }
+        let error = self.remove_error.lock().unwrap().clone();
+        if let Some(error) = error {
+            return Err(error);
+        }
         self.inner.remove_peer_if(peer, version).await
     }
 
     async fn queued_ids(&self, peer: &PeerId) -> Result<Vec<String>, ChannelError> {
         self.inner.queued_ids(peer).await
+    }
+
+    async fn cancel_queued(&self, id: &str) -> Result<(), ChannelError> {
+        self.cancels.lock().unwrap().push(id.to_owned());
+        let error = self.cancel_error.lock().unwrap().clone();
+        if let Some(error) = error {
+            return Err(error);
+        }
+        self.inner.cancel_queued(id).await
     }
 
     async fn set_topic(&self, spec: TopicSpec) -> Result<(), ChannelError> {
@@ -179,9 +261,24 @@ impl AppChannel for Spy {
         &self,
         topics: &[String],
     ) -> Result<UnboundedReceiver<ChannelEvent>, ChannelError> {
-        if self.subscribe_all.load(Ordering::SeqCst) {
-            return self.inner.subscribe(&[]).await;
+        if self.fail_subscribe.load(Ordering::SeqCst) {
+            return Err(ChannelError::Unavailable);
         }
-        self.inner.subscribe(topics).await
+        let all = self.subscribe_all.load(Ordering::SeqCst);
+        let topics = if all { &[] } else { topics };
+        let mut events = self.inner.subscribe(topics).await?;
+        if !self.merge.load(Ordering::SeqCst) {
+            return Ok(events);
+        }
+        let (tx, merged) = unbounded_channel();
+        *self.injector.lock().unwrap() = Some(tx.clone());
+        tokio::spawn(async move {
+            while let Some(event) = events.recv().await {
+                if tx.send(event).is_err() {
+                    break;
+                }
+            }
+        });
+        Ok(merged)
     }
 }

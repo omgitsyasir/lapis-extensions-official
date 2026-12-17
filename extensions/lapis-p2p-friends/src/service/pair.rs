@@ -5,7 +5,9 @@ use std::sync::Arc;
 use super::{Service, Shared};
 use crate::channel::{AppChannel, PairError, Pairing};
 use crate::contract::limits::{check_ttl, MAX_PAIRING_BYTES};
-use crate::contract::pair::{PairAcceptParams, PairAcceptResult, PairStartParams, PairStartResult};
+use crate::contract::pair::{
+    invited_peer, PairAcceptParams, PairAcceptResult, PairStartParams, PairStartResult,
+};
 use crate::contract::TransportId;
 use crate::error::FriendsError;
 
@@ -36,14 +38,18 @@ impl<C: AppChannel, P: Pairing> Service<C, P> {
         }
         // A `friend.forgetPeer` waits until the new peer is paired and tracked.
         let _ops = self.shared.peer_ops.lock().await;
+        // A new invite of a peer whose forget is not finished lifts it: removed, then paired.
+        if let Some(peer) = invited_peer(text) {
+            self.shared.lift_forget(&peer).await?;
+        }
         let peer = self
             .shared
             .pairing
             .pair_accept(text)
             .await
             .map_err(pair_error)?;
-        // Paired again: a removal still held back is off.
-        self.shared.drop_deferred(&peer);
+        // Paired again: a removal not made yet is off.
+        self.shared.drop_pending(&peer);
         Arc::clone(&self.shared).enter_scope(&peer).await;
         Ok(PairAcceptResult {
             transport: TransportId::p2p(&peer),

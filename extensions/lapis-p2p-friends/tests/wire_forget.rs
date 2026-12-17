@@ -2,7 +2,7 @@
 
 mod support;
 
-use lapis_p2p_friends::channel::AppChannel;
+use lapis_p2p_friends::channel::{AppChannel, RemoveError};
 use serde_json::json;
 use support::host::HostSim;
 
@@ -43,5 +43,35 @@ async fn forget_peer_without_a_transport_is_32602_bad_request() {
         assert_eq!(answer["error"]["code"], -32602, "{params}");
         assert_eq!(answer["error"]["data"]["code"], "friends.bad-request");
     }
+    assert_eq!(host.me.peers().await.unwrap().len(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn forget_peer_with_an_unknown_or_null_cause_is_32602_bad_request() {
+    let mut host = HostSim::new();
+    host.started().await;
+    for cause in [json!("mute"), json!("Block"), json!(null), json!(1)] {
+        let mut params = transport("FRIEND-0002");
+        params["cause"] = cause;
+        let answer = host.request("friend.forgetPeer", params.clone()).await;
+        assert_eq!(answer["error"]["code"], -32602, "{params}");
+        assert_eq!(answer["error"]["data"]["code"], "friends.bad-request");
+    }
+    assert_eq!(host.me.peers().await.unwrap().len(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_failed_block_is_32000_friends_unavailable_retryable() {
+    let mut host = HostSim::new();
+    host.started().await;
+    *host.spy.remove_error.lock().unwrap() = Some(RemoveError::Unavailable);
+    let mut params = transport("FRIEND-0002");
+    params["cause"] = json!("block");
+    let answer = host.request("friend.forgetPeer", params).await;
+    assert_eq!(answer["error"]["code"], -32000, "{answer}");
+    assert_eq!(
+        answer["error"]["data"],
+        json!({ "code": "friends.unavailable", "retryable": true })
+    );
     assert_eq!(host.me.peers().await.unwrap().len(), 2);
 }

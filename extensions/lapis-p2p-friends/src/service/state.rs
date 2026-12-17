@@ -2,7 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::forget_store::Deferred;
+use tokio::time::Instant;
+
+use super::forget_store::Records;
 use super::status::Status;
 use crate::channel::PeerId;
 
@@ -26,8 +28,14 @@ pub struct State {
     pub ready: bool,
     /// Notifications dropped because the host did not keep up.
     pub dropped: u64,
-    /// Peers to remove once their queued messages are gone (see `forget.rs`).
-    pub deferred: Deferred,
+    /// Forgets that are not finished (see `forget.rs`).
+    pub pending: Records,
+    /// For due records: failed tries in a row and the time of the next one.
+    pub retry: BTreeMap<PeerId, (u32, Instant)>,
+    /// `friend.forgetPeer` requests read and not yet answered or dropped, per peer.
+    pub asked: BTreeMap<PeerId, u32>,
+    /// The records on disk are older than those here.
+    pub store_dirty: bool,
     /// The log already says that held back forgets are in memory only.
     pub memory_noted: bool,
 }
@@ -51,7 +59,10 @@ impl State {
             dirty: false,
             ready: false,
             dropped: 0,
-            deferred: Deferred::new(),
+            pending: Records::new(),
+            retry: BTreeMap::new(),
+            asked: BTreeMap::new(),
+            store_dirty: false,
             memory_noted: false,
         }
     }
@@ -61,6 +72,11 @@ impl State {
         self.scope.remove(peer);
         self.own.remove(peer);
         self.reported.remove(peer);
+    }
+
+    /// Whether a forget of `peer` is not finished.
+    pub fn is_pending(&self, peer: &PeerId) -> bool {
+        self.pending.contains_key(peer)
     }
 
     pub fn in_scope(&self, peer: &PeerId) -> bool {

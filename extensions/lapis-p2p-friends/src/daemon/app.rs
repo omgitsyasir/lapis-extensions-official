@@ -8,7 +8,9 @@
 //! - `send`: `v1.app.send {peer, topic, data, queue?, ttlSeconds?, connectTimeoutSeconds?}`
 //!   giving `{id, state}`; `error.code` plus `error.data.reason` map through
 //!   [`SendError::from_reason`](crate::channel::SendError::from_reason).
-//! - `queued_ids`: `v1.app.pending {peer}` giving the ids still queued for that peer.
+//! - `queued_ids`: `v1.app.pending {peer}` giving the ids still queued for that peer, filtered
+//!   to the topics `lapis.friends` and `lapis.friends.own`.
+//! - `cancel_queued`: `v1.app.cancel {id}`; an unknown id is `Ok`.
 //! - events: subscribe to `app.message`, `app.delivered`, `app.expired` and `app.denied`. The
 //!   `topics` member of `v1.events.subscribe` filters `app.*` events, and it must be omitted
 //!   (not sent empty) when the filter is empty.
@@ -52,6 +54,10 @@ impl DaemonChannel {
     }
 
     pub(super) async fn app_queued_ids(&self, _peer: &PeerId) -> Result<Vec<String>, ChannelError> {
+        Err(self.not_yet().await)
+    }
+
+    pub(super) async fn app_cancel_queued(&self, _id: &str) -> Result<(), ChannelError> {
         Err(self.not_yet().await)
     }
 

@@ -10,9 +10,11 @@
 //! Method and notification names are literals here (docs-check reads them); a test checks the
 //! friend ones against [`crate::contract::names`]. Requests run in spawned tasks, at most
 //! [`MAX_IN_FLIGHT`] at a time with up to [`MAX_WAITING`] more waiting (the rest get
-//! `friends.busy`), and are answered in any order; `$/cancel` drops the answer.
+//! `friends.busy`), and are answered in any order; `$/cancel` drops the answer. A
+//! `friend.forgetPeer` is recorded as it is read, so none of these loses it.
 
 use std::collections::HashMap;
+use std::future::Future;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -96,21 +98,34 @@ async fn call<C: AppChannel, P: Pairing>(
         "friend.pairAccept" => Ok(to_value(
             &service.pair_accept(decode::params(params)?).await?,
         )),
-        "friend.forgetPeer" => Ok(to_value(
-            &service.forget_peer(decode::params(params)?).await?,
-        )),
         _ => Err(FriendsError::bad_request("unknown method")),
     }
 }
 
-fn spawn_request<C: AppChannel, P: Pairing>(
+/// The work of one request, made as its line is read. A forget is recorded right here, before
+/// the queue, `$/cancel` or `shutdown` can drop the request.
+fn request<C: AppChannel, P: Pairing>(
     service: &Service<C, P>,
+    method: String,
+    params: Value,
+) -> impl Future<Output = Result<Value, FriendsError>> + Send + 'static {
+    let forget = (method == "friend.forgetPeer")
+        .then(|| decode::params(params.clone()).map(|p| service.forget_peer(p)));
+    let service = service.clone();
+    async move {
+        match forget {
+            Some(forget) => Ok(to_value(&forget?.await?)),
+            None => call(&service, &method, params).await,
+        }
+    }
+}
+
+fn spawn_request(
     out: &Outbox,
     slots: &Slots,
     inflight: &InFlight,
     id: Value,
-    method: String,
-    params: Value,
+    work: impl Future<Output = Result<Value, FriendsError>> + Send + 'static,
 ) {
     let Some(admission) = slots.admit() else {
         let busy = FriendsError::busy("too many requests are waiting; try again shortly");
@@ -119,7 +134,7 @@ fn spawn_request<C: AppChannel, P: Pairing>(
         return;
     };
     let key = id.to_string();
-    let (service, out) = (service.clone(), out.clone());
+    let out = out.clone();
     let table = inflight.clone();
     let done_key = key.clone();
     let task = tokio::spawn(async move {
@@ -127,7 +142,7 @@ fn spawn_request<C: AppChannel, P: Pairing>(
             Admission::Running(permit) => Some(permit),
             Admission::Waiting(waiter) => waiter.slot().await,
         };
-        let answer = call(&service, &method, params).await;
+        let answer = work.await;
         drop(permit);
         match answer {
             Ok(result) => out.respond_ok(&id, result),
@@ -227,7 +242,10 @@ where
                 out.respond_err(&id, INVALID_REQUEST, "send initialize first", None);
             }
             (Some(id), "status") => out.respond_ok(&id, service.status().to_json()),
-            (Some(id), _) => spawn_request(&service, &out, &slots, &inflight, id, method, params),
+            (Some(id), _) => {
+                let work = request(&service, method, params);
+                spawn_request(&out, &slots, &inflight, id, work);
+            }
             // Unknown notifications are ignored.
             (None, m) if !NOTIFICATIONS_IN.contains(&m) => {}
             (None, "shutdown") => break,

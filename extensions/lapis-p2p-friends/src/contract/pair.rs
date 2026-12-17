@@ -3,6 +3,15 @@
 use serde::{Deserialize, Serialize};
 
 use super::transport::TransportId;
+use crate::channel::PeerId;
+
+/// The device a `lapis://pair` invite names (its `id`); `None` for anything else, such as a
+/// short LAN code.
+pub fn invited_peer(pairing: &str) -> Option<PeerId> {
+    let query = pairing.trim().strip_prefix("lapis://pair?")?;
+    let id = query.split('&').find_map(|part| part.strip_prefix("id="))?;
+    PeerId::parse(id)
+}
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]

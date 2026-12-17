@@ -8,6 +8,7 @@ use lapis_p2p_friends::channel::{AppChannel, ChannelEvent, Pairing, RemoveError,
 use lapis_p2p_friends::contract::forget::ForgetPeerParams;
 use lapis_p2p_friends::contract::TransportId;
 use lapis_p2p_friends::daemon::DaemonChannel;
+use lapis_p2p_friends::error::ErrorCode;
 use lapis_p2p_friends::service::{Deps, Service};
 use serde_json::{json, Value};
 use support::pid;
@@ -40,6 +41,11 @@ fn rpc(code: i64) -> RpcError {
 }
 
 async fn forget(daemon: &ScriptedDaemon, id: &str) -> bool {
+    try_forget(daemon, id).await.unwrap()
+}
+
+/// `removed`, or the code of the request error.
+async fn try_forget(daemon: &ScriptedDaemon, id: &str) -> Result<bool, ErrorCode> {
     let (channel, _events) = channel_over(daemon, ME);
     let (service, _notes) = Service::new(channel.clone(), channel, Deps::silent());
     let params = ForgetPeerParams {
@@ -47,8 +53,10 @@ async fn forget(daemon: &ScriptedDaemon, id: &str) -> bool {
             kind: "p2p".into(),
             id: id.into(),
         },
+        cause: Default::default(),
     };
-    service.forget_peer(params).await.unwrap().removed
+    let answer = service.forget_peer(params).await;
+    answer.map(|a| a.removed).map_err(|e| e.code)
 }
 
 #[tokio::test(start_paused = true)]
@@ -159,7 +167,10 @@ async fn a_v010_daemon_refusing_with_version_is_unsupported_and_never_removes() 
         channel.role_snapshot().await.unwrap_err(),
         RemoveError::Unsupported
     );
-    assert!(!forget(&daemon, FRIEND).await);
+    assert_eq!(
+        try_forget(&daemon, FRIEND).await,
+        Err(ErrorCode::Unavailable)
+    );
     assert_eq!(daemon.calls(), ["v1.config.get", "v1.config.get"]);
 }
 
@@ -184,7 +195,11 @@ async fn a_config_answer_without_a_version_is_unsupported() {
             RemoveError::Unsupported,
             "{answer}"
         );
-        assert!(!forget(&daemon, FRIEND).await, "{answer}");
+        assert_eq!(
+            try_forget(&daemon, FRIEND).await,
+            Err(ErrorCode::Unavailable),
+            "{answer}"
+        );
         assert!(daemon.params_of("v1.peers.remove").is_empty(), "{answer}");
     }
     // The daemon takes an empty `ifVersion` for "no check": nothing is sent without one.

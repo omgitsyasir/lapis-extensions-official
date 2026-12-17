@@ -4,7 +4,8 @@
 //! [`SEND_DEADLINE`]; a transport still pending then is `unreachable`. A send never fails for
 //! network reasons: every channel error is `unreachable`. The data is the wrapper around the
 //! decoded bytes; the sidecar never reads them. The request's scope picks the topic, and an
-//! own-scope message is not sent to a peer that is not an own device.
+//! own-scope message is not sent to a peer that is not an own device. Nothing is sent to a
+//! peer whose forget is not finished.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -104,11 +105,16 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         };
         let topic = topic_for_scope(scope);
         let mut not_own = false;
+        let mut forgetting = false;
         let mut set = JoinSet::new();
         for transport in unique {
             let Some(peer) = transport.to_peer_id() else {
                 continue;
             };
+            if self.lock_state().is_pending(&peer) {
+                forgetting = true;
+                continue;
+            }
             let info = peers.iter().find(|p| p.device_id == peer);
             self.track(&peer, info.map(|p| (p.online, p.last_seen_at_ms)));
             let Some(info) = info else { continue };
@@ -118,8 +124,12 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             }
             let (this, transport, data) = (self.clone(), transport.clone(), data.clone());
             set.spawn(async move {
+                // A forget may have started since the look above.
+                if this.lock_state().is_pending(&peer) {
+                    return (transport, None);
+                }
                 let sent = this.channel.send(&peer, topic, data, mode).await;
-                (transport, TransportState::from_send(&sent))
+                (transport, Some(TransportState::from_send(&sent)))
             });
         }
         if not_own {
@@ -129,9 +139,13 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         }
         loop {
             match timeout_at(deadline, set.join_next()).await {
-                Ok(Some(Ok((transport, state)))) => {
-                    done.insert(transport, state);
-                }
+                // A transport without a state is answered `unreachable`.
+                Ok(Some(Ok((transport, state)))) => match state {
+                    Some(state) => {
+                        done.insert(transport, state);
+                    }
+                    None => forgetting = true,
+                },
                 Ok(Some(Err(_))) => {}
                 Ok(None) => break,
                 Err(_) => {
@@ -141,6 +155,9 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                     break;
                 }
             }
+        }
+        if forgetting {
+            self.log("friend.send: a message was not sent to a peer that is being forgotten");
         }
         done
     }

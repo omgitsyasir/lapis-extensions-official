@@ -43,7 +43,11 @@ async fn held_back(state_dir: Option<&Path>) -> Rig {
         .send(params(&[&rig.friend], b"bye", Some(3600)))
         .await
         .unwrap();
-    let result = rig.service.forget_peer(forget(&rig.friend)).await.unwrap();
+    let result = rig
+        .service
+        .forget_peer(forget_remove(&rig.friend))
+        .await
+        .unwrap();
     assert_eq!(result, HELD_BACK);
     settle().await;
     rig

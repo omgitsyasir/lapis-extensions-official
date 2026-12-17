@@ -92,6 +92,10 @@ async fn a_wrong_or_used_pairing_is_pair_rejected() {
     assert_eq!(err.data()["retryable"], false);
     let code = rig.friend2.pair_start(600).await.unwrap();
     rig.service.pair_accept(accept(&code)).await.unwrap();
+    // The inviter is trusted now, which the daemon looks at first.
+    let err = rig.service.pair_accept(accept(&code)).await.unwrap_err();
+    assert_eq!(err.code, ErrorCode::PairFailed);
+    rig.net.remove_peer(&rig.me, &rig.friend2);
     let err = rig.service.pair_accept(accept(&code)).await.unwrap_err();
     assert_eq!(err.code, ErrorCode::PairRejected);
     for bad in ["", "   ", &"x".repeat(2049)] {

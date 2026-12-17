@@ -1,11 +1,11 @@
 {
   "_provisional": "replace with lapis-core friend fixtures when core publishes them (P9-core-03)",
-  "description": "forgetPeer of a friend with a message still queued is held back: deferred until the queue is empty.",
+  "description": "forgetPeer with cause remove of a friend with a message still queued is held back: deferred until the queue is empty.",
   "direction": "host-sidecar",
   "exchange": [
     {"send": {"jsonrpc": "2.0", "id": 2, "method": "friend.send", "params": {"userId": "user-1", "transportIds": [{"kind": "p2p", "id": "FRIEND-0002"}], "scope": "friend", "message": "aGVsbG8=", "ttlSeconds": 604800}}},
     {"expect": {"jsonrpc": "2.0", "id": 2, "result": {"results": [{"transport": {"kind": "p2p", "id": "FRIEND-0002"}, "state": "queued"}]}}},
-    {"send": {"jsonrpc": "2.0", "id": 3, "method": "friend.forgetPeer", "params": {"transport": {"kind": "p2p", "id": "FRIEND-0002"}}}},
+    {"send": {"jsonrpc": "2.0", "id": 3, "method": "friend.forgetPeer", "params": {"transport": {"kind": "p2p", "id": "FRIEND-0002"}, "cause": "remove"}}},
     {"expect": {"jsonrpc": "2.0", "id": 3, "result": {"removed": false, "deferred": true}}}
   ]
 }

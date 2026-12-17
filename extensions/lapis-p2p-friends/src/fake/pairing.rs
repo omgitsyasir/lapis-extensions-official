@@ -8,6 +8,7 @@ use super::world::{lock, World};
 use super::FakeNode;
 use crate::channel::{ChannelEvent, PairError, Pairing, PeerId, Role};
 use crate::contract::limits::MAX_TTL_SECONDS;
+use crate::contract::pair::invited_peer;
 
 pub struct OpenPairing {
     pub inviter: PeerId,
@@ -36,7 +37,8 @@ impl Pairing for FakeNode {
         if !w.nodes.get(&self.id).is_some_and(|n| n.connected) {
             return Err(PairError::Unavailable);
         }
-        let code = w.next_code();
+        // An invite of the daemon's shape: it names the inviter.
+        let code = format!("lapis://pair?v=1&id={}&k={}", self.id, w.next_code());
         let open = OpenPairing {
             inviter: self.id.clone(),
             expires_at: Instant::now() + Duration::from_secs(ttl_seconds),
@@ -49,6 +51,15 @@ impl Pairing for FakeNode {
         let mut w = lock(&self.shared);
         if !w.nodes.get(&self.id).is_some_and(|n| n.connected) {
             return Err(PairError::Unavailable);
+        }
+        // Like the daemon, before anything else (the invite stays usable): a device that is
+        // still trusted is not paired again.
+        let trusted = invited_peer(pairing).is_some_and(|inviter| {
+            let node = w.nodes.get(&self.id);
+            node.is_some_and(|n| n.peers.contains_key(&inviter))
+        });
+        if trusted {
+            return Err(PairError::Failed("already paired with this device".into()));
         }
         let Some(open) = w.pairings.remove(pairing) else {
             return Err(PairError::Rejected);

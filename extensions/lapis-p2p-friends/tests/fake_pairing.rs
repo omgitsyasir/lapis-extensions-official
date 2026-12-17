@@ -1,9 +1,12 @@
 //! P2: pairing with single-use codes in virtual time.
 
+mod support;
+
 use std::time::Duration;
 
 use lapis_p2p_friends::channel::{AppChannel, PairError, Pairing, Role};
 use lapis_p2p_friends::fake::FakeNet;
+use support::Trio;
 
 #[tokio::test(start_paused = true)]
 async fn pair_start_gives_a_code_and_accept_pairs_both_sides_as_restricted() {
@@ -81,4 +84,14 @@ async fn open_pairings_do_not_survive_a_daemon_restart() {
     assert_eq!(b.pair_accept(&code).await.unwrap_err(), PairError::Rejected);
     let fresh = a.pair_start(600).await.unwrap();
     b.pair_accept(&fresh).await.unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_still_trusted_device_is_not_paired_again_and_the_invite_stays_usable() {
+    let t = Trio::new();
+    let code = t.a.pair_start(600).await.unwrap();
+    let refused = t.b.pair_accept(&code).await.unwrap_err();
+    assert!(matches!(refused, PairError::Failed(_)), "{refused:?}");
+    t.net.remove_peer(&t.b, &t.a);
+    assert_eq!(t.b.pair_accept(&code).await.unwrap(), *t.a.id());
 }

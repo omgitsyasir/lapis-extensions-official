@@ -11,7 +11,9 @@ use support::fixture::*;
 use support::setup::{setup_of, SETUP};
 
 /// The exact set of provisional files. When core publishes its own, the files go and this shrinks to nothing.
-const FILES: [&str; 20] = [
+const FILES: [&str; 22] = [
+    "forget-peer-bad-cause.json",
+    "forget-peer-block-queued.json",
     "forget-peer-deferred.json",
     "forget-peer-own.json",
     "forget-peer-restricted.json",

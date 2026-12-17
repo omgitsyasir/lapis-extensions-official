@@ -1,7 +1,7 @@
 # `lapis-p2p-friends` channel seam and the fake
 
 The sidecar is generic over two traits (`src/channel/mod.rs`): `AppChannel` (local id,
-capability probe, peers, `role_snapshot` and `remove_peer_if`, `queued_ids`, typed topic
+capability probe, peers, `role_snapshot` and `remove_peer_if`, `queued_ids` and `cancel_queued`, typed topic
 registration, `send`, `subscribe`) and `Pairing`
 (`pair_start`, `pair_accept`). This page holds no template entries: it is prose, so
 `just docs-check` reads nothing from it.
@@ -17,7 +17,7 @@ name, not copied.
   capability probe, peers with role, online state and features, the config-version check and
   removal (lapis-p2p v0.2.0 A6), peer events, reconnect and the real pairing. Its app methods are gated stubs (`set_topic` and `remove_topic` answer
   `Missing`, or `Unsupported` when the daemon does list `app.messages` (it has the feature, this
-  client cannot use it yet); `send` answers `Unavailable`; `queued_ids` answers like `set_topic`) and never call the daemon for app messages. Its
+  client cannot use it yet); `send` answers `Unavailable`; `queued_ids` and `cancel_queued` answer like `set_topic`) and never call the daemon for app messages. Its
   `subscribe` gives peer and pairing events only (`pair.succeeded` is `ChannelEvent::Paired`). See [daemon.md](daemon.md).
 
 Both are tested on the same traits; `tests/daemon_*.rs` use a scripted `Daemon`, never a
@@ -42,12 +42,18 @@ without a version.
 
 ## Queued messages and removal
 
-`queued_ids(peer)` gives the ids of this device's messages still queued for `peer`
-(`Missing` or `Unsupported` without a usable app channel, which the service reads as "none").
-A removed peer gets no connection, so its queue would only expire: `friend.forgetPeer` holds the
-removal back while ids are queued (see [methods.md](methods.md#friendforgetpeer)).
-`ChannelEvent::Paired(peer)` says that a pairing with this device succeeded and ends a held back
-removal of that peer.
+`queued_ids(peer)` gives the ids of this device's messages still queued for `peer` on the two
+friends topics (`Missing` or `Unsupported` without a usable app channel, which the service reads as
+"none"). `cancel_queued(id)` takes one out of the queue; an id that is not queued is `Ok`.
+A removed peer gets no connection, so its queue would only expire: `friend.forgetPeer` with
+`cause: remove` holds the removal back while ids are queued, and with `block` cancels them and
+removes at once (see [methods.md](methods.md#friendforgetpeer)). A removal, or a read it needs,
+that fails leaves a record that is retried. While there is a record the service sends nothing to
+the peer and drops what arrives from it: the seam has no way to refuse a message already handed to
+the subscription.
+`ChannelEvent::Paired(peer)` says that a pairing with this device succeeded and ends the record
+of that peer. The daemon refuses to accept an invite of a device it still trusts, so
+`friend.pairAccept` makes an unfinished removal of the inviter before it pairs.
 
 ## Send options and errors
 
@@ -82,6 +88,8 @@ Topics are not removed on shutdown (v0.2.0 A2): both stay registered.
 | `race_next_remove(owner, peer, edit)`: one queued edit (role, unpair, another peer) lands at the start of each following `remove_peer_if`, after the role was read | for the race tests | `service_forget_races.rs` |
 | A queue is never flushed to a peer the sender no longer trusts; the message ends `Expired` at its ttl | lapis-p2p: a removed peer gets no connection | `fake_forget.rs` |
 | `queued_ids` lists the queue of one peer (`Missing` without app messages); `pair_accept` emits `Paired` to both sides | handover 1, queue and pairing | `service_forget_deferred.rs` |
+| `cancel_queued` takes one message out of the queue; an unknown id is `Ok` | handover 1, queue | `fake_forget.rs` |
+| Pairing codes are `lapis://pair` invites naming the inviter; accepting one of a device that is still trusted is refused (`Failed`) and leaves it usable | lapis-p2p `pairing.Manager.Accept` (`ErrAlreadyPaired`) | `fake_pairing.rs` |
 | Single-use pairing codes with a virtual-time lifetime; a daemon restart drops open pairings but keeps registered topics (daemon config) and queues | daemon pairing; v0.2.0 A2 | `fake_pairing.rs`, `fake_features.rs` |
 
 All timing is tokio virtual time (`#[tokio::test(start_paused = true)]`, `tokio::time::advance`).
@@ -112,10 +120,17 @@ sequence starts again after 1, 2, 4, 8, 16, 30 s.
 | The bytes are never read: they pass through the wrapper `{"v":1,"m":...}` | `service_send_edges.rs`: `message_bytes_pass_through_untouched_even_when_they_look_like_json` |
 | The request is bounded by 45 s; transports are concurrent, so it takes the slowest one, not the sum; a send still pending at 45 s is `unreachable` | `service_send_edges.rs`: `a_slow_transport_does_not_delay_the_others_beyond_its_own_timeout`, `a_send_that_never_finishes_is_unreachable_after_45_seconds`; `service_send_modes.rs`: `transports_run_in_parallel_not_one_after_the_other` (two 30 s transports finish in about 30 s) |
 | Pairing: `pair_start` ttl 1 to 604800; `pair_accept` gives `{p2p, inviter id}`; the new contact is `restricted` and uses the friends topic only; a wrong or used pairing is `friends.pair-rejected`; a down daemon is `friends.unavailable` | `service_pair.rs` (all six) |
-| `friend.forgetPeer` removes only a peer whose role is exactly `restricted`; anything else is `removed: false`; a daemon without config versions removes nothing; a removed peer leaves the `peerSeen` scope | `service_forget.rs`; `daemon_forget.rs`; `wire_forget.rs` |
+| `friend.forgetPeer` removes only a peer whose role is exactly `restricted`; anything else is `removed: false`; a daemon without config versions removes nothing and answers `friends.unavailable`; a removed peer leaves the `peerSeen` scope | `service_forget.rs`; `daemon_forget.rs`; `wire_forget.rs` |
 | The check and the removal are one step: an edit in between is `Stale` and the role is read again (3 tries); forgets and `pair_accept` run one at a time | `service_forget_races.rs` |
+| Every failure that may leave the peer trusted answers `friends.unavailable` and is retried after 5, 30, 60, 300, 900, 1800 s and at each session start, until removed, gone, paired again or not `restricted` | `service_forget_retry.rs` |
 | A removal is held back while messages are queued for the peer, and made by the same check once they are delivered, expired or cancelled; a role change or a new pairing ends it; over the caps the peer is removed at once | `service_forget_deferred.rs` |
-| Held back removals survive a restart; the store is replaced atomically, and a corrupt or oversize one is set aside | `service_forget_restart.rs`; `forget_store.rs` |
+| `cause: block` (also no cause) cancels the queued messages and removes at once, never `deferred`; a failed cancel does not stop it, and a retry cancels again | `service_forget_block.rs`; `wire_forget.rs` |
+| While a record exists nothing is sent or queued to the peer, its messages do not reach core and it gets no `peerSeen`, until it is removed or paired again | `service_forget_pending.rs` |
+| A forget is recorded as its line is read: `$/cancel`, `shutdown`, the slot queue, `friends.busy`, the peer lock or a daemon read lose nothing | `wire_forget_drop.rs` |
+| Accepting the invite of a peer with a record removes it first (restricted only), or answers `friends.unavailable` and keeps the record; a retry that learns of a new pairing removes nothing | `service_forget_repair.rs` |
+| Records are retried although the topics or the subscription are refused | `service_forget_sessions.rs` |
+| Records survive a restart; the store is replaced atomically, a corrupt or oversize one is set aside, at most 1024 records are loaded, and a cancel that could not be written is written later | `service_forget_restart.rs`; `forget_store.rs`; `service_forget_store_safety.rs` |
+| A constant stream of events starves neither rechecks, retries nor the state re-send | `service_event_fairness.rs` |
 | Startup registers `lapis.friends` (restricted, full, admin) and `lapis.friends.own` (full, admin) before it subscribes, only with app messages; a failure is retried 1, 2, 4 s | `service_start.rs`: `startup_registers_both_topics_with_the_right_roles`, `startup_without_app_messages_registers_nothing`, `a_topic_failure_is_retried_with_backoff_in_virtual_time` |
 | `friend.transportIds` only when the local id is new; a lost connection never sends an empty set; a reconnect registers the topics again | `service_start.rs`: `startup_sends_transport_ids_with_the_local_device_id`, `transport_ids_are_not_resent_when_unchanged_after_a_reconnect`, `transport_ids_change_when_the_daemon_identity_changes`, `transport_ids_are_never_emptied_by_a_lost_connection`, `a_lost_connection_reconnects_with_backoff_and_registers_the_topics_again` |
 | Stopping leaves both topics registered (v0.2.0 A2); the subscription ends, so a sender gets `no receiver` | `service_start.rs`: `stop_leaves_both_topics_registered_and_senders_get_no_receiver` |
@@ -154,8 +169,12 @@ The lapis-p2p side, in this crate:
   `app.denied` and map them to `ChannelEvent`. **Omit the `topics` member of
   `v1.events.subscribe` when the filter is empty, and when the daemon lacks `app.messages`**
   (never send an empty list).
-- [ ] `src/daemon/app.rs`: `queued_ids` becomes `v1.app.pending {peer}` giving the queued ids (until
-  then a daemon with app messages has nothing of ours queued).
+- [ ] `src/daemon/app.rs`: `queued_ids` becomes `v1.app.pending {peer}` giving the queued ids, filtered
+  to the topics `lapis.friends` and `lapis.friends.own` (other apps share the queue), and
+  `cancel_queued` becomes `v1.app.cancel {id}` with an unknown id as `Ok` (until then a daemon with
+  app messages has nothing of ours queued).
+- [ ] If lapis-p2p adds a way to refuse (nack or deny) a received message, use it for the messages
+  of a peer whose forget is not finished (today they are acknowledged and dropped).
 - [ ] `src/daemon/peers.rs`: read `peers.Status.lastSeenAt` into `PeerInfo::last_seen_at_ms`.
 - [ ] `src/daemon/pairing.rs`: send `intent: contact` once the pairing-intent capability exists
   (strict decoding refuses it before).

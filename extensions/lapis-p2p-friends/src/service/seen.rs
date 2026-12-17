@@ -2,7 +2,8 @@
 //!
 //! Scope (decision Q8): peers named in a send, received from or accepted through a pairing in
 //! this process life, plus every peer whose role is `full` or `admin` (own devices). A snapshot
-//! of every in-scope peer is sent at the start of each session; afterwards only changes.
+//! of every in-scope peer is sent at the start of each session; afterwards only changes. A
+//! peer whose forget is not finished is neither added nor reported.
 
 use super::state::Reported;
 use super::{Notification, Shared};
@@ -13,7 +14,13 @@ use crate::contract::TransportId;
 impl<C: AppChannel, P: Pairing> Shared<C, P> {
     /// Adds `peer` to the scope and, when its state is known, reports it.
     pub(super) fn track(&self, peer: &PeerId, known: Option<(bool, Option<u64>)>) {
-        self.lock_state().scope.insert(peer.clone());
+        {
+            let mut state = self.lock_state();
+            if state.is_pending(peer) {
+                return;
+            }
+            state.scope.insert(peer.clone());
+        }
         if let Some((online, last_seen)) = known {
             self.report(peer, online, last_seen);
         }
@@ -25,6 +32,9 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
     pub(super) fn report(&self, peer: &PeerId, online: bool, last_seen: Option<u64>) {
         {
             let state = self.lock_state();
+            if state.is_pending(peer) {
+                return;
+            }
             if let Some(previous) = state.reported.get(peer) {
                 let same_time = last_seen.is_none() || previous.last_seen_at_ms == last_seen;
                 if previous.online == online && same_time {

@@ -2,6 +2,7 @@
 //! the fake network (paused time only).
 #![allow(dead_code)]
 
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use lapis_p2p_friends::channel::{AppChannel, Role, TopicSpec};
@@ -28,6 +29,44 @@ pub struct HostSim {
     logs: Arc<Mutex<Vec<String>>>,
     task: Option<JoinHandle<std::io::Result<()>>>,
     next_id: i64,
+    state_dir: Option<PathBuf>,
+}
+
+type Lines = Arc<Mutex<Vec<String>>>;
+
+/// `serve()` on new pipes: its input, the lines it writes and its task.
+fn run(
+    spy: &Spy,
+    me: &FakeNode,
+    logs: &Lines,
+    not_configured: Option<String>,
+    state_dir: Option<PathBuf>,
+) -> (DuplexStream, Lines, JoinHandle<std::io::Result<()>>) {
+    let (host_out, sidecar_in) = duplex(4 * 1024 * 1024);
+    let (sidecar_out, host_in) = duplex(4 * 1024 * 1024);
+    let sink = logs.clone();
+    let deps = WireDeps {
+        channel: spy.clone(),
+        pairing: me.clone(),
+        log: Arc::new(move |line| sink.lock().unwrap().push(line.to_owned())),
+        not_configured,
+        state_dir,
+    };
+    let task = tokio::spawn(serve(sidecar_in, sidecar_out, deps));
+    let lines: Lines = Arc::default();
+    let store = lines.clone();
+    tokio::spawn(async move {
+        let mut reader = BufReader::new(host_in);
+        let mut line = String::new();
+        loop {
+            line.clear();
+            match reader.read_line(&mut line).await {
+                Ok(0) | Err(_) => break,
+                Ok(_) => store.lock().unwrap().push(line.clone()),
+            }
+        }
+    });
+    (host_out, lines, task)
 }
 
 /// A world like the service rig's: `friend` (restricted) and `own` (full) paired with `me`,
@@ -48,41 +87,33 @@ fn world() -> (FakeNet, FakeNode, FakeNode, FakeNode, FakeNode) {
 impl HostSim {
     /// `serve()` is running; nothing was sent yet.
     pub fn new() -> Self {
-        Self::with(None)
+        Self::with(None, None)
     }
 
     pub fn not_configured(why: &str) -> Self {
-        Self::with(Some(why.to_owned()))
+        Self::with(Some(why.to_owned()), None)
     }
 
-    fn with(not_configured: Option<String>) -> Self {
+    pub fn with_state_dir(dir: &Path) -> Self {
+        Self::with(None, Some(dir.to_path_buf()))
+    }
+
+    /// The sidecar process starts again (same daemon, same data directory) after it has
+    /// returned; nothing was sent to it yet.
+    pub fn restart(&mut self) {
+        assert!(self.task.is_none(), "shut it down first");
+        let dir = self.state_dir.clone();
+        let (input, lines, task) = run(&self.spy, &self.me, &self.logs, None, dir);
+        self.input = Some(input);
+        self.lines = lines;
+        self.task = Some(task);
+    }
+
+    fn with(not_configured: Option<String>, state_dir: Option<PathBuf>) -> Self {
         let (net, me, friend, friend2, own) = world();
-        let (host_out, sidecar_in) = duplex(4 * 1024 * 1024);
-        let (sidecar_out, host_in) = duplex(4 * 1024 * 1024);
-        let logs: Arc<Mutex<Vec<String>>> = Arc::default();
-        let sink = logs.clone();
+        let logs: Lines = Arc::default();
         let spy = Spy::new(me.clone());
-        let deps = WireDeps {
-            channel: spy.clone(),
-            pairing: me.clone(),
-            log: Arc::new(move |line| sink.lock().unwrap().push(line.to_owned())),
-            not_configured,
-            state_dir: None,
-        };
-        let task = tokio::spawn(serve(sidecar_in, sidecar_out, deps));
-        let lines: Arc<Mutex<Vec<String>>> = Arc::default();
-        let store = lines.clone();
-        tokio::spawn(async move {
-            let mut reader = BufReader::new(host_in);
-            let mut line = String::new();
-            loop {
-                line.clear();
-                match reader.read_line(&mut line).await {
-                    Ok(0) | Err(_) => break,
-                    Ok(_) => store.lock().unwrap().push(line.clone()),
-                }
-            }
-        });
+        let (input, lines, task) = run(&spy, &me, &logs, not_configured, state_dir.clone());
         Self {
             net,
             me,
@@ -90,11 +121,12 @@ impl HostSim {
             friend2,
             own,
             spy,
-            input: Some(host_out),
+            input: Some(input),
             lines,
             logs,
             task: Some(task),
             next_id: 1,
+            state_dir,
         }
     }
 

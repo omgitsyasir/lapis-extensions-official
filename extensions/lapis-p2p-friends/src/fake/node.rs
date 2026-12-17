@@ -111,6 +111,13 @@ impl AppChannel for FakeNode {
             .collect())
     }
 
+    async fn cancel_queued(&self, id: &str) -> Result<(), ChannelError> {
+        match self.cancel(id) {
+            Ok(()) | Err(SendError::NotFound(_)) => Ok(()),
+            Err(_) => Err(ChannelError::Unavailable),
+        }
+    }
+
     async fn set_topic(&self, spec: TopicSpec) -> Result<(), ChannelError> {
         let mut w = lock(&self.shared);
         let node = up_mut(&mut w, &self.id)?;

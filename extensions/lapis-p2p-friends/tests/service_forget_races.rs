@@ -7,7 +7,6 @@ mod support;
 use lapis_p2p_friends::channel::{AppChannel, Pairing, Role};
 use lapis_p2p_friends::contract::pair::PairAcceptParams;
 use lapis_p2p_friends::fake::RaceEdit;
-use lapis_p2p_friends::service::MAX_CAS_ATTEMPTS;
 use support::rig::*;
 use support::*;
 
@@ -71,22 +70,6 @@ async fn a_peer_unpaired_between_check_and_remove_answers_removed_false() {
     assert_eq!(friend_role(&rig).await, None);
     // Stale first, then the second look finds nobody: no second removal.
     assert_eq!(rig.spy.removal_calls(), (2, 1));
-}
-
-#[tokio::test(start_paused = true)]
-async fn three_stale_versions_in_a_row_give_up_with_removed_false() {
-    let rig = Rig::started().await;
-    for n in 0..MAX_CAS_ATTEMPTS {
-        let other = pid(&format!("OTHER-000{n}"));
-        rig.net
-            .race_next_remove(&rig.me, &rig.friend, RaceEdit::AddPeer(other));
-    }
-    let result = rig.service.forget_peer(forget(&rig.friend)).await.unwrap();
-    assert!(!result.removed);
-    assert_eq!(friend_role(&rig).await, Some(Role::restricted()));
-    assert_eq!(rig.spy.removal_calls(), (3, 3));
-    let lines = rig.log_lines();
-    assert!(lines.iter().any(|l| l.contains("kept changing")));
 }
 
 #[tokio::test(start_paused = true)]

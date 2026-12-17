@@ -109,3 +109,19 @@ async fn without_cas_the_role_snapshot_is_unsupported() {
         .roles
         .contains_key(t.b.id()));
 }
+
+#[tokio::test(start_paused = true)]
+async fn cancel_queued_of_an_unknown_id_is_ok() {
+    let t = Trio::new();
+    t.net.set_online(&t.b, false);
+    let sent =
+        t.a.send(t.b.id(), TOPIC, payload("x"), queued(Some(120)))
+            .await
+            .unwrap();
+    assert_eq!(t.a.cancel_queued("nothing").await, Ok(()));
+    assert_eq!(t.a.queued_ids(t.b.id()).await.unwrap(), [sent.id.as_str()]);
+    assert_eq!(t.a.cancel_queued(&sent.id).await, Ok(()));
+    assert!(t.a.queued_ids(t.b.id()).await.unwrap().is_empty());
+    // Gone already: still fine.
+    assert_eq!(t.a.cancel_queued(&sent.id).await, Ok(()));
+}

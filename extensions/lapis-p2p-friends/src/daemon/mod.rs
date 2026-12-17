@@ -2,7 +2,8 @@
 //!
 //! Today's daemon gives the real local id, capability probe, peers with roles and online state,
 //! peer events, reconnect and pairing. App messages (`v1.app.*`) are not shipped, so
-//! `set_topic`, `remove_topic`, `send` and `queued_ids` are gated stubs (see `app.rs`).
+//! `set_topic`, `remove_topic`, `send`, `queued_ids` and `cancel_queued` are gated stubs (see
+//! `app.rs`).
 //!
 //! The daemon client is blocking (`std` threads and channels), so every call runs on
 //! `spawn_blocking` and the event connection is bridged by one reader thread. The connection
@@ -234,6 +235,10 @@ impl AppChannel for DaemonChannel {
 
     async fn queued_ids(&self, peer: &PeerId) -> Result<Vec<String>, ChannelError> {
         self.app_queued_ids(peer).await
+    }
+
+    async fn cancel_queued(&self, id: &str) -> Result<(), ChannelError> {
+        self.app_cancel_queued(id).await
     }
 
     async fn set_topic(&self, spec: TopicSpec) -> Result<(), ChannelError> {

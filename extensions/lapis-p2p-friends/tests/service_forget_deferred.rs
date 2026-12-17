@@ -7,6 +7,7 @@ use lapis_p2p_friends::channel::{AppChannel, Pairing, Role};
 use lapis_p2p_friends::contract::forget::ForgetPeerResult;
 use lapis_p2p_friends::contract::mapping::TransportState;
 use lapis_p2p_friends::contract::pair::PairAcceptParams;
+use lapis_p2p_friends::contract::topics::TOPIC_FRIENDS;
 use lapis_p2p_friends::fake::FakeNode;
 use support::rig::*;
 use support::*;
@@ -44,7 +45,7 @@ async fn queue_for(rig: &Rig, node: &FakeNode, ttl: u64) -> String {
 }
 
 async fn forget_of(rig: &Rig, node: &FakeNode) -> ForgetPeerResult {
-    rig.service.forget_peer(forget(node)).await.unwrap()
+    rig.service.forget_peer(forget_remove(node)).await.unwrap()
 }
 
 /// A started rig whose friend has one queued message of `ttl` seconds and was then forgotten.
@@ -89,7 +90,18 @@ async fn the_deferred_peer_is_removed_once_its_queued_message_expires() {
 #[tokio::test(start_paused = true)]
 async fn a_message_queued_after_forget_does_not_extend_the_deferral() {
     let (rig, _) = held_back(90).await;
-    let later = queue_for(&rig, &rig.friend, 10_000).await;
+    // `friend.send` refuses a pending peer: queued at the daemon, as a send in flight would be.
+    let later = rig
+        .me
+        .send(
+            rig.friend.id(),
+            TOPIC_FRIENDS,
+            payload("late"),
+            queued(Some(10_000)),
+        )
+        .await
+        .unwrap()
+        .id;
     assert_eq!(forget_of(&rig, &rig.friend).await, HELD_BACK);
     advance(91).await;
     assert_eq!(role_of(&rig, &rig.friend).await, None);
@@ -123,7 +135,8 @@ async fn a_deferred_peer_paired_again_cancels_the_deferral() {
     advance(130).await;
     assert_eq!(role_of(&rig, &rig.friend).await, Some(Role::restricted()));
 
-    // The friend accepts this device's invite: only the daemon's event says so.
+    // The friend removed this device and accepts its invite: only the daemon's event says so.
+    rig.net.remove_peer(&rig.friend, &rig.me);
     let id = queue_for(&rig, &rig.friend, 3600).await;
     assert_eq!(forget_of(&rig, &rig.friend).await, HELD_BACK);
     let code = rig.me.pair_start(600).await.unwrap();
@@ -132,7 +145,8 @@ async fn a_deferred_peer_paired_again_cancels_the_deferral() {
     rig.me.cancel(&id).unwrap();
     advance(130).await;
     assert_eq!(role_of(&rig, &rig.friend).await, Some(Role::restricted()));
-    assert_eq!(rig.spy.removal_calls().1, 0);
+    // Only the removal made before pairing in the first half.
+    assert_eq!(rig.spy.removal_calls().1, 1);
 }
 
 #[tokio::test(start_paused = true)]

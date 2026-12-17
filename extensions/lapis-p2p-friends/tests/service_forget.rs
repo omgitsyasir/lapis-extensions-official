@@ -30,6 +30,7 @@ fn named(kind: &str, id: &str) -> ForgetPeerParams {
             kind: kind.into(),
             id: id.into(),
         },
+        cause: Default::default(),
     }
 }
 
@@ -143,16 +144,26 @@ async fn forget_with_the_daemon_down_is_unavailable_and_retryable() {
         .unwrap_err();
     assert_eq!(err.code, ErrorCode::Unavailable);
     assert_eq!(err.data()["retryable"], true);
+    // The session sees the loss and waits for its backoff.
+    settle().await;
     rig.net.restore_connection(&rig.me);
     assert_eq!(role_of(&rig, &rig.friend).await, Some(Role::restricted()));
+    // The next session makes the removal.
+    advance(2).await;
+    assert_eq!(role_of(&rig, &rig.friend).await, None);
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_daemon_without_config_versions_removes_nothing() {
+async fn a_daemon_without_config_versions_removes_nothing_and_answers_retryable_unavailable() {
     let rig = Rig::started().await;
     rig.net.set_config_cas(&rig.me, false);
-    let result = rig.service.forget_peer(forget(&rig.friend)).await.unwrap();
-    assert_eq!(result, NOT_REMOVED);
+    let err = rig
+        .service
+        .forget_peer(forget(&rig.friend))
+        .await
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Unavailable);
+    assert_eq!(err.data()["retryable"], true);
     assert_eq!(rig.spy.removal_calls(), (1, 0));
     assert_eq!(role_of(&rig, &rig.friend).await, Some(Role::restricted()));
     let lines = rig.log_lines();
