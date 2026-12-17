@@ -1,9 +1,12 @@
 //! The `lapis-sync` share is never served to a peer that is not `full` or `admin`: an entry
 //! opened through `allow` or `allowAllTrusted` is closed at open and before every pass, and
-//! a share that cannot be closed is `group.config`. A opens the store, B is `full`, C is
-//! `restricted`.
+//! a share that cannot be closed is `group.config`. So is an open share of another name over
+//! the sync folder (`overlap`). A opens the store, B is `full`, C is `restricted`.
 
 mod support;
+
+#[path = "group_share_guard/overlap.rs"]
+mod overlap;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -190,7 +193,8 @@ fn an_open_share_that_cannot_be_closed_takes_no_new_data() {
 #[test]
 fn a_repair_keeps_the_other_members_and_shares() {
     let mut w = world();
-    let games = json!({"name": "games", "path": root(&w).to_str().unwrap(),
+    // Open, but elsewhere: a share over the sync folder is refused (see `overlap`).
+    let games = json!({"name": "games", "path": w.data(1).to_str().unwrap(),
         "allow": [C], "allowAllTrusted": true});
     let ours = json!({"name": "lapis-sync", "path": root(&w).to_str().unwrap(),
         "allow": [C], "allowAllTrusted": true, "comment": "kept"});

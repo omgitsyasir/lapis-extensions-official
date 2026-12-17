@@ -28,6 +28,7 @@
   },
   "remote": {
     "protocol": 1,
+    "encryption": "endToEnd",
     "instanceSchema": {
       "type": "object",
       "properties": {}

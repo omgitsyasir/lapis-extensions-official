@@ -3,7 +3,7 @@
 
 use lapis_domain::{
     check_config_schema, validate_config, ExtensionFile, ExtensionKind, ExtensionManifest,
-    SCHEMA_VERSION,
+    RemoteEncryption, SCHEMA_VERSION,
 };
 use lapis_p2p_sync::config::address_from;
 use serde_json::{json, Value};
@@ -35,6 +35,7 @@ fn templates_are_exact() {
             "configSchema": m["configSchema"].clone(),
             "remote": {
                 "protocol": 1,
+                "encryption": "endToEnd",
                 "instanceSchema": {"type": "object", "properties": {}},
                 "maxInstances": 1,
                 "maxBlobBytes": 268435456,
@@ -56,28 +57,46 @@ fn templates_are_exact() {
     );
 }
 
-/// Read the way a beta.11 host reads the packed manifest, with the `files` that
-/// `lapis-extpack` adds stood in by one entry per entry point.
+/// The packed manifest as a beta.11 host reads it, with the `files` that `lapis-extpack`
+/// adds stood in by one entry per entry point.
+fn packed(text: &str) -> ExtensionManifest {
+    let mut m = ExtensionManifest::from_json(text.as_bytes()).unwrap();
+    m.files = m
+        .entry_points
+        .iter()
+        .map(|p| ExtensionFile {
+            path: p.clone(),
+            size: 0,
+            blake3: "0".repeat(64),
+        })
+        .collect();
+    m
+}
+
 #[test]
 fn the_host_reads_the_templates() {
     for (platform, text) in [("windows", WINDOWS), ("linux", LINUX)] {
-        let mut m = ExtensionManifest::from_json(text.as_bytes()).unwrap();
+        let m = packed(text);
         assert_eq!(m.schema_version, SCHEMA_VERSION);
         assert_eq!(m.kind, ExtensionKind::Remote);
         assert_eq!(m.platforms, [platform]);
-        m.files = m
-            .entry_points
-            .iter()
-            .map(|p| ExtensionFile {
-                path: p.clone(),
-                size: 0,
-                blake3: "0".repeat(64),
-            })
-            .collect();
         m.validate().unwrap();
         let remote = m.remote.as_ref().unwrap();
         assert_eq!(remote.blob_limit(), 256 * 1024 * 1024);
         assert_eq!(remote.max_instances, Some(1));
+        assert_eq!(remote.encryption, RemoteEncryption::EndToEnd);
+        assert!(remote.datasets.is_none());
+    }
+}
+
+/// `identity` comes with `endToEnd`; a manifest that also lists it is refused.
+#[test]
+fn private_dataset_lists_are_refused() {
+    for text in [WINDOWS, LINUX] {
+        let mut v = parsed(text);
+        v["remote"]["datasets"] = json!(["identity"]);
+        let error = packed(&v.to_string()).validate().unwrap_err().to_string();
+        assert!(error.contains("remote.datasets can't list"), "{error}");
     }
 }
 

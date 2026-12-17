@@ -34,6 +34,17 @@ and pulls nothing when the repair fails
 itself, so a change made between two checks is served until the next one. The host must never
 add peers to the `allow` list of `lapis-sync`.
 
+No other share may open the same folder: if an open share of another name covers the
+`lapis-sync` folder or lies inside it, the sidecar fails with `group.config`, names that share
+and leaves it unchanged. What is already in the folder stays readable through that share until
+the host closes or moves it.
+
+The manifest declares `remote.encryption` `endToEnd` ([manifest.md](manifest.md#the-remote-section)),
+so core also pushes the private datasets (`identity` in core 0.1.0-beta.11) to this remote.
+Every `full` or `admin` peer receives them: the host must give these roles only to the user's
+own devices. Friends stay `restricted`, and a `restricted` peer cannot read the sync data. On
+each device the data is stored as plaintext.
+
 ### Security fix in 0.1.1-beta.1
 
 0.1.0-beta.1 and 0.1.0-beta.2 accepted an existing `lapis-sync` share when only its path

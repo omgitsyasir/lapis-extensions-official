@@ -119,8 +119,24 @@ values only take access away, so that share becomes narrower, never wider, and n
 path changes. If `lapis-sync` is then still open, the call fails and the next one repairs
 it. `config.replace` is never used, and access is never widened.
 
-A share that was open between two checks was served in that time. The host must never add
-peers to the `allow` list of `lapis-sync` or set its `allowAllTrusted`.
+**Other shares.** An open share of another name whose path is our share folder, a folder
+above it (such as the data folder) or anything inside it would serve the same files. After
+`lapis-sync` itself is in order, such a share is [`group.config`](#groupconfig), with the
+same effect as above (nothing more is published, sent or pulled). The message names it; it is
+never changed, so the host must close or move it. An `allow` or `allowAllTrusted` value of an
+unexpected type counts as open. Closed shares and shares elsewhere are ignored, as is a path
+that is not absolute (the daemon does not serve one). Paths are compared by whole folder
+names, after links are followed (both with `..` resolved by the system and removed by name),
+ignoring trailing separators, and on Windows also the letter case, `/` against `\` and the
+`\\?\` prefix. Not recognised as the same folder: a network (UNC) path to a local folder, a
+Linux bind mount, and a hard link to a single share file elsewhere. Only the path of each
+share is compared: a link or junction somewhere inside another share that leads into the
+folder is not looked for.
+
+A share that was open between two checks was served in that time, and files already in the
+folder stay readable through an overlapping share until it is closed. The host must never add
+peers to the `allow` list of `lapis-sync` or set its `allowAllTrusted`, and must not share the
+data folder or a folder above it.
 
 ## Membership
 
@@ -454,7 +470,8 @@ other bytes.
 **Example** `group.config: share lapis-sync points somewhere else (["/elsewhere"])`
 
 **Notes** Share `lapis-sync` exists with another path, or `shares` is not a list, or the
-share is open to peers that are not members and could not be closed (see
+share is open to peers that are not members and could not be closed, or an open share of
+another name covers the `lapis-sync` folder or lies inside it (the message names it) (see
 [Share registration](#share-registration)).
 
 ### `group.io`
