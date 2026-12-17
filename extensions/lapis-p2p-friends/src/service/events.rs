@@ -5,7 +5,7 @@
 //! [`RECHECK_EVERY`], due ones at their retry time, one per turn) and writes what the store
 //! still lacks. Events come first, but after [`MAX_EVENT_BURST`] in a row one housekeeping
 //! pass runs, so a constant stream of events starves nothing. A running retry takes the events
-//! that have arrived before each step, so that a new pairing ends it in time.
+//! that have arrived before each step, so that a new pairing ends a removal (not a block) in time.
 
 use std::collections::VecDeque;
 
@@ -161,7 +161,7 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
     ) {
         while let Ok(event) = events.try_recv() {
             match event {
-                ChannelEvent::Paired(peer) => self.drop_pending(&peer),
+                ChannelEvent::Paired(peer) => self.drop_removal(&peer),
                 other => held.push_back(other),
             }
         }
@@ -179,7 +179,7 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                     waiting.push_back(device_id);
                 }
             }
-            ChannelEvent::Paired(peer) => self.drop_pending(&peer),
+            ChannelEvent::Paired(peer) => self.drop_removal(&peer),
             // `Lost` ends the loop before it gets here.
             ChannelEvent::Denied { .. } | ChannelEvent::Lost => {}
         }

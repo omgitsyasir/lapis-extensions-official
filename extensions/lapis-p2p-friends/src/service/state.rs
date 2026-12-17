@@ -34,6 +34,8 @@ pub struct State {
     pub retry: BTreeMap<PeerId, (u32, Instant)>,
     /// `friend.forgetPeer` requests read and not yet answered or dropped, per peer.
     pub asked: BTreeMap<PeerId, u32>,
+    /// `friend.forgetPeer` blocks asked in this process life, per peer.
+    pub blocks_asked: BTreeMap<PeerId, u64>,
     /// The records on disk are older than those here.
     pub store_dirty: bool,
     /// The log already says that held back forgets are in memory only.
@@ -62,6 +64,7 @@ impl State {
             pending: Records::new(),
             retry: BTreeMap::new(),
             asked: BTreeMap::new(),
+            blocks_asked: BTreeMap::new(),
             store_dirty: false,
             memory_noted: false,
         }

@@ -20,6 +20,7 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
+use super::forget_records::Hold;
 use super::forget_retry::{is_contact, Checked};
 use super::{Service, Shared};
 use crate::channel::{AppChannel, ChannelError, Pairing, PeerId, RemoveError};
@@ -95,6 +96,10 @@ struct Asked<C, P> {
 impl<C, P> Asked<C, P> {
     fn record(shared: Arc<Shared<C, P>>, peer: PeerId, cause: Cause) -> Self {
         *shared.lock_state().asked.entry(peer.clone()).or_default() += 1;
+        if cause == Cause::Block {
+            let mut state = shared.lock_state();
+            *state.blocks_asked.entry(peer.clone()).or_default() += 1;
+        }
         shared.record_due(&peer, cause);
         Self {
             shared,
@@ -147,38 +152,6 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         }
     }
 
-    /// Before `peer` is paired again (the daemon refuses a device it still trusts): a forget
-    /// that is not finished is made now, through the same check. The caller holds `peer_ops`.
-    pub(super) async fn lift_forget(&self, peer: &PeerId) -> Result<(), FriendsError> {
-        let Some(record) = self.record_of(peer) else {
-            return Ok(());
-        };
-        let failed = || {
-            FriendsError::unavailable("the old pairing could not be removed yet; try again shortly")
-        };
-        let snapshot = self.channel.role_snapshot().await.map_err(|e| {
-            self.log_failure(&e);
-            failed()
-        })?;
-        if record.cause == Cause::Block && is_contact(&snapshot, peer) {
-            self.cancel_queued_for(peer).await;
-        }
-        match self.check_and_remove(peer, snapshot, &mut || false).await {
-            Ok(Checked::KeptChanging) => {
-                self.log("friend.pairAccept: nothing was removed: the config kept changing");
-                Err(failed())
-            }
-            Ok(_) => {
-                self.drop_pending(peer);
-                Ok(())
-            }
-            Err(e) => {
-                self.log_failure(&e);
-                Err(failed())
-            }
-        }
-    }
-
     /// Check, then remove or hold back. The caller holds `peer_ops`. `ended` says whether the
     /// record this run works for is gone (paired again); it is asked before every step that
     /// changes something.
@@ -206,12 +179,8 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         if ended() {
             return Outcome::NotRemoved;
         }
-        if cause == Cause::Block {
-            // Recorded first: nothing goes to or comes from the peer from here on, and a
-            // request that is dropped half way is retried.
-            self.hold_off(peer);
-            self.cancel_queued_for(peer).await;
-        } else {
+        let mut block = cause == Cause::Block;
+        if !block {
             let queued = match self.queued_for(peer).await {
                 Ok(queued) => queued,
                 Err(e) => return self.read_failed(&e),
@@ -227,17 +196,29 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                     if ended() {
                         return Outcome::NotRemoved;
                     }
-                    if !queued.is_empty() && self.defer(peer, queued) {
-                        return Outcome::Deferred;
+                    if !queued.is_empty() {
+                        match self.defer(peer, queued) {
+                            Hold::Kept => return Outcome::Deferred,
+                            // Asked while this removal ran: it goes on as a block.
+                            Hold::Blocked => block = true,
+                            Hold::Refused => {}
+                        }
                     }
                 }
             }
+        }
+        if block {
+            // Recorded first: nothing goes to or comes from the peer from here on, and a
+            // request that is dropped half way is retried.
+            self.hold_off(peer);
+            self.cancel_queued_for(peer).await;
         }
         match self.check_and_remove(peer, snapshot, ended).await {
             Ok(Checked::Ended) => return Outcome::NotRemoved,
             Ok(Checked::Removed) => {
                 // After the removal: a crash in between leaves a record that the next look
                 // drops.
+                self.cancel_late_block(peer, block).await;
                 self.drop_pending(peer);
                 return Outcome::Removed;
             }
@@ -251,6 +232,13 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         Outcome::Failed
     }
 
+    /// After a removal: a block asked while it ran still cancels.
+    pub(super) async fn cancel_late_block(&self, peer: &PeerId, cancelled: bool) {
+        if !cancelled && self.is_blocked(peer) {
+            self.cancel_queued_for(peer).await;
+        }
+    }
+
     fn nothing_to_remove(&self, peer: &PeerId) -> Outcome {
         self.drop_pending(peer);
         Outcome::NotRemoved
@@ -261,7 +249,7 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         Outcome::Failed
     }
 
-    fn log_failure(&self, error: &RemoveError) {
+    pub(super) fn log_failure(&self, error: &RemoveError) {
         match error {
             RemoveError::Unsupported => self
                 .log("friend.forgetPeer: nothing was removed: lapis-p2p v0.2.0 or later is needed"),
@@ -271,7 +259,7 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
 
     /// Cancels what is queued for `peer`. A failure never stops the removal: a removed peer
     /// gets no connection, and a retry cancels again.
-    async fn cancel_queued_for(&self, peer: &PeerId) {
+    pub(super) async fn cancel_queued_for(&self, peer: &PeerId) {
         let queued = match self.queued_for(peer).await {
             Ok(queued) => queued,
             Err(e) => return self.log_not_cancelled(&e),

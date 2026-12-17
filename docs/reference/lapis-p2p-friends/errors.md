@@ -233,7 +233,7 @@ reasons.
 
 **Result** n/a
 
-**Errors** Method not found: a request whose method is none of `initialize`, `status`, `friend.send`, `friend.pairStart`, `friend.pairAccept`. No `data`. Unknown notifications are ignored, never answered.
+**Errors** Method not found: a request whose method is none of `initialize`, `status`, `friend.send`, `friend.pairStart`, `friend.pairAccept`, `friend.forgetPeer`. No `data`. Unknown notifications are ignored, never answered.
 
 **Events** n/a
 

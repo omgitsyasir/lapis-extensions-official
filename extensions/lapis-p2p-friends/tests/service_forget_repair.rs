@@ -1,13 +1,13 @@
 //! A new pairing of a peer whose forget is not finished. Accepting the peer's invite removes it
-//! first (the daemon refuses a device it still trusts); a running retry that learns of a new
-//! pairing removes nothing.
+//! first (the daemon refuses a device it still trusts); a running `remove` retry that learns of
+//! a new pairing removes nothing, a block removes the new pairing.
 
 mod support;
 
 use std::path::Path;
 
 use lapis_p2p_friends::channel::{AppChannel, ChannelError, Pairing, RemoveError, Role};
-use lapis_p2p_friends::contract::forget::ForgetPeerResult;
+use lapis_p2p_friends::contract::forget::{ForgetPeerParams, ForgetPeerResult};
 use lapis_p2p_friends::contract::pair::PairAcceptParams;
 use lapis_p2p_friends::contract::topics::TOPIC_FRIENDS;
 use lapis_p2p_friends::contract::wrapper::encode;
@@ -165,11 +165,11 @@ async fn friend_accepts_my_invite(rig: &Rig) {
     rig.friend.pair_accept(&code).await.unwrap();
 }
 
-/// A block whose removal failed once; the next removal can work.
-async fn retrying() -> (Rig, TempDir) {
+/// A forget whose removal failed once; the next removal can work.
+async fn retrying(asked: fn(&FakeNode) -> ForgetPeerParams) -> (Rig, TempDir) {
     let (rig, dir) = started().await;
     fail_removals(&rig, true);
-    assert!(rig.service.forget_peer(forget(&rig.friend)).await.is_err());
+    assert!(rig.service.forget_peer(asked(&rig.friend)).await.is_err());
     fail_removals(&rig, false);
     settle().await;
     (rig, dir)
@@ -177,7 +177,7 @@ async fn retrying() -> (Rig, TempDir) {
 
 #[tokio::test(start_paused = true)]
 async fn a_retry_at_its_removal_stops_when_the_peer_is_paired_again() {
-    let (rig, dir) = retrying().await;
+    let (rig, dir) = retrying(forget_remove).await;
     let release = rig.spy.hold_removes();
     advance(5).await;
     assert_eq!(rig.spy.removal_calls().1, 2);
@@ -192,7 +192,7 @@ async fn a_retry_at_its_removal_stops_when_the_peer_is_paired_again() {
 
 #[tokio::test(start_paused = true)]
 async fn a_retry_at_its_role_read_stops_when_the_peer_is_paired_again() {
-    let (mut rig, dir) = retrying().await;
+    let (mut rig, dir) = retrying(forget_remove).await;
     rig.net.pair(&rig.me, &rig.friend2);
     let _inbox = rig.listen(&rig.friend2).await;
     let release = rig.spy.hold_snapshots();
@@ -210,4 +210,28 @@ async fn a_retry_at_its_role_read_stops_when_the_peer_is_paired_again() {
     assert_eq!(role_of(&rig, &rig.friend).await, Some(Role::restricted()));
     assert_eq!(recorded(dir.path()), 0);
     assert_eq!(Rig::received(&rig.drain()).len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_block_record_survives_a_paired_event_and_removes_the_new_pairing() {
+    let (rig, dir) = retrying(forget).await;
+    friend_accepts_my_invite(&rig).await;
+    settle().await;
+    assert_eq!(recorded(dir.path()), 1);
+    assert_eq!(role_of(&rig, &rig.friend).await, Some(Role::restricted()));
+    advance(5).await;
+    assert_eq!(role_of(&rig, &rig.friend).await, None);
+    assert_eq!(recorded(dir.path()), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_running_block_retry_is_not_stopped_by_a_paired_event() {
+    let (rig, dir) = retrying(forget).await;
+    let release = rig.spy.hold_removes();
+    advance(5).await;
+    friend_accepts_my_invite(&rig).await;
+    release.send(()).unwrap();
+    settle().await;
+    assert_eq!(role_of(&rig, &rig.friend).await, None);
+    assert_eq!(recorded(dir.path()), 0);
 }

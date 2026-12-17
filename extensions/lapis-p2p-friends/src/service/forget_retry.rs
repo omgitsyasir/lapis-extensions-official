@@ -1,7 +1,7 @@
 //! Looking at the recorded forgets again, and the one removal there is.
 //!
 //! A due record is tried with a growing delay (`RETRY_BACKOFF_SECONDS`) until the peer is
-//! removed, gone, no longer `restricted`, this device itself or paired again. A held back one
+//! removed, gone, no longer `restricted`, this device itself or, for a `remove`, paired again. A held back one
 //! is looked at on events and rechecks. Every record is looked at when a session starts, and a
 //! session that cannot start looks too. A record whose request is still in flight is left alone.
 

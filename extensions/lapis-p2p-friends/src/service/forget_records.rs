@@ -18,6 +18,15 @@ use crate::contract::forget::Cause;
 /// The delays between the tries of a due removal; the last one repeats.
 pub const RETRY_BACKOFF_SECONDS: [u64; 6] = [5, 30, 60, 300, 900, 1800];
 
+/// What became of a removal that was to be held back.
+pub(super) enum Hold {
+    Kept,
+    /// It cannot be kept: remove now.
+    Refused,
+    /// A block is recorded: nothing is held back.
+    Blocked,
+}
+
 /// The delay after `fails` (at least 1) failed tries.
 pub(super) fn retry_delay(fails: u32) -> Duration {
     let last = RETRY_BACKOFF_SECONDS.len() - 1;
@@ -30,12 +39,30 @@ impl<C, P> Shared<C, P> {
         self.lock_state().pending.get(peer).cloned()
     }
 
-    /// Records a held back removal, on disk first when there is a data directory. False when
+    /// How many blocks of `peer` were asked in this process life.
+    pub(super) fn blocks_asked(&self, peer: &PeerId) -> u64 {
+        self.lock_state().blocks_asked.get(peer).map_or(0, |n| *n)
+    }
+
+    pub(super) fn is_blocked(&self, peer: &PeerId) -> bool {
+        let state = self.lock_state();
+        let record = state.pending.get(peer);
+        record.is_some_and(|r| r.cause == Cause::Block)
+    }
+
+    /// Records a held back removal, on disk first when there is a data directory. Refused when
     /// it cannot be kept (over a limit, or not written): the caller then removes now, because
-    /// a lost record would leave the peer trusted.
-    pub(super) fn defer(&self, peer: &PeerId, wait_for: BTreeSet<String>) -> bool {
+    /// a lost record would leave the peer trusted. It never replaces a block.
+    pub(super) fn defer(&self, peer: &PeerId, wait_for: BTreeSet<String>) -> Hold {
         let (kept, note) = {
             let mut state = self.lock_state();
+            if state
+                .pending
+                .get(peer)
+                .is_some_and(|r| r.cause == Cause::Block)
+            {
+                return Hold::Blocked;
+            }
             let held = state.pending.values().filter(|r| r.is_deferred()).count();
             let full = !state.is_pending(peer) && state.pending.len() >= MAX_RECORDS;
             if wait_for.len() > MAX_WAIT_IDS || held >= self.deps.max_deferred || full {
@@ -65,8 +92,10 @@ impl<C, P> Shared<C, P> {
         if kept {
             // The event loop starts its recheck timer.
             self.records_changed.notify_one();
+            Hold::Kept
+        } else {
+            Hold::Refused
         }
-        kept
     }
 
     /// Makes sure a record of `peer` is kept. One that is there keeps what it waits for,
@@ -137,14 +166,25 @@ impl<C, P> Shared<C, P> {
         self.note_unwritten(unwritten);
     }
 
-    /// Ends a record (if any) without removing anything.
+    /// Ends a record (if any) without removing anything: there is nothing to remove, or the
+    /// removal was just made.
     pub(super) fn drop_pending(&self, peer: &PeerId) {
+        self.end_record(peer, |_| true);
+    }
+
+    /// A new pairing ends a removal that is not made yet, never a block.
+    pub(super) fn drop_removal(&self, peer: &PeerId) {
+        self.end_record(peer, |record| record.cause != Cause::Block);
+    }
+
+    fn end_record(&self, peer: &PeerId, ends: fn(&Record) -> bool) {
         let unwritten = {
             let mut state = self.lock_state();
-            state.retry.remove(peer);
-            if state.pending.remove(peer).is_none() {
+            if !state.pending.get(peer).is_some_and(ends) {
                 return;
             }
+            state.retry.remove(peer);
+            state.pending.remove(peer);
             self.persist(&mut state)
         };
         self.note_unwritten(unwritten);
