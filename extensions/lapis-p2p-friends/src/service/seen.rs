@@ -11,6 +11,8 @@
 
 use std::time::Duration;
 
+use tokio::time::Instant;
+
 use super::state::Reported;
 use super::{Notification, Shared};
 use crate::channel::{AppChannel, ChannelError, Pairing, PeerId, PeerInfo};
@@ -190,14 +192,24 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                 state.epoch
             };
             match self.channel.peers().await {
-                Ok(peers) if self.lock_state().epoch == epoch => return Some(peers),
-                Ok(_) => {}
+                Ok(peers) => {
+                    let (recovered, current) = {
+                        let mut state = self.lock_state();
+                        (state.peer_reads.succeeded(), state.epoch == epoch)
+                    };
+                    if recovered {
+                        self.log("the peers can be read again");
+                    }
+                    if current {
+                        return Some(peers);
+                    }
+                }
                 Err(e) => {
-                    self.log(&format!("could not read the peers: {e}"));
+                    if self.lock_state().peer_reads.failed(Instant::now()) {
+                        self.log(&format!("could not read the peers: {e}"));
+                    }
                     if matches!(e, ChannelError::Unavailable) {
                         self.peers_lost();
-                    } else {
-                        self.resync_later();
                     }
                     return None;
                 }

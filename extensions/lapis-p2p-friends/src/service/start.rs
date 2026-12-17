@@ -148,7 +148,12 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         self.lock_state().live = true;
         self.resync_seen().await;
         if !self.lock_state().live {
-            let ended = self.daemon_down(&ChannelError::Unavailable);
+            // A failed peer read has its own, rate-limited line.
+            let ended = if self.lock_state().peer_reads.retry_at().is_some() {
+                self.daemon_gone()
+            } else {
+                self.daemon_down(&ChannelError::Unavailable)
+            };
             return self.give_up(ended).await;
         }
         self.lock_state().ready = app;
@@ -170,6 +175,11 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
 
     fn daemon_down(&self, error: &ChannelError) -> Ended {
         self.log(&format!("the lapis-p2p daemon is not usable: {error}"));
+        self.daemon_gone()
+    }
+
+    /// [`Self::daemon_down`] without the log line.
+    fn daemon_gone(&self) -> Ended {
         self.lock_state().ready = false;
         self.set_status(Status::disconnected(
             ErrorCode::DaemonUnavailable,

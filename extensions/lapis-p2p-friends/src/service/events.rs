@@ -1,7 +1,7 @@
 //! The event loop of a session.
 //!
 //! Besides the daemon's events it sends the state notifications again after the host queue was
-//! full, looks at the recorded forgets (all of them when it starts, the held back ones every
+//! full, reads a peer list that could not be read again (`peer_reads.rs`), looks at the recorded forgets (all of them when it starts, the held back ones every
 //! [`RECHECK_EVERY`], due ones at their retry time, one per turn) and writes what the store
 //! still lacks. Events come first, but after [`MAX_EVENT_BURST`] in a row one housekeeping
 //! pass runs, so a constant stream of events starves nothing. A running retry takes the events
@@ -62,6 +62,7 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                 continue;
             }
             let retry = self.next_retry(&turns.waiting);
+            let reread = self.lock_state().peer_reads.retry_at();
             tokio::select! {
                 // Events first: a pairing that ends a record is handled before the next look.
                 biased;
@@ -82,6 +83,9 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                 }
                 () = sleep_until(retry.unwrap_or_else(Instant::now)), if retry.is_some() => {
                     self.queue_due_retries(&mut turns.waiting);
+                }
+                () = sleep_until(reread.unwrap_or_else(Instant::now)), if reread.is_some() => {
+                    self.resync_seen().await;
                 }
                 () = self.records_changed.notified() => {}
                 () = std::future::ready(()), if !turns.waiting.is_empty() => {
@@ -116,6 +120,10 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         let now = Instant::now();
         if turns.due.is_some_and(|at| at <= now) {
             self.resend_state(turns).await;
+        }
+        let reread = self.lock_state().peer_reads.retry_at();
+        if reread.is_some_and(|at| at <= now) {
+            self.resync_seen().await;
         }
         if turns.tick.is_some_and(|at| at <= now) {
             self.recheck(turns);
