@@ -6,7 +6,8 @@ lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend o
 `lapis-remote-store` and `lapis-p2p-sync` are `Remote` extensions (long-lived sidecars, since
 their 0.1.0-beta.1);
 `lapis-discord` is a `Service` package (0.1.0-beta.2) on the stamped P8 contract, tested
-against core's Service fixtures. Building, testing and the pinned
+against core's Service fixtures. `lapis-p2p-friends` is a `Service` package (0.1.0-beta.1) built
+contract-first on an in-process fake network, not yet released. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
@@ -234,6 +235,22 @@ Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-
 
 Overview, data folders and environment: [lapis-p2p/README.md](lapis-p2p/README.md).
 Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
+
+### lapis-p2p-friends (9 surfaces)
+
+| Category | Surface | Doc |
+| :--- | :--- | :--- |
+| error-code | `friends.bad-request` | [errors.md](lapis-p2p-friends/errors.md#friendsbad-request) |
+| error-code | `friends.too-large` | [errors.md](lapis-p2p-friends/errors.md#friendstoo-large) |
+| error-code | `friends.pair-failed` | [errors.md](lapis-p2p-friends/errors.md#friendspair-failed) |
+| error-code | `friends.pair-rejected` | [errors.md](lapis-p2p-friends/errors.md#friendspair-rejected) |
+| error-code | `friends.unavailable` | [errors.md](lapis-p2p-friends/errors.md#friendsunavailable) |
+| error-code | `p2p.app-messages-missing` | [errors.md](lapis-p2p-friends/errors.md#p2papp-messages-missing) |
+| error-code | `p2p.daemon-not-configured` | [errors.md](lapis-p2p-friends/errors.md#p2pdaemon-not-configured) |
+| error-code | `p2p.daemon-unavailable` | [errors.md](lapis-p2p-friends/errors.md#p2pdaemon-unavailable) |
+| error-code | `p2p.topics-failed` | [errors.md](lapis-p2p-friends/errors.md#p2ptopics-failed) |
+
+Overview, the channel seam and contract constants: [lapis-p2p-friends/README.md](lapis-p2p-friends/README.md).
 
 ### lapis-p2p-sync (40 surfaces)
 

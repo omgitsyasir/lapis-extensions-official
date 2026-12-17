@@ -4,6 +4,7 @@ members = [
     "extensions/lapis-discord",
     "extensions/lapis-meta-steam",
     "extensions/lapis-p2p",
+    "extensions/lapis-p2p-friends",
     "extensions/lapis-p2p-sync",
     "extensions/lapis-remote-store",
     "tools/docs-check",

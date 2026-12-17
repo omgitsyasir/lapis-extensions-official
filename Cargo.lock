@@ -1720,6 +1720,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "lapis-p2p-friends"
+version = "0.1.0-beta.1"
+dependencies = [
+ "base64 0.22.1",
+ "lapis-domain",
+ "lapis-p2p",
+ "lapis-p2p-friends",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "lapis-p2p-sync"
 version = "0.1.0-beta.2"
 dependencies = [
