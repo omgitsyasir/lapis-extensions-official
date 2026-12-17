@@ -54,6 +54,7 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             match self.channel.remove_peer_if(peer, &snapshot.version).await {
                 Ok(()) => {
                     self.lock_state().forget(peer);
+                    self.report_gone(peer);
                     return Ok(Checked::Removed);
                 }
                 Err(RemoveError::Stale) => {}

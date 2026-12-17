@@ -11,7 +11,7 @@ use std::time::Duration;
 use tokio::sync::watch;
 
 use super::status::{AppMessages, Problem, Status};
-use super::{Notification, Shared};
+use super::{Notification, Shared, RETRY_AFTER};
 use crate::channel::{AppChannel, ChannelError, Pairing, PeerId, Role, TopicSpec};
 use crate::contract::notify::TransportIdsParams;
 use crate::contract::topics::{REGISTRATIONS, TOPIC_FRIENDS, TOPIC_OWN};
@@ -58,7 +58,10 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             let ended = tokio::select! {
                 () = stopped(&mut stop) => return,
                 ended = self.session() => ended,
+                ended = self.resend_while_lost() => ended,
             };
+            // Also after a session that could not start.
+            self.mark_lost();
             if ended == Ended::Lost {
                 fails = 0;
             }
@@ -67,6 +70,18 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             tokio::select! {
                 () = stopped(&mut stop) => return,
                 () = tokio::time::sleep(delay) => {}
+                _ = self.resend_while_lost() => {}
+            }
+        }
+    }
+
+    /// Never returns. While there is no live session, or one hangs after a loss, offline
+    /// reports that found the host queue full are sent again.
+    async fn resend_while_lost(&self) -> Ended {
+        loop {
+            tokio::time::sleep(RETRY_AFTER).await;
+            if !self.lock_state().live {
+                self.report_owed();
             }
         }
     }
@@ -130,7 +145,12 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             };
             self.set_status(Status::connected(AppMessages::Missing, Some(problem)));
         }
-        self.begin_seen().await;
+        self.lock_state().live = true;
+        self.resync_seen().await;
+        if !self.lock_state().live {
+            let ended = self.daemon_down(&ChannelError::Unavailable);
+            return self.give_up(ended).await;
+        }
         self.lock_state().ready = app;
         self.event_loop(&mut events).await;
         self.lock_state().ready = false;

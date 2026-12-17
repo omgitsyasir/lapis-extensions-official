@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use super::forget_retry::{is_contact, Checked};
 use super::{Service, Shared};
-use crate::channel::{AppChannel, PairError, Pairing, PeerId};
+use crate::channel::{AppChannel, ChannelError, PairError, Pairing, PeerId};
 use crate::contract::limits::{check_ttl, MAX_PAIRING_BYTES};
 use crate::contract::pair::{
     invited_peer, PairAcceptParams, PairAcceptResult, PairStartParams, PairStartResult,
@@ -123,13 +123,19 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
 
     /// A new contact: it joins the peerSeen scope and its current state is reported.
     async fn enter_scope(self: Arc<Self>, peer: &PeerId) {
+        let epoch = self.seen_epoch();
         let known = match self.channel.peers().await {
             Ok(peers) => peers
                 .iter()
                 .find(|p| &p.device_id == peer)
                 .map(|p| (p.online, p.last_seen_at_ms)),
-            Err(_) => None,
+            Err(e) => {
+                if matches!(e, ChannelError::Unavailable) {
+                    self.peers_lost();
+                }
+                None
+            }
         };
-        self.track(peer, known);
+        self.track(peer, known, epoch);
     }
 }

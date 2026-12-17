@@ -85,15 +85,15 @@ async fn a_daemon_reconnect_reports_peers_that_connected_or_dropped_meanwhile() 
     settle().await;
     rig.net.set_online(&rig.friend, false);
     rig.net.pair(&rig.me, &rig.friend2);
+    assert_eq!(
+        seen_of(&mut rig),
+        [(FRIEND.to_owned(), false), (OWN.to_owned(), false)]
+    );
     rig.net.restore_connection(&rig.me);
     advance(2).await;
     assert_eq!(
         seen_of(&mut rig),
-        [
-            (FRIEND.to_owned(), false),
-            (FRIEND2.to_owned(), true),
-            (OWN.to_owned(), true)
-        ]
+        [(FRIEND2.to_owned(), true), (OWN.to_owned(), true)]
     );
 }
 
@@ -173,6 +173,13 @@ async fn a_connected_peer_is_reported_once_its_record_ends_without_a_removal() {
     // Promoted: the retry finds nothing to remove.
     rig.net.set_role(&rig.me, &rig.friend, Role::full());
     *rig.spy.remove_error.lock().unwrap() = None;
+    settle().await;
+    assert!(seen_of(&mut rig).is_empty(), "still pending");
+    // Offline is owed even while pending; online is not said again.
+    rig.net.set_online(&rig.friend, false);
+    settle().await;
+    assert_eq!(seen_of(&mut rig), one(FRIEND, false));
+    rig.net.set_online(&rig.friend, true);
     settle().await;
     assert!(seen_of(&mut rig).is_empty(), "still pending");
     advance(5).await;

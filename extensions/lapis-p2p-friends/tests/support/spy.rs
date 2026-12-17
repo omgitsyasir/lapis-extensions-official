@@ -26,6 +26,8 @@ pub struct Spy {
     pub peers_calls: Arc<AtomicUsize>,
     pub snapshot_calls: Arc<AtomicUsize>,
     pub remove_calls: Arc<AtomicUsize>,
+    /// While set, every `peers` call fails with it.
+    pub peers_error: Arc<Mutex<Option<ChannelError>>>,
     /// The next `peers` call waits for this.
     peers_gate: Arc<Mutex<Option<oneshot::Receiver<()>>>>,
     /// The next `peers` call reads the list, then waits for this.
@@ -66,6 +68,7 @@ impl Spy {
             sends: Arc::default(),
             modes: Arc::default(),
             peers_calls: Arc::default(),
+            peers_error: Arc::default(),
             snapshot_calls: Arc::default(),
             remove_calls: Arc::default(),
             peers_gate: Arc::default(),
@@ -179,6 +182,10 @@ impl AppChannel for Spy {
         let gate = self.peers_gate.lock().unwrap().take();
         if let Some(gate) = gate {
             let _ = gate.await;
+        }
+        let error = self.peers_error.lock().unwrap().clone();
+        if let Some(error) = error {
+            return Err(error);
         }
         let mut peers = self.inner.peers().await?;
         let gate = self.reply_gate.lock().unwrap().take();

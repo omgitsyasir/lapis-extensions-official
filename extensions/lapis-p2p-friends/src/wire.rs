@@ -21,6 +21,7 @@ use std::sync::{Arc, Mutex};
 use serde::Serialize;
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite, BufReader};
+use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
 
 use crate::channel::{AppChannel, Pairing};
@@ -187,11 +188,23 @@ where
     service_deps.not_configured = deps.not_configured;
     service_deps.state_dir = deps.state_dir;
     let (service, mut notices) = Service::new(deps.channel, deps.pairing, service_deps);
+    let (finish, mut finished) = oneshot::channel::<()>();
     let forwarding = {
         let out = out.clone();
         tokio::spawn(async move {
-            while let Some(notification) = notices.recv().await {
-                forward(&out, notification);
+            loop {
+                tokio::select! {
+                    biased;
+                    note = notices.recv() => match note {
+                        Some(note) => forward(&out, note),
+                        None => break,
+                    },
+                    _ = &mut finished => break,
+                }
+            }
+            // What the stopping service queued last.
+            while let Ok(note) = notices.try_recv() {
+                forward(&out, note);
             }
         })
     };
@@ -260,7 +273,8 @@ where
         .map(|mut table| table.drain().map(|(_, handle)| handle).collect())
         .unwrap_or_default();
     pending.iter().for_each(AbortHandle::abort);
-    forwarding.abort();
+    let _ = finish.send(());
+    let _ = forwarding.await;
     out.close().await;
     Ok(())
 }

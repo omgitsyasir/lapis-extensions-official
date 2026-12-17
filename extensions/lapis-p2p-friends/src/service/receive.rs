@@ -32,8 +32,7 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
             transport: TransportId::p2p(&incoming.device_id),
             message: to_base64(&bytes),
         }));
-        // A peer that just wrote to us is online.
-        self.track(&incoming.device_id, Some((true, None)));
+        self.track_sender(&incoming.device_id);
     }
 
     /// The own topic is for the user's own devices: the sender must hold role `full` or

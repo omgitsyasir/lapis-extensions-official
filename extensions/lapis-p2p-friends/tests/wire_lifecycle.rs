@@ -189,3 +189,25 @@ async fn an_incoming_line_over_the_limit_is_skipped() {
     assert!(host.messages().iter().all(|m| m["id"] != 99));
     assert!(host.log_lines().iter().any(|l| l.contains("over 1 MiB")));
 }
+
+#[tokio::test(start_paused = true)]
+async fn shutdown_writes_the_offline_peer_reports_before_closing() {
+    let mut host = HostSim::new();
+    host.started().await;
+    host.wait_until(|m| {
+        m.iter()
+            .filter(|v| v["method"] == "friend.peerSeen")
+            .count()
+            == 2
+    })
+    .await;
+    host.shutdown().await.unwrap();
+    host.settle().await;
+    let offline: Vec<_> = host
+        .notifications("friend.peerSeen")
+        .into_iter()
+        .filter(|p| p["online"] == false)
+        .map(|p| p["transport"]["id"].clone())
+        .collect();
+    assert_eq!(offline, ["FRIEND-0002", "OWN-0004"]);
+}

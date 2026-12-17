@@ -177,6 +177,22 @@ impl Rig {
         out
     }
 
+    /// Waits (in virtual time) for `n` `friend.peerSeen`, skipping other notifications.
+    pub async fn wait_seen(&mut self, n: usize) -> Vec<(String, bool)> {
+        let mut out = Vec::new();
+        for _ in 0..200_000 {
+            while let Ok(note) = self.notes.try_recv() {
+                let seen = Self::seen(&[note]);
+                out.extend(seen.into_iter().map(|(id, online, _)| (id, online)));
+            }
+            if out.len() >= n {
+                return out;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+        }
+        panic!("waited for {n} peerSeen, got {out:?}");
+    }
+
     pub fn log_lines(&self) -> Vec<String> {
         self.logs.lock().unwrap().clone()
     }

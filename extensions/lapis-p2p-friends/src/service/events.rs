@@ -51,6 +51,10 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         self.save_if_dirty();
         let mut burst = 0;
         loop {
+            // A call other than the event stream may have found the daemon gone.
+            if !self.lock_state().live {
+                return;
+            }
             self.arm(&mut turns);
             if burst >= MAX_EVENT_BURST {
                 burst = 0;

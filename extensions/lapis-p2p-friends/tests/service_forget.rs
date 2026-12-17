@@ -192,5 +192,10 @@ async fn a_forgotten_peer_leaves_the_peer_seen_scope() {
     rig.net.pair(&rig.me, &rig.friend);
     settle().await;
     let seen = Rig::seen(&rig.drain());
-    assert!(seen.iter().all(|(id, ..)| id != "FRIEND-0002"), "{seen:?}");
+    let friend: Vec<bool> = seen
+        .iter()
+        .filter(|(id, ..)| id == "FRIEND-0002")
+        .map(|s| s.1)
+        .collect();
+    assert_eq!(friend, [false], "{seen:?}");
 }

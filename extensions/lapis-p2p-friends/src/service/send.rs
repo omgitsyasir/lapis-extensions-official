@@ -16,7 +16,7 @@ use tokio::task::JoinSet;
 use tokio::time::{timeout_at, Instant};
 
 use super::{Service, Shared};
-use crate::channel::{AppChannel, Pairing, PeerInfo, SendMode};
+use crate::channel::{AppChannel, ChannelError, Pairing, PeerInfo, SendMode};
 use crate::contract::limits::{check_ttl, MAX_TRANSPORTS_PER_SEND};
 use crate::contract::send::{Scope, SendParams, SendResult, TransportResult};
 use crate::contract::topics::topic_for_scope;
@@ -95,9 +95,14 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
         let ready = self.lock_state().ready;
         // One look at the peers per request: the role decides who may get own content, so a
         // changed role applies at once.
+        let epoch = self.seen_epoch();
         let peers: Vec<PeerInfo> = if ready {
             match timeout_at(deadline, self.channel.peers()).await {
                 Ok(Ok(peers)) => peers,
+                Ok(Err(ChannelError::Unavailable)) => {
+                    self.peers_lost();
+                    Vec::new()
+                }
                 _ => Vec::new(),
             }
         } else {
@@ -116,7 +121,7 @@ impl<C: AppChannel, P: Pairing> Shared<C, P> {
                 continue;
             }
             let info = peers.iter().find(|p| p.device_id == peer);
-            self.track(&peer, info.map(|p| (p.online, p.last_seen_at_ms)));
+            self.track(&peer, info.map(|p| (p.online, p.last_seen_at_ms)), epoch);
             let Some(info) = info else { continue };
             if scope == Scope::Own && !info.role.is_own() {
                 not_own = true;

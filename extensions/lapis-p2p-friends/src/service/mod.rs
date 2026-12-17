@@ -159,7 +159,8 @@ impl<C: AppChannel, P: Pairing> Service<C, P> {
     }
 
     /// Stops the loop and waits for it. Registered topics stay; the event subscription ends.
-    /// Records that could not be written are written now.
+    /// Records that could not be written are written now, and every peer core was told is
+    /// online is reported offline (waiting at most 1 s for room).
     pub async fn stop(&self) {
         let _ = self.shared.stop.send(true);
         let task = self.shared.task_slot().take();
@@ -167,6 +168,8 @@ impl<C: AppChannel, P: Pairing> Service<C, P> {
             let _ = task.await;
         }
         self.shared.save_if_dirty();
+        self.shared.mark_lost();
+        self.shared.flush_owed().await;
     }
 
     /// The current status object.

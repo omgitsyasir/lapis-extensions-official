@@ -139,11 +139,15 @@ fn daemon_listing_friend(state: &str) -> ScriptedDaemon {
 }
 
 async fn next_seen(notes: &mut Receiver<Notification>) -> (String, bool) {
-    loop {
-        if let Notification::PeerSeen(p) = notes.recv().await.expect("the service runs") {
-            return (p.transport.id, p.online);
+    for _ in 0..200_000 {
+        while let Ok(note) = notes.try_recv() {
+            if let Notification::PeerSeen(p) = note {
+                return (p.transport.id, p.online);
+            }
         }
+        tokio::time::sleep(std::time::Duration::from_millis(1)).await;
     }
+    panic!("no peerSeen came");
 }
 
 #[tokio::test(start_paused = true)]
@@ -166,5 +170,78 @@ async fn a_peer_connected_event_after_the_start_is_reported_then_its_disconnect(
         .send(peer_event("peer.disconnected", FRIEND))
         .unwrap();
     assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), false));
+    service.stop().await;
+}
+
+const OTHER: &str = "CCCC-0003";
+
+/// A peer list of (id, state), all `restricted`.
+fn listed(peers: &[(&str, &str)]) -> serde_json::Value {
+    let peers: Vec<_> = peers
+        .iter()
+        .map(|(id, state)| json!({ "deviceId": id, "role": "restricted", "state": state }))
+        .collect();
+    json!(peers)
+}
+
+fn listing(peers: &[(&str, &str)]) -> ScriptedDaemon {
+    ScriptedDaemon::new()
+        .answer("v1.capabilities", json!({ "features": [] }))
+        .answer("v1.peers.list", listed(peers))
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_reconnect_reports_offline_then_only_what_the_new_list_has_online() {
+    let first = listing(&[(FRIEND, "relayed"), (OTHER, "relayed")]);
+    let second = listing(&[(FRIEND, "offline"), (OTHER, "relayed")]);
+    let (first, second) = (Scripted::new(first, ME), Scripted::new(second, ME));
+    let (events, _keep) = (first.events.clone(), second.events.clone());
+    let (open, _) = opener(vec![first, second]);
+    let channel = DaemonChannel::new(open);
+    let (service, mut notes) = Service::new(channel.clone(), channel, Deps::silent());
+    service.start();
+    assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), true));
+    assert_eq!(next_seen(&mut notes).await, (OTHER.to_owned(), true));
+    events.send(lapis_p2p::daemon::DaemonInput::Lost).unwrap();
+    assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), false));
+    assert_eq!(next_seen(&mut notes).await, (OTHER.to_owned(), false));
+    assert_eq!(next_seen(&mut notes).await, (OTHER.to_owned(), true));
+    service.stop().await;
+    assert_eq!(next_seen(&mut notes).await, (OTHER.to_owned(), false));
+    assert!(notes.try_recv().is_err());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_config_change_without_the_peer_reports_it_offline() {
+    let daemon = listing(&[]).then("v1.peers.list", Ok(listed(&[(FRIEND, "relayed")])));
+    let (channel, events) = channel_over(&daemon, ME);
+    let (service, mut notes) = Service::new(channel.clone(), channel, Deps::silent());
+    service.start();
+    assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), true));
+    events.send(event("config.changed", json!({}))).unwrap();
+    assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), false));
+    service.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_unavailable_peer_list_call_reports_offline_and_opens_again() {
+    let first = listing(&[])
+        .then("v1.peers.list", Ok(listed(&[(FRIEND, "relayed")])))
+        .then(
+            "v1.peers.list",
+            Err(lapis_p2p::daemon::RpcError::Unavailable("gone".to_owned())),
+        );
+    let second = listing(&[(FRIEND, "relayed")]);
+    let (first, second) = (Scripted::new(first, ME), Scripted::new(second, ME));
+    let (events, _keep) = (first.events.clone(), second.events.clone());
+    let (open, opens) = opener(vec![first, second]);
+    let channel = DaemonChannel::new(open);
+    let (service, mut notes) = Service::new(channel.clone(), channel, Deps::silent());
+    service.start();
+    assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), true));
+    events.send(event("config.changed", json!({}))).unwrap();
+    assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), false));
+    assert_eq!(next_seen(&mut notes).await, (FRIEND.to_owned(), true));
+    assert_eq!(opens.load(std::sync::atomic::Ordering::SeqCst), 2);
     service.stop().await;
 }

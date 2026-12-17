@@ -147,6 +147,8 @@ async fn a_reconnect_sends_a_new_snapshot_of_the_in_scope_peers() {
     rig.net.drop_connection(&rig.me);
     rig.net.restore_connection(&rig.me);
     settle().await;
+    let lost: Vec<_> = seen_of(&mut rig).into_iter().map(|s| (s.0, s.1)).collect();
+    assert_eq!(lost, [(FRIEND.to_owned(), false), (OWN.to_owned(), false)]);
     advance(2).await;
     let mut ids: Vec<_> = seen_of(&mut rig)
         .into_iter()

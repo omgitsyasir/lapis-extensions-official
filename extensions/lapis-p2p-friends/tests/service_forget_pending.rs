@@ -128,7 +128,8 @@ async fn a_pending_peer_gets_no_peer_seen() {
     rig.net.set_online(&rig.friend, false);
     send(&rig, None).await;
     friend_writes(&rig).await;
-    assert_eq!(seen(&mut rig), 0);
+    // The one offline report that is owed; no online one.
+    assert_eq!(seen(&mut rig), 1);
 }
 
 #[tokio::test(start_paused = true)]
