@@ -69,6 +69,7 @@ fn main() -> ExitCode {
         probe: system_probe(),
         clock: Arc::new(SystemClock),
         log: Arc::new(log_line),
+        detect_discord: Arc::new(lapis_discord::ipc::endpoint::detect_local_discord),
         config,
         pid: std::process::id(),
     };

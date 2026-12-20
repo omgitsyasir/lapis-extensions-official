@@ -25,6 +25,9 @@ pub use status::{LinkKind, Problem, Status};
 /// titles, rich-presence text or artwork URLs.
 pub type LogFn = Arc<dyn Fn(&str) + Send + Sync>;
 
+/// Checks whether a local Discord IPC endpoint is present without connecting or handshaking.
+pub type DetectFn = Arc<dyn Fn() -> bool + Send + Sync>;
+
 /// Why an engine request gave no result.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EngineError {

@@ -16,7 +16,7 @@ use crate::focus::FocusProbe;
 use crate::ipc::Connector;
 use crate::presence::HostParams;
 use crate::service::driver::{self, DriverDeps, DriverHandle, Input};
-use crate::service::{Clock, LogFn, Status};
+use crate::service::{Clock, DetectFn, LinkKind, LogFn, Status};
 
 mod frame;
 mod rate;
@@ -47,6 +47,7 @@ pub struct Deps<C: Connector> {
     pub probe: Arc<dyn FocusProbe>,
     pub clock: Arc<dyn Clock>,
     pub log: LogFn,
+    pub detect_discord: DetectFn,
     /// The extension config file: the defaults layer of the settings.
     pub config: Map<String, Value>,
     /// The process Discord attributes the activity to.
@@ -58,6 +59,7 @@ struct Pending<C: Connector> {
     connector: C,
     probe: Arc<dyn FocusProbe>,
     clock: Arc<dyn Clock>,
+    detect_discord: DetectFn,
     config: Map<String, Value>,
     pid: u32,
 }
@@ -96,6 +98,7 @@ fn start<C: Connector>(
         probe: pending.probe,
         clock: pending.clock,
         log: log.clone(),
+        detect_discord: pending.detect_discord,
         config: pending.config,
     };
     let handle = driver::spawn(deps, engine.clone(), host);
@@ -112,12 +115,14 @@ where
     C: Connector,
 {
     let log = deps.log.clone();
+    let detect_discord = deps.detect_discord.clone();
     let out = Outbox::start(output, log.clone());
     let engine = Arc::new(EngineClient::new(out.clone(), log.clone()));
     let mut pending = Some(Pending {
         connector: deps.connector,
         probe: deps.probe,
         clock: deps.clock,
+        detect_discord: deps.detect_discord,
         config: deps.config,
         pid: deps.pid,
     });
@@ -169,10 +174,11 @@ where
                 out.respond_ok(&id, json!({ "protocolVersion": PROTOCOL_VERSION }));
             }
             (Some(id), "status") => {
-                let status = running
+                let mut status = running
                     .as_ref()
                     .map(|r| r.handle.status.borrow().clone())
                     .unwrap_or_default();
+                status.detected = status.discord == LinkKind::Connected || (detect_discord)();
                 out.respond_ok(&id, status.to_json());
             }
             (Some(id), _) => out.respond_err(&id, METHOD_NOT_FOUND, "method not found"),

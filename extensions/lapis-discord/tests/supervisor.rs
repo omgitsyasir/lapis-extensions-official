@@ -5,6 +5,8 @@ mod support;
 use std::time::Duration;
 
 use lapis_discord::ipc::Backoff;
+use lapis_discord::presence::activity::DISPLAY_DETAILS;
+use lapis_discord::presence::Assets;
 use lapis_discord::{Activity, LinkState, PresencePlan, Supervisor};
 use serde_json::Value;
 use support::{until, Fake, APP, APP2};
@@ -158,6 +160,59 @@ async fn a_rejected_activity_keeps_the_session() {
     tokio::time::sleep(Duration::from_secs(60)).await;
     assert_eq!(fake.activities().len(), 1);
     assert_eq!(fake.attempts(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn rejected_extended_fields_retry_with_standard_rpc_fallback() {
+    let fake = Fake::default();
+    fake.set_up(true);
+    fake.world.lock().unwrap().reject_extended = true;
+    let sup = Supervisor::spawn(fake.clone(), 99);
+    sup.set(Some(PresencePlan {
+        application_id: APP.to_owned(),
+        activity: Activity {
+            name: Some("Hollow Knight".to_owned()),
+            status_display_type: Some(DISPLAY_DETAILS),
+            details: None,
+            details_url: Some("https://store.steampowered.com/app/367520".to_owned()),
+            state: Some("Exploring".to_owned()),
+            state_url: Some("https://www.hollowknight.com".to_owned()),
+            assets: Some(Assets {
+                large_image: Some("https://cdn.example.com/cover.jpg".to_owned()),
+                large_text: Some("Cover".to_owned()),
+                large_url: Some("https://example.com/large".to_owned()),
+                small_image: Some("https://cdn.example.com/icon.png".to_owned()),
+                small_text: Some("Steam".to_owned()),
+                small_url: Some("https://example.com/small".to_owned()),
+            }),
+            ..Activity::default()
+        },
+    }));
+    until(|| fake.activities().len() == 2).await;
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    let sent = fake.activities();
+    assert_eq!(sent.len(), 2);
+    assert_eq!(fake.attempts(), 1);
+    assert_eq!(
+        *sup.state().borrow(),
+        LinkState::Connected {
+            application_id: APP.to_owned()
+        }
+    );
+    assert_eq!(sent[0].1["name"], "Hollow Knight");
+    let fallback = &sent[1].1;
+    assert!(fallback.get("name").is_none());
+    assert!(fallback.get("status_display_type").is_none());
+    assert!(fallback.get("details_url").is_none());
+    assert!(fallback.get("state_url").is_none());
+    assert!(fallback["assets"].get("large_url").is_none());
+    assert!(fallback["assets"].get("small_url").is_none());
+    assert_eq!(fallback["details"], "Hollow Knight");
+    assert_eq!(fallback["state"], "Exploring");
+    assert_eq!(
+        fallback["assets"]["large_image"],
+        "https://cdn.example.com/cover.jpg"
+    );
 }
 
 #[tokio::test(start_paused = true)]

@@ -6,7 +6,7 @@ pub mod engine;
 pub mod events;
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -33,17 +33,23 @@ pub struct World {
     pub activities: Vec<(String, Value)>,
     /// Answer SET_ACTIVITY with an ERROR event.
     pub reject: bool,
+    /// Answer SET_ACTIVITY with an ERROR event only when extended fields are present.
+    pub reject_extended: bool,
 }
 
 #[derive(Clone, Default)]
 pub struct Fake {
     pub world: Arc<Mutex<World>>,
     pub kill: Arc<Notify>,
+    pub detected: Arc<AtomicBool>,
 }
 
 impl Fake {
     pub fn set_up(&self, up: bool) {
         self.world.lock().unwrap().up = up;
+    }
+    pub fn set_detected(&self, detected: bool) {
+        self.detected.store(detected, Ordering::SeqCst);
     }
     pub fn attempts(&self) -> usize {
         self.world.lock().unwrap().attempts.len()
@@ -56,6 +62,17 @@ impl Fake {
         self.set_up(false);
         self.kill.notify_waiters();
     }
+}
+
+fn has_extended_fields(activity: &Value) -> bool {
+    let has = |obj: &Value, key: &str| obj.get(key).is_some_and(|v| !v.is_null());
+    has(activity, "name")
+        || has(activity, "status_display_type")
+        || has(activity, "details_url")
+        || has(activity, "state_url")
+        || activity
+            .get("assets")
+            .is_some_and(|a| has(a, "large_url") || has(a, "small_url"))
 }
 
 /// Serves one session: handshake, READY, then SET_ACTIVITY replies.
@@ -90,7 +107,7 @@ pub async fn serve(mut stream: DuplexStream, world: Arc<Mutex<World>>, kill: Arc
         let reject = {
             let mut w = world.lock().unwrap();
             w.activities.push((id.clone(), activity.clone()));
-            w.reject
+            w.reject || (w.reject_extended && has_extended_fields(&activity))
         };
         let nonce = frame.payload["nonce"].clone();
         let reply = if reject {

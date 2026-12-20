@@ -15,7 +15,7 @@ use tokio::time::Instant;
 
 use super::render::render;
 use super::state::State;
-use super::{Clock, EngineApi, EngineError, LogFn, Status};
+use super::{Clock, DetectFn, EngineApi, EngineError, LogFn, Status};
 use crate::contract::events::ServiceEvent;
 use crate::contract::game::GameDto;
 use crate::contract::presence_text::PresenceTextDto;
@@ -70,6 +70,7 @@ pub struct DriverDeps<C: Connector> {
     pub probe: Arc<dyn FocusProbe>,
     pub clock: Arc<dyn Clock>,
     pub log: LogFn,
+    pub detect_discord: DetectFn,
     /// The extension config file (the defaults layer).
     pub config: Map<String, Value>,
 }
@@ -86,6 +87,7 @@ pub(crate) struct Driver<E> {
     pub(crate) engine: Arc<E>,
     pub(crate) tx: mpsc::UnboundedSender<Input>,
     pub(crate) log: LogFn,
+    detect_discord: DetectFn,
     clock: Arc<dyn Clock>,
     probe: Arc<dyn FocusProbe>,
     supervisor: Supervisor,
@@ -116,6 +118,7 @@ pub fn spawn<C: Connector, E: EngineApi>(
         engine,
         tx: tx.clone(),
         log: deps.log,
+        detect_discord: deps.detect_discord,
         clock: deps.clock,
         probe: deps.probe,
         supervisor: Supervisor::spawn(deps.connector, deps.pid),
@@ -265,7 +268,12 @@ impl<E: EngineApi> Driver<E> {
             self.last_plan = Some(rendered.plan.clone());
         }
         let showing = self.last_plan.as_ref().is_some_and(Option::is_some);
-        let status = Status::new(&self.link, showing, rendered.problem);
+        let status = Status::new(
+            &self.link,
+            (self.detect_discord)(),
+            showing,
+            rendered.problem,
+        );
         self.status.send_if_modified(|current| {
             let changed = *current != status;
             *current = status;

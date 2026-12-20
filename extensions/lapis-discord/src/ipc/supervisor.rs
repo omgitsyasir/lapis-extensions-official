@@ -215,7 +215,16 @@ async fn run<C: Connector>(
         let Some(s) = session.as_mut() else { continue };
         let target = want.map(|plan| plan.activity);
         if s.shown.as_ref() != Some(&target) {
-            match s.client.set_activity(pid, target.as_ref()).await {
+            let outcome = match s.client.set_activity(pid, target.as_ref()).await {
+                Err(e) if e.code == ErrorCode::Rejected => {
+                    match target.as_ref().and_then(Activity::standard_rpc_fallback) {
+                        Some(fallback) => s.client.set_activity(pid, Some(&fallback)).await,
+                        None => Err(e),
+                    }
+                }
+                other => other,
+            };
+            match outcome {
                 Ok(_) => s.shown = Some(target),
                 // Discord refused this activity; keep the session and wait for a new one.
                 Err(e) if e.code == ErrorCode::Rejected => s.shown = Some(target),

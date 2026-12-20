@@ -1,4 +1,4 @@
-//! The `status` result and the `statusChanged` params: `{discord, showing, problem?}`.
+//! The `status` result and the `statusChanged` params: `{discord, detected, showing, problem?}`.
 
 use serde::Serialize;
 
@@ -67,6 +67,8 @@ pub struct Status {
     /// The Discord link. With nothing to show the service does not connect, so
     /// `disconnected` is normal then.
     pub discord: LinkKind,
+    /// Whether a local Discord IPC endpoint is present (or a session is connected).
+    pub detected: bool,
     /// Whether an activity (a game's or browsing) is currently set in Discord: something is
     /// wanted and the link is connected.
     pub showing: bool,
@@ -75,10 +77,11 @@ pub struct Status {
 }
 
 impl Status {
-    pub fn new(link: &LinkState, wanted: bool, problem: Option<Problem>) -> Self {
+    pub fn new(link: &LinkState, detected: bool, wanted: bool, problem: Option<Problem>) -> Self {
         let discord = LinkKind::from(link);
         Status {
             discord,
+            detected: detected || discord == LinkKind::Connected,
             showing: wanted && discord == LinkKind::Connected,
             problem,
         }

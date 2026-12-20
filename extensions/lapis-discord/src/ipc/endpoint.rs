@@ -42,7 +42,7 @@ pub type BoxedStream = Box<dyn IpcStream>;
 /// The Windows pipe names, in order.
 pub fn windows_candidates() -> Vec<String> {
     (0..ENDPOINT_COUNT)
-        .map(|i| format!(r"\\?\pipe\discord-ipc-{i}"))
+        .map(|i| format!(r"\\.\pipe\discord-ipc-{i}"))
         .collect()
 }
 
@@ -116,6 +116,32 @@ pub fn unix_candidates_from_env() -> Vec<String> {
         },
         uid,
     )
+}
+
+/// Returns whether a local Discord IPC endpoint is present (does not connect or handshake).
+pub fn detect_local_discord() -> bool {
+    #[cfg(windows)]
+    {
+        const ERROR_PIPE_BUSY: i32 = 231;
+        for name in windows_candidates() {
+            match std::fs::metadata(&name) {
+                Ok(_) => return true,
+                Err(err) if err.raw_os_error() == Some(ERROR_PIPE_BUSY) => return true,
+                Err(_) => {}
+            }
+        }
+        false
+    }
+    #[cfg(unix)]
+    {
+        unix_candidates_from_env()
+            .iter()
+            .any(|p| std::path::Path::new(p).exists())
+    }
+    #[cfg(not(any(windows, unix)))]
+    {
+        false
+    }
 }
 
 /// Connects to the first endpoint that answers.

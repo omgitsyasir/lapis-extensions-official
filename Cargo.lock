@@ -1627,7 +1627,7 @@ dependencies = [
 
 [[package]]
 name = "lapis-discord"
-version = "0.1.0-beta.4"
+version = "0.1.0-beta.5"
 dependencies = [
  "lapis-domain",
  "serde",
@@ -1704,47 +1704,6 @@ dependencies = [
  "serde_json",
  "thiserror",
  "ureq",
-]
-
-[[package]]
-name = "lapis-p2p"
-version = "0.2.0-beta.2"
-dependencies = [
- "blake3",
- "lapis-domain",
- "lapis-fs",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
-]
-
-[[package]]
-name = "lapis-p2p-friends"
-version = "0.1.0-beta.1"
-dependencies = [
- "base64 0.22.1",
- "lapis-domain",
- "lapis-p2p",
- "lapis-p2p-friends",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
- "tokio",
-]
-
-[[package]]
-name = "lapis-p2p-sync"
-version = "0.1.1-beta.1"
-dependencies = [
- "lapis-domain",
- "lapis-p2p",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror",
 ]
 
 [[package]]

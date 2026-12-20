@@ -1,8 +1,0 @@
-{"steps":[
-  {"advance":1,"event":{"type":"transfer.accepted","data":{"id":"{id}","bytesTotal":1000,"bytesDone":0}}},
-  {"advance":2,"event":{"type":"transfer.progress","data":{"id":"{id}","bytesTotal":1000,"bytesDone":250}}},
-  {"advance":2,"event":{"type":"transfer.progress","data":{"id":"{id}","bytesTotal":1000,"bytesDone":500}}},
-  {"advance":2,"event":{"type":"transfer.progress","data":{"id":"{id}","bytesTotal":1000,"bytesDone":1000}}},
-  {"deliver":"small-game"},
-  {"advance":1,"listState":"completed","event":{"type":"transfer.completed","data":{"id":"{id}","bytesTotal":1000,"bytesDone":1000}}}
-]}

@@ -1,13 +1,10 @@
 # Reference
 
 Reference for every public surface of this repo: the methods, notifications, error codes,
-manifest fields, settings, environment variables and data folders of each extension, and the
-lapis-p2p daemon calls the `lapis-p2p` sidecar and device-group library depend on.
-`lapis-remote-store` and `lapis-p2p-sync` are `Remote` extensions (long-lived sidecars, since
-their 0.1.0-beta.1);
+manifest fields, settings, environment variables and data folders of each extension.
+`lapis-remote-store` is a `Remote` extension (long-lived sidecar, since its 0.1.0-beta.1);
 `lapis-discord` is a `Service` package (0.1.0-beta.4, needs a core 0.1.0-beta.11 host) on the stamped P8 contract, tested
-against core's Service fixtures. `lapis-p2p-friends` is a `Service` package (0.1.0-beta.1, needs a core 0.1.0-beta.12
-host), tested against core's friends fixtures and an in-process fake network. Building, testing and the pinned
+against core's Service fixtures. Building, testing and the pinned
 `lapis-core` are in [development.md](development.md).
 
 Cross-repo protocols are linked, never copied. They live in `lapis-core` at the pinned tag
@@ -21,8 +18,8 @@ Cross-repo protocols are linked, never copied. They live in `lapis-core` at the 
   BLAKE3; no signatures).
 - [lapis-extension-releases.md][releases]: release assets and how a launcher finds them.
 - [lapis-tree-v1.md][tree]: the tree hash an `acquire` result names.
-- [lapis-sync.md][sync] section 6: the `Remote` sidecar protocol `lapis-remote-store` and
-  `lapis-p2p-sync` speak (long-lived process, `initialize`, `configure`, ops and blobs, `remote.*` codes).
+- [lapis-sync.md][sync] section 6: the `Remote` sidecar protocol `lapis-remote-store`
+  speaks (long-lived process, `initialize`, `configure`, ops and blobs, `remote.*` codes).
 
 ## Doc standard
 
@@ -184,161 +181,6 @@ and share their entries.
 
 Overview, data folders and environment: [lapis-meta-steam/README.md](lapis-meta-steam/README.md).
 
-### lapis-p2p (53 surfaces)
-
-| Category | Surface | Doc |
-| :--- | :--- | :--- |
-| method | `acquire` | [methods.md](lapis-p2p/methods.md#acquire) |
-| notification-in | `cancel` | [methods.md](lapis-p2p/methods.md#cancel) |
-| notification-out | `progress` | [methods.md](lapis-p2p/methods.md#progress) |
-| notification-out | `log` | [methods.md](lapis-p2p/methods.md#log) |
-| notification-out | `driverState` | [methods.md](lapis-p2p/methods.md#driverstate) |
-| rpc-code | `-32000` | [errors.md](lapis-p2p/errors.md#-32000) |
-| error-code | `p2p.bad-request` | [errors.md](lapis-p2p/errors.md#p2pbad-request) |
-| error-code | `p2p.no-offer` | [errors.md](lapis-p2p/errors.md#p2pno-offer) |
-| error-code | `p2p.bad-offer` | [errors.md](lapis-p2p/errors.md#p2pbad-offer) |
-| error-code | `p2p.daemon-unavailable` | [errors.md](lapis-p2p/errors.md#p2pdaemon-unavailable) |
-| error-code | `p2p.share-unavailable` | [errors.md](lapis-p2p/errors.md#p2pshare-unavailable) |
-| error-code | `p2p.source-changed` | [errors.md](lapis-p2p/errors.md#p2psource-changed) |
-| error-code | `p2p.cancelled-by-peer` | [errors.md](lapis-p2p/errors.md#p2pcancelled-by-peer) |
-| error-code | `p2p.disk` | [errors.md](lapis-p2p/errors.md#p2pdisk) |
-| error-code | `p2p.transfer-failed` | [errors.md](lapis-p2p/errors.md#p2ptransfer-failed) |
-| error-code | `p2p.cancelled` | [errors.md](lapis-p2p/errors.md#p2pcancelled) |
-| error-code | `p2p.peer-offline` | [errors.md](lapis-p2p/errors.md#p2ppeer-offline) |
-| error-code | `p2p.overlay-present` | [errors.md](lapis-p2p/errors.md#p2poverlay-present) |
-| daemon-rpc | `v1.status` | [daemon.md](lapis-p2p/daemon.md#v1status) |
-| daemon-rpc | `v1.events.subscribe` | [daemon.md](lapis-p2p/daemon.md#v1eventssubscribe) |
-| daemon-rpc | `v1.transfer.list` | [daemon.md](lapis-p2p/daemon.md#v1transferlist) |
-| daemon-rpc | `v1.transfer.pull` | [daemon.md](lapis-p2p/daemon.md#v1transferpull) |
-| daemon-rpc | `v1.transfer.cancel` | [daemon.md](lapis-p2p/daemon.md#v1transfercancel) |
-| daemon-rpc | `v1.event` | [daemon.md](lapis-p2p/daemon.md#v1event) |
-| daemon-rpc | `v1.peers.list` | [daemon.md](lapis-p2p/daemon.md#v1peerslist) |
-| daemon-rpc | `v1.config.get` | [daemon.md](lapis-p2p/daemon.md#v1configget) |
-| daemon-rpc | `v1.config.set` | [daemon.md](lapis-p2p/daemon.md#v1configset) |
-| daemon-rpc | `v1.config.unset` | [daemon.md](lapis-p2p/daemon.md#v1configunset) |
-| daemon-rpc | `v1.transfer.send` | [daemon.md](lapis-p2p/daemon.md#v1transfersend) |
-| error-code | `group.bad-request` | [group.md](lapis-p2p/group.md#groupbad-request) |
-| error-code | `group.daemon-unavailable` | [group.md](lapis-p2p/group.md#groupdaemon-unavailable) |
-| error-code | `group.daemon-error` | [group.md](lapis-p2p/group.md#groupdaemon-error) |
-| error-code | `group.peer-offline` | [group.md](lapis-p2p/group.md#grouppeer-offline) |
-| error-code | `group.pending` | [group.md](lapis-p2p/group.md#grouppending) |
-| error-code | `group.not-found` | [group.md](lapis-p2p/group.md#groupnot-found) |
-| error-code | `group.integrity` | [group.md](lapis-p2p/group.md#groupintegrity) |
-| error-code | `group.too-large` | [group.md](lapis-p2p/group.md#grouptoo-large) |
-| error-code | `group.config` | [group.md](lapis-p2p/group.md#groupconfig) |
-| error-code | `group.io` | [group.md](lapis-p2p/group.md#groupio) |
-| env | `LAPIS_EXTENSION_DATA_DIR` | [README.md](lapis-p2p/README.md#lapis_extension_data_dir) |
-| kind | `Acquisition` | [manifest.md](lapis-p2p/manifest.md#acquisition) |
-| capability | `acquisition:p2p` | [manifest.md](lapis-p2p/manifest.md#acquisitionp2p) |
-| permission | `network` | [manifest.md](lapis-p2p/manifest.md#network) |
-| entry-point | `bin/lapis-p2p-acquire` | [manifest.md](lapis-p2p/manifest.md#binlapis-p2p-acquire) |
-| entry-point | `bin/lapis-p2p` | [manifest.md](lapis-p2p/manifest.md#binlapis-p2p) |
-
-Overview, data folders and environment: [lapis-p2p/README.md](lapis-p2p/README.md).
-Device-group design: [lapis-p2p/group.md](lapis-p2p/group.md).
-
-### lapis-p2p-friends (41 surfaces)
-
-| Category | Surface | Doc |
-| :--- | :--- | :--- |
-| method | `friend.forgetPeer` | [methods.md](lapis-p2p-friends/methods.md#friendforgetpeer) |
-| method | `friend.pairAccept` | [methods.md](lapis-p2p-friends/methods.md#friendpairaccept) |
-| method | `friend.pairStart` | [methods.md](lapis-p2p-friends/methods.md#friendpairstart) |
-| method | `friend.send` | [methods.md](lapis-p2p-friends/methods.md#friendsend) |
-| method | `initialize` | [methods.md](lapis-p2p-friends/methods.md#initialize) |
-| method | `status` | [methods.md](lapis-p2p-friends/methods.md#status) |
-| notification-in | `$/cancel` | [methods.md](lapis-p2p-friends/methods.md#cancel) |
-| notification-in | `hostParamsChanged` | [methods.md](lapis-p2p-friends/methods.md#hostparamschanged) |
-| notification-in | `shutdown` | [methods.md](lapis-p2p-friends/methods.md#shutdown) |
-| notification-out | `friend.peerSeen` | [methods.md](lapis-p2p-friends/methods.md#friendpeerseen) |
-| notification-out | `friend.received` | [methods.md](lapis-p2p-friends/methods.md#friendreceived) |
-| notification-out | `friend.transportIds` | [methods.md](lapis-p2p-friends/methods.md#friendtransportids) |
-| notification-out | `statusChanged` | [methods.md](lapis-p2p-friends/methods.md#statuschanged) |
-| rpc-code | `-32000` | [errors.md](lapis-p2p-friends/errors.md#-32000) |
-| rpc-code | `-32600` | [errors.md](lapis-p2p-friends/errors.md#-32600) |
-| rpc-code | `-32601` | [errors.md](lapis-p2p-friends/errors.md#-32601) |
-| rpc-code | `-32602` | [errors.md](lapis-p2p-friends/errors.md#-32602) |
-| env | `LAPIS_EXTENSION_CONFIG` | [README.md](lapis-p2p-friends/README.md#lapis_extension_config) |
-| env | `LAPIS_EXTENSION_KIND` | [README.md](lapis-p2p-friends/README.md#lapis_extension_kind) |
-| error-code | `friends.bad-request` | [errors.md](lapis-p2p-friends/errors.md#friendsbad-request) |
-| error-code | `friends.busy` | [errors.md](lapis-p2p-friends/errors.md#friendsbusy) |
-| error-code | `friends.pair-failed` | [errors.md](lapis-p2p-friends/errors.md#friendspair-failed) |
-| error-code | `friends.pair-rejected` | [errors.md](lapis-p2p-friends/errors.md#friendspair-rejected) |
-| error-code | `friends.too-large` | [errors.md](lapis-p2p-friends/errors.md#friendstoo-large) |
-| error-code | `friends.unavailable` | [errors.md](lapis-p2p-friends/errors.md#friendsunavailable) |
-| error-code | `p2p.app-messages-missing` | [errors.md](lapis-p2p-friends/errors.md#p2papp-messages-missing) |
-| error-code | `p2p.app-messages-unsupported-client` | [errors.md](lapis-p2p-friends/errors.md#p2papp-messages-unsupported-client) |
-| error-code | `p2p.daemon-not-configured` | [errors.md](lapis-p2p-friends/errors.md#p2pdaemon-not-configured) |
-| error-code | `p2p.daemon-unavailable` | [errors.md](lapis-p2p-friends/errors.md#p2pdaemon-unavailable) |
-| error-code | `p2p.topics-failed` | [errors.md](lapis-p2p-friends/errors.md#p2ptopics-failed) |
-| daemon-rpc | `v1.capabilities` | [daemon.md](lapis-p2p-friends/daemon.md#v1capabilities) |
-| daemon-rpc | `v1.config.get` | [daemon.md](lapis-p2p-friends/daemon.md#v1configget) |
-| daemon-rpc | `v1.pair.accept` | [daemon.md](lapis-p2p-friends/daemon.md#v1pairaccept) |
-| daemon-rpc | `v1.pair.cancel` | [daemon.md](lapis-p2p-friends/daemon.md#v1paircancel) |
-| daemon-rpc | `v1.app.topics.set` | [daemon.md](lapis-p2p-friends/daemon.md#v1apptopicsset) |
-| daemon-rpc | `v1.app.topics.remove` | [daemon.md](lapis-p2p-friends/daemon.md#v1apptopicsremove) |
-| daemon-rpc | `v1.app.send` | [daemon.md](lapis-p2p-friends/daemon.md#v1appsend) |
-| daemon-rpc | `v1.pair.start` | [daemon.md](lapis-p2p-friends/daemon.md#v1pairstart) |
-| daemon-rpc | `v1.peers.list` | [daemon.md](lapis-p2p-friends/daemon.md#v1peerslist) |
-| daemon-rpc | `v1.peers.remove` | [daemon.md](lapis-p2p-friends/daemon.md#v1peersremove) |
-| config | `daemon` | [manifest.md](lapis-p2p-friends/manifest.md#daemon) |
-| kind | `Service` | [manifest.md](lapis-p2p-friends/manifest.md#service) |
-| capability | `service:friends` | [manifest.md](lapis-p2p-friends/manifest.md#servicefriends) |
-| permission | `friends` | [manifest.md](lapis-p2p-friends/manifest.md#friends) |
-| permission | `network` | [manifest.md](lapis-p2p-friends/manifest.md#network) |
-| entry-point | `bin/lapis-p2p-friends` | [manifest.md](lapis-p2p-friends/manifest.md#binlapis-p2p-friends) |
-
-Overview, the channel seam and contract constants: [lapis-p2p-friends/README.md](lapis-p2p-friends/README.md); the wire is in [methods.md](lapis-p2p-friends/methods.md) and the manifest (kind, capability, permissions, entry point) in [manifest.md](lapis-p2p-friends/manifest.md).
-
-### lapis-p2p-sync (40 surfaces)
-
-| Category | Surface | Doc |
-| :--- | :--- | :--- |
-| method | `configure` | [methods.md](lapis-p2p-sync/methods.md#configure) |
-| method | `forget` | [methods.md](lapis-p2p-sync/methods.md#forget) |
-| method | `getBlob` | [methods.md](lapis-p2p-sync/methods.md#getblob) |
-| method | `hasBlobs` | [methods.md](lapis-p2p-sync/methods.md#hasblobs) |
-| method | `initialize` | [methods.md](lapis-p2p-sync/methods.md#initialize) |
-| method | `pullOps` | [methods.md](lapis-p2p-sync/methods.md#pullops) |
-| method | `pushOps` | [methods.md](lapis-p2p-sync/methods.md#pushops) |
-| method | `putBlob` | [methods.md](lapis-p2p-sync/methods.md#putblob) |
-| method | `status` | [methods.md](lapis-p2p-sync/methods.md#status) |
-| method | `test` | [methods.md](lapis-p2p-sync/methods.md#test) |
-| method | `x.members` | [methods.md](lapis-p2p-sync/methods.md#xmembers) |
-| notification-in | `$/cancel` | [methods.md](lapis-p2p-sync/methods.md#cancel) |
-| notification-in | `hostParamsChanged` | [methods.md](lapis-p2p-sync/methods.md#hostparamschanged) |
-| notification-in | `shutdown` | [methods.md](lapis-p2p-sync/methods.md#shutdown) |
-| notification-out | `log` | [methods.md](lapis-p2p-sync/methods.md#log) |
-| notification-out | `progress` | [methods.md](lapis-p2p-sync/methods.md#progress) |
-| notification-out | `remoteChanged` | [methods.md](lapis-p2p-sync/methods.md#remotechanged) |
-| notification-out | `statusChanged` | [methods.md](lapis-p2p-sync/methods.md#statuschanged) |
-| rpc-code | `-32000` | [errors.md](lapis-p2p-sync/errors.md#-32000) |
-| rpc-code | `-32601` | [errors.md](lapis-p2p-sync/errors.md#-32601) |
-| rpc-code | `-32602` | [errors.md](lapis-p2p-sync/errors.md#-32602) |
-| error-code | `remote.bad-request` | [errors.md](lapis-p2p-sync/errors.md#remotebad-request) |
-| error-code | `remote.blob-not-found` | [errors.md](lapis-p2p-sync/errors.md#remoteblob-not-found) |
-| error-code | `remote.blob-unavailable` | [errors.md](lapis-p2p-sync/errors.md#remoteblob-unavailable) |
-| error-code | `remote.cursor-expired` | [errors.md](lapis-p2p-sync/errors.md#remotecursor-expired) |
-| error-code | `remote.daemon-not-configured` | [errors.md](lapis-p2p-sync/errors.md#remotedaemon-not-configured) |
-| error-code | `remote.failed` | [errors.md](lapis-p2p-sync/errors.md#remotefailed) |
-| error-code | `remote.integrity` | [errors.md](lapis-p2p-sync/errors.md#remoteintegrity) |
-| error-code | `remote.io` | [errors.md](lapis-p2p-sync/errors.md#remoteio) |
-| error-code | `remote.offline` | [errors.md](lapis-p2p-sync/errors.md#remoteoffline) |
-| error-code | `remote.too-large` | [errors.md](lapis-p2p-sync/errors.md#remotetoo-large) |
-| error-code | `remote.unknown-instance` | [errors.md](lapis-p2p-sync/errors.md#remoteunknown-instance) |
-| env | `LAPIS_EXTENSION_CONFIG` | [README.md](lapis-p2p-sync/README.md#lapis_extension_config) |
-| env | `LAPIS_EXTENSION_DATA_DIR` | [README.md](lapis-p2p-sync/README.md#lapis_extension_data_dir) |
-| env | `LAPIS_EXTENSION_KIND` | [README.md](lapis-p2p-sync/README.md#lapis_extension_kind) |
-| kind | `Remote` | [manifest.md](lapis-p2p-sync/manifest.md#remote) |
-| capability | `remote:p2p-group` | [manifest.md](lapis-p2p-sync/manifest.md#remotep2p-group) |
-| permission | `network` | [manifest.md](lapis-p2p-sync/manifest.md#network) |
-| entry-point | `bin/lapis-p2p-sync` | [manifest.md](lapis-p2p-sync/manifest.md#binlapis-p2p-sync) |
-| config | `daemon` | [manifest.md](lapis-p2p-sync/manifest.md#daemon) |
-
-Overview, environment, config, data folder, status, timing, launcher flow and known limits:
-[lapis-p2p-sync/README.md](lapis-p2p-sync/README.md). The device group it serves:
-[lapis-p2p/group.md](lapis-p2p/group.md).
-
 ### lapis-remote-store (75 surfaces)
 
 | Category | Surface | Doc |
@@ -423,14 +265,8 @@ Overview, layout, crypto, secrets, OAuth setup, instance config and known limits
 
 ## Known gaps
 
-- The lapis-p2p daemon's own API (methods the sidecar does not call, event schema, CLI,
-  config) is documented in the read-only
-  [lapis-p2p repo](https://github.com/omgitsyasir/lapis-p2p/tree/v0.1.0), not here.
 - `lapis-remote-store` never sends `remoteChanged` or `statusChanged` and reports no usage or
   quota (see its README, "Known limits"); those protocol members are not surfaces of it.
-- The `lapis-p2p` device-group library (`src/group/`) has no wire of its own: its `group.*`
-  codes and daemon calls are surfaces of `lapis-p2p`, and its Remote wire is the separate
-  `lapis-p2p-sync` package. `lapis-p2p-sync` reports no usage or quota.
 - `lapis-discord`'s host params (`applicationId`, `launcherVisible`, `language`), the
   `eventsDropped` event (sent unasked, so not in `service.events`) and the engine requests
   `getGame` / `getPresenceText` (core's methods) are documented in

@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        extension: [lapis-discord, lapis-meta-steam, lapis-p2p, lapis-p2p-friends, lapis-p2p-sync, lapis-remote-store]
+        extension: [lapis-discord, lapis-meta-steam, lapis-remote-store]
         platform: [windows, linux]
     runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 45
@@ -51,8 +51,6 @@ jobs:
           tool: just
       - name: Build lapis-extpack
         run: cargo build --release --locked -p lapis-extpack --manifest-path _lapis-core/Cargo.toml
-      # lapis-p2p jobs download the pinned daemon from the public lapis-p2p release on every
-      # run; that is intended, it exercises the hash check.
       - name: Pack and verify
         env:
           EXTENSION: ${{ matrix.extension }}

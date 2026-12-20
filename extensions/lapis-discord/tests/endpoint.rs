@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 
 use lapis_discord::ipc::endpoint::{
-    uid_from_proc_status, unix_candidates, unix_candidates_for, windows_candidates, UNIX_SUBDIRS,
+    detect_local_discord, uid_from_proc_status, unix_candidates, unix_candidates_for,
+    windows_candidates, UNIX_SUBDIRS,
 };
 
 fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
@@ -18,8 +19,13 @@ fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
 fn windows_pipe_names() {
     let names = windows_candidates();
     assert_eq!(names.len(), 10);
-    assert_eq!(names[0], r"\\?\pipe\discord-ipc-0");
-    assert_eq!(names[9], r"\\?\pipe\discord-ipc-9");
+    assert_eq!(names[0], r"\\.\pipe\discord-ipc-0");
+    assert_eq!(names[9], r"\\.\pipe\discord-ipc-9");
+}
+
+#[test]
+fn detect_local_discord_smoke() {
+    let _ = detect_local_discord();
 }
 
 #[test]

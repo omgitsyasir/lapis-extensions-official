@@ -1,4 +1,4 @@
-//! `status` and `statusChanged`: `{discord, showing, problem?}`.
+//! `status` and `statusChanged`: `{discord, detected, showing, problem?}`.
 
 mod support;
 
@@ -16,7 +16,7 @@ async fn status_reports_link_showing_and_no_problem() {
     let before = h.request("status", json!({})).await;
     assert_eq!(
         before["result"],
-        json!({"discord": "disconnected", "showing": false})
+        json!({"discord": "disconnected", "detected": false, "showing": false})
     );
     h.game(GAME, Reply::Result(support::events::game_json(GAME, TITLE)));
     h.initialize(json!({ "applicationId": APP })).await;
@@ -26,7 +26,7 @@ async fn status_reports_link_showing_and_no_problem() {
     let status = h.request("status", json!({})).await;
     assert_eq!(
         status["result"],
-        json!({"discord": "connected", "showing": true})
+        json!({"discord": "connected", "detected": true, "showing": true})
     );
     assert_eq!(h.statuses().last().unwrap(), &status["result"]);
     // Discord quits: still wanted, but not showing.
@@ -37,6 +37,27 @@ async fn status_reports_link_showing_and_no_problem() {
             .is_some_and(|s| s["discord"] == "disconnected" && s["showing"] == false)
     })
     .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn detected_is_true_while_disconnected_when_local_discord_is_present() {
+    let mut h = Harness::start(json!({}));
+    h.fake.set_detected(true);
+
+    let before = h.request("status", json!({})).await;
+    assert_eq!(
+        before["result"],
+        json!({"discord": "disconnected", "detected": true, "showing": false})
+    );
+
+    h.initialize(json!({ "applicationId": APP })).await;
+    until(|| !h.statuses().is_empty()).await;
+    let after = h.request("status", json!({})).await;
+    assert_eq!(
+        after["result"],
+        json!({"discord": "disconnected", "detected": true, "showing": false})
+    );
+    assert_eq!(h.statuses().last().unwrap(), &after["result"]);
 }
 
 #[tokio::test(start_paused = true)]

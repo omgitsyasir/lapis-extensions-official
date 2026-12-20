@@ -115,7 +115,7 @@ fn comments_strings_and_chars_do_not_reach() {
 fn the_workspace_has_no_orphan_modules() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let crates = crate_dirs(&root);
-    assert!(crates.len() >= 6, "crates: {crates:?}");
+    assert!(crates.len() >= 4, "crates: {crates:?}");
     let (mut reached, mut orphans) = (Vec::new(), Vec::new());
     for dir in &crates {
         let report = check_crate(dir).unwrap();

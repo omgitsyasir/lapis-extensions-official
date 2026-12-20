@@ -3,6 +3,7 @@
 //! records everything the sidecar sends.
 
 use std::collections::HashMap;
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 use lapis_discord::{serve, Clock, Deps, TokioClock};
@@ -92,11 +93,13 @@ impl Harness {
         let (mut host_in, sidecar_in) = tokio::io::duplex(1 << 20);
         let (sidecar_out, host_out) = tokio::io::duplex(1 << 20);
         let log_sink = logs.clone();
+        let detected_flag = fake.detected.clone();
         let deps = Deps {
             connector: fake.clone(),
             probe: Arc::new(probe.clone()),
             clock: Arc::new(clock),
             log: Arc::new(move |line: &str| log_sink.lock().unwrap().push(line.to_owned())),
+            detect_discord: Arc::new(move || detected_flag.load(Ordering::SeqCst)),
             config: config.as_object().cloned().unwrap_or_default(),
             pid: 4242,
         };

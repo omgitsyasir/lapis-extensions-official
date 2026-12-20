@@ -53,11 +53,12 @@ logged.
 
 **Params** none (any params are ignored).
 
-**Result** `{discord, showing, problem?}`:
+**Result** `{discord, detected, showing, problem?}`:
 
 | Member | Type | Meaning |
 | :--- | :--- | :--- |
 | `discord` | `"connected"` \| `"disconnected"` | The Discord IPC link. With nothing to show the service does not connect, so `disconnected` is normal then. |
+| `detected` | boolean | Whether a local Discord IPC endpoint is present (or `discord` is `"connected"`). Allows detecting an idle Discord client without connecting or handshaking. |
 | `showing` | boolean | An activity is currently set in Discord: something is wanted (a game's presence or the browsing presence) and the link is connected. Never `null`. |
 | `problem` | `{code, message}` | Absent when there is none; at most one, see [Problem codes](#problem-codes). |
 
@@ -66,16 +67,16 @@ logged.
 **Events** n/a
 
 **Example** `{"jsonrpc":"2.0","id":2,"method":"status","params":{}}` answers
-`{"jsonrpc":"2.0","id":2,"result":{"discord":"connected","showing":true}}`.
+`{"jsonrpc":"2.0","id":2,"result":{"discord":"connected","detected":true,"showing":true}}`.
 
-**Notes** Before `initialize` it answers `{"discord":"disconnected","showing":false}`.
+**Notes** Before `initialize` it answers `{"discord":"disconnected","detected":<bool>,"showing":false}`.
 `showing` does not tell a game from browsing, and Discord rejecting an activity
 (`discord.rejected`) is not reflected.
 
 Fixtures: [`status-connected-showing.json`](../../../fixtures/discord/status-connected-showing.json),
 [`status-disconnected-application-id-missing.json`](../../../fixtures/discord/status-disconnected-application-id-missing.json)
 and [`status-disconnected-library-missing.json`](../../../fixtures/discord/status-disconnected-library-missing.json)
-are the exact answers; `tests/status_fixtures.rs` checks the sidecar's real `status` against each.
+predate `detected`; `tests/status_fixtures.rs` checks `detected` separately and compares the remaining fields against each.
 
 #### Problem codes
 
@@ -189,7 +190,7 @@ grace), stdout is flushed and the process exits 0. The end of stdin does the sam
 
 **Since** 0.1.0-beta.1
 
-**Params** The [`status`](#status) result object, `{discord, showing, problem?}`, sent
+**Params** The [`status`](#status) result object, `{discord, detected, showing, problem?}`, sent
 whenever it changes (bursts are coalesced; the engine forwards it to the application as
 `extensionNotification`).
 
@@ -199,7 +200,7 @@ whenever it changes (bursts are coalesced; the engine forwards it to the applica
 
 **Events** n/a
 
-**Example** `{"jsonrpc":"2.0","method":"statusChanged","params":{"discord":"disconnected","showing":false,"problem":{"code":"discord.application-id-missing","message":"no Discord application id: set one for the game or let the host provide one"}}}`
+**Example** `{"jsonrpc":"2.0","method":"statusChanged","params":{"discord":"disconnected","detected":false,"showing":false,"problem":{"code":"discord.application-id-missing","message":"no Discord application id: set one for the game or let the host provide one"}}}`
 
 **Notes** Not sent before `initialize` and not for an unchanged status.
 

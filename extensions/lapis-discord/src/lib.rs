@@ -41,7 +41,7 @@ pub mod wire;
 
 pub use error::{DiscordError, ErrorCode};
 pub use focus::FocusProbe;
-pub use ipc::{Connector, IpcClient, LinkState, RealConnector, Supervisor};
+pub use ipc::{detect_local_discord, Connector, IpcClient, LinkState, RealConnector, Supervisor};
 pub use presence::{
     build, build_effective, parse_layers, Activity, EffectiveSettings, GameFacts, GameOverrides,
     HostParams, Localization, NoPlan, PresencePlan, Privacy, RunState, Settings,

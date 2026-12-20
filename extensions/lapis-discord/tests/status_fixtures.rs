@@ -28,7 +28,11 @@ async fn status_connected_and_showing_matches_its_fixture() {
     h.wait_shown(TITLE).await;
     until(|| h.statuses().last().is_some_and(|s| s["showing"] == true)).await;
     let status = h.request("status", json!({})).await;
-    assert_eq!(status["result"], fixture("status-connected-showing.json"));
+    assert_eq!(status["result"]["detected"], true);
+    // Keep the shared fixtures untouched: they predate `detected` and are verified without it.
+    let mut result = status["result"].clone();
+    result.as_object_mut().unwrap().remove("detected");
+    assert_eq!(result, fixture("status-connected-showing.json"));
 }
 
 #[tokio::test(start_paused = true)]
@@ -37,8 +41,12 @@ async fn status_application_id_missing_matches_its_fixture() {
     h.event(run_started(GAME, "r1", &[1], STARTED));
     until(|| !h.statuses().is_empty()).await;
     let status = h.request("status", json!({})).await;
+    assert_eq!(status["result"]["detected"], false);
+    // Keep the shared fixtures untouched: they predate `detected` and are verified without it.
+    let mut result = status["result"].clone();
+    result.as_object_mut().unwrap().remove("detected");
     assert_eq!(
-        status["result"],
+        result,
         fixture("status-disconnected-application-id-missing.json")
     );
 }
@@ -56,8 +64,9 @@ async fn status_library_missing_matches_its_fixture() {
     })
     .await;
     let status = h.request("status", json!({})).await;
-    assert_eq!(
-        status["result"],
-        fixture("status-disconnected-library-missing.json")
-    );
+    assert_eq!(status["result"]["detected"], false);
+    // Keep the shared fixtures untouched: they predate `detected` and are verified without it.
+    let mut result = status["result"].clone();
+    result.as_object_mut().unwrap().remove("detected");
+    assert_eq!(result, fixture("status-disconnected-library-missing.json"));
 }
