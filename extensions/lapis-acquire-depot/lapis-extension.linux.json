@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 2,
+  "id": "lapis-acquire-depot",
+  "version": "0.1.0-beta.1",
+  "kind": "Acquisition",
+  "displayName": "Lapis Depot",
+  "provides": ["acquisition:depot"],
+  "permissions": ["network"],
+  "platforms": ["linux"],
+  "entryPoints": ["bin/lapis-acquire-depot"],
+  "configSchema": {
+    "title": "Lapis Depot Settings",
+    "description": "Steam depot acquisition with your own manifest sources, depot keys and a native Rust downloader (no .NET).",
+    "type": "object",
+    "properties": {
+      "manifest_url_templates": {
+        "title": "Manifest endpoint URLs",
+        "description": "Endpoints tried in order until one succeeds; use {appId} as the Steam App ID placeholder. No sources are shipped with Lapis: add your own endpoints here.",
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "use_steamtools_fallback": {
+        "title": "SteamTools key fallback",
+        "description": "When a manifest bundle lacks depot decryption keys, ask steamtools.games for them. Off by default.",
+        "type": "boolean",
+        "default": false
+      },
+      "branch": {
+        "title": "Branch",
+        "description": "Steam depot branch to download.",
+        "type": "string",
+        "enum": ["public", "beta", "beta_1", "ptb", "experimental", "staging"],
+        "default": "public"
+      },
+      "branch_password": {
+        "title": "Branch password",
+        "description": "Optional password for private or beta branches. Stored in the OS keychain.",
+        "type": "string",
+        "format": "secret"
+      },
+      "os": {
+        "title": "Target OS",
+        "description": "Operating system depots to download.",
+        "type": "string",
+        "enum": ["windows", "linux", "macos", "all"],
+        "default": "windows"
+      },
+      "osarch": {
+        "title": "OS architecture",
+        "description": "Target CPU architecture for depots.",
+        "type": "string",
+        "enum": ["64", "32", "all"],
+        "default": "64"
+      },
+      "language": {
+        "title": "Language",
+        "description": "Primary language depots to download.",
+        "type": "string",
+        "default": "english"
+      },
+      "all_languages": {
+        "title": "Download all languages",
+        "description": "Download depots for all available languages.",
+        "type": "boolean",
+        "default": false
+      },
+      "include_dlc": {
+        "title": "Include DLC",
+        "description": "Include downloadable content depots when available.",
+        "type": "boolean",
+        "default": true
+      },
+      "concurrency": {
+        "title": "Max concurrent downloads",
+        "description": "Concurrent chunk downloads (1-64).",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 64,
+        "default": 16
+      },
+      "custom_auth_header": {
+        "title": "Custom Authorization header",
+        "description": "Optional Authorization header value sent to your manifest endpoints (for private mirrors). Stored in the OS keychain.",
+        "type": "string",
+        "format": "secret"
+      },
+      "hubcap_api_key": {
+        "title": "Hubcap API key",
+        "description": "Optional HubcapManifest API key (smm_...), used only as a last-resort mirror fallback after your endpoints. Stored in the OS keychain.",
+        "type": "string",
+        "format": "secret"
+      },
+      "cdn_servers": {
+        "title": "Custom CDN servers (optional)",
+        "description": "Comma-separated host[:port] content servers to download chunks from (for example a local Lancache). Prefix an entry with https:// to force TLS. Leave empty to use Steam's content server directory.",
+        "type": "string",
+        "default": ""
+      },
+      "archive_enabled": {
+        "title": "Enable local manifest archive",
+        "description": "Save pulled manifests and keys under the extension data folder and reuse them while they match Steam's current manifests.",
+        "type": "boolean",
+        "default": true
+      },
+      "archive_dir": {
+        "title": "Custom archive directory",
+        "description": "Optional folder for archived manifests and keys. Leave empty to use the extension's data folder.",
+        "type": "string",
+        "default": ""
+      }
+    }
+  }
+}

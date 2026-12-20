@@ -2,7 +2,7 @@ name: verify
 
 on:
   push:
-    branches: [dev, main]
+    branches: [dev, main, lapis-ext-gpui]
   pull_request:
 
 permissions:

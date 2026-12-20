@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('lapis-discord', 'lapis-meta-steam', 'lapis-remote-store')][string]$Extension,
+    [Parameter(Mandatory)][ValidateSet('lapis-acquire-depot', 'lapis-discord', 'lapis-meta-steam', 'lapis-remote-store')][string]$Extension,
     [Parameter(Mandatory)][ValidateSet('windows', 'linux')][string]$Platform,
     [string]$Out
 )
@@ -29,8 +29,14 @@ try {
     New-Item -ItemType Directory -Force (Join-Path $Out 'bin') | Out-Null
 
     Copy-Item (Join-Path $root "target/release/$($bins[0])$exeSuffix") (Join-Path $Out "bin/$($bins[0])$exeSuffix")
-    Copy-Item (Join-Path $root 'LICENSE-MIT') $Out
-    Copy-Item (Join-Path $root 'LICENSE-APACHE') $Out
+    if ($Extension -eq 'lapis-acquire-depot') {
+        # GPL-2.0-only: links the GPL steam-depot-downloader-mod crate.
+        Copy-Item (Join-Path $root 'extensions/lapis-acquire-depot/LICENSE') (Join-Path $Out 'LICENSE')
+    }
+    else {
+        Copy-Item (Join-Path $root 'LICENSE-MIT') $Out
+        Copy-Item (Join-Path $root 'LICENSE-APACHE') $Out
+    }
 
     Write-Host "Staged $Extension $Platform tree at ${Out}:"
     Get-ChildItem -Recurse -File $Out | ForEach-Object { Write-Host ('  ' + $_.FullName.Substring($Out.Length + 1)) }

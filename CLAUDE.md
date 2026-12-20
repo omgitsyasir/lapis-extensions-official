@@ -2,6 +2,7 @@
 
 ## Repo Purpose & Layout
 Rust monorepo for official Lapis extensions.
+- `extensions/lapis-acquire-depot/` — Steam depot `Acquisition` sidecar (`acquisition:depot`): user-supplied manifest sources, PICS depot filtering, delta updates, native Rust `steam-depot-downloader-mod` downloader (no .NET). GPL-2.0-only; no manifest sources ship in it.
 - `extensions/lapis-meta-steam/` — Steam metadata & achievement schema provider implementing `lapis-core`'s `MetadataProvider` / `describe` contract (`6j`).
 - `extensions/lapis-remote-store/` — Cloud remote store (OpenDAL 0.57; S3/Drive/OneDrive/Dropbox/WebDAV) with client-side encryption; Remote extension (sidecar binary, protocol v1 on core beta.10).
 - `extensions/lapis-discord/` — Discord Rich Presence; Service extension (sidecar binary, protocol v1 on core beta.10, permission `library`).

@@ -44,3 +44,11 @@ allow = ["CC0-1.0"]
 # the license only fits a data crate.
 crate = "webpki-roots"
 allow = ["CDLA-Permissive-2.0"]
+
+[[licenses.exceptions]]
+# steam-depot-downloader-mod is a behavioral port of the GPL-2.0 DepotDownloaderMod engine and
+# is GPL-2.0-only, its sole license. Only the separate `lapis-acquire-depot` sidecar binary
+# links it (that extension itself is GPL-2.0-only and ships its LICENSE); nothing here links
+# it into the launcher or the other extensions. Crate exception rather than a global allow.
+crate = "steam-depot-downloader-mod"
+allow = ["GPL-2.0-only"]

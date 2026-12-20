@@ -80,6 +80,34 @@ the `verify` workflow with `continue-on-error: true`. At P2 it becomes blocking.
 
 ## Index
 
+### lapis-acquire-depot (23 surfaces)
+
+| Category | Surface | Doc |
+| :--- | :--- | :--- |
+| method | `acquire` | [methods.md](lapis-acquire-depot/methods.md#acquire) |
+| notification-in | `cancel` | [methods.md](lapis-acquire-depot/methods.md#cancel) |
+| rpc-code | `-32000` | [errors.md](lapis-acquire-depot/errors.md#-32000) |
+| env | `LAPIS_EXTENSION_DATA_DIR` | [README.md](lapis-acquire-depot/README.md#lapis_extension_data_dir) |
+| kind | `Acquisition` | [manifest.md](lapis-acquire-depot/manifest.md#acquisition) |
+| capability | `acquisition:depot` | [manifest.md](lapis-acquire-depot/manifest.md#acquisitiondepot) |
+| permission | `network` | [manifest.md](lapis-acquire-depot/manifest.md#network) |
+| entry-point | `bin/lapis-acquire-depot` | [manifest.md](lapis-acquire-depot/manifest.md#binlapis-acquire-depot) |
+| config | `manifest_url_templates` | [manifest.md](lapis-acquire-depot/manifest.md#manifest_url_templates) |
+| config | `use_steamtools_fallback` | [manifest.md](lapis-acquire-depot/manifest.md#use_steamtools_fallback) |
+| config | `branch` | [manifest.md](lapis-acquire-depot/manifest.md#branch) |
+| config | `branch_password` | [manifest.md](lapis-acquire-depot/manifest.md#branch_password) |
+| config | `os` | [manifest.md](lapis-acquire-depot/manifest.md#os) |
+| config | `osarch` | [manifest.md](lapis-acquire-depot/manifest.md#osarch) |
+| config | `language` | [manifest.md](lapis-acquire-depot/manifest.md#language) |
+| config | `all_languages` | [manifest.md](lapis-acquire-depot/manifest.md#all_languages) |
+| config | `include_dlc` | [manifest.md](lapis-acquire-depot/manifest.md#include_dlc) |
+| config | `concurrency` | [manifest.md](lapis-acquire-depot/manifest.md#concurrency) |
+| config | `custom_auth_header` | [manifest.md](lapis-acquire-depot/manifest.md#custom_auth_header) |
+| config | `hubcap_api_key` | [manifest.md](lapis-acquire-depot/manifest.md#hubcap_api_key) |
+| config | `cdn_servers` | [manifest.md](lapis-acquire-depot/manifest.md#cdn_servers) |
+| config | `archive_enabled` | [manifest.md](lapis-acquire-depot/manifest.md#archive_enabled) |
+| config | `archive_dir` | [manifest.md](lapis-acquire-depot/manifest.md#archive_dir) |
+
 ### lapis-discord (81 surfaces)
 
 | Category | Surface | Doc |

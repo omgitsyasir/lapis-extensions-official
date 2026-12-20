@@ -2,9 +2,9 @@ name: package-check
 
 on:
   push:
-    branches: [dev, main]
+    branches: [dev, main, lapis-ext-gpui]
   pull_request:
-    branches: [dev, main]
+    branches: [dev, main, lapis-ext-gpui]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        extension: [lapis-discord, lapis-meta-steam, lapis-remote-store]
+        extension: [lapis-acquire-depot, lapis-discord, lapis-meta-steam, lapis-remote-store]
         platform: [windows, linux]
     runs-on: ${{ matrix.platform == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
     timeout-minutes: 45

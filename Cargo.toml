@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "extensions/lapis-acquire-depot",
     "extensions/lapis-discord",
     "extensions/lapis-meta-steam",
     "extensions/lapis-remote-store",

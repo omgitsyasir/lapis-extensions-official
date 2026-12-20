@@ -4,7 +4,7 @@ name: release
 
 on:
   push:
-    tags: ['lapis-discord-v*', 'lapis-meta-steam-v*', 'lapis-remote-store-v*']
+    tags: ['lapis-acquire-depot-v*', 'lapis-discord-v*', 'lapis-meta-steam-v*', 'lapis-remote-store-v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -46,6 +46,7 @@ jobs:
             echo "::error::run the workflow from the tag itself ($RELEASE_TAG)"; exit 1
           fi
           case "$RELEASE_TAG" in
+            lapis-acquire-depot-v*) ext=lapis-acquire-depot ;;
             lapis-discord-v*) ext=lapis-discord ;;
             lapis-meta-steam-v*) ext=lapis-meta-steam ;;
             lapis-remote-store-v*) ext=lapis-remote-store ;;

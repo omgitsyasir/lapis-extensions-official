@@ -12,6 +12,7 @@ Official bundled extensions for [Lapis Launcher](https://github.com/omgitsyasir/
 
 | Extension | Kind | Role & Highlights |
 | :--- | :--- | :--- |
+| [`lapis-acquire-depot`](extensions/lapis-acquire-depot) | `Acquisition` | Steam depot acquisition: user-supplied manifest sources + depot keys, PICS depot filtering, delta updates (verify/update reuse), launch-action discovery; native Rust downloader (`steam-depot-downloader-mod`, no .NET). No sources ship with it. GPL-2.0-only. |
 | [`lapis-meta-steam`](extensions/lapis-meta-steam) | `MetadataProvider` | Steam catalogue search, game metadata, artwork URLs, and achievement schema provider. |
 | [`lapis-discord`](extensions/lapis-discord) | `Service` | Discord Rich Presence long-lived sidecar (`library` permission) with **fixed Windows named-pipe detection**, automatic reconnect supervisor, privacy controls, per-game overrides, and **`SET_ACTIVITY` standard RPC fallback**. |
 | [`lapis-remote-store`](extensions/lapis-remote-store) | `Remote` | Remote & cloud sync store supporting **Local/NAS**, **WebDAV**, **S3**, and **Google Drive** (plus OneDrive/Dropbox via Apache OpenDAL) with client-side encryption enabled by default. |
