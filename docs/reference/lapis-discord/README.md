@@ -6,6 +6,11 @@ overrides of every option, privacy levels and rules.
 
 ## Status
 
+0.1.0-beta.6: connection/handshake failures (while a local Discord endpoint is detected) and
+Discord's `SET_ACTIVITY` rejections are reported as the `status` problem; a handshake timeout is
+`discord.handshake`. A handshake timeout on a valid application id usually means the Discord
+application has not enabled the Discord Social SDK in the Developer Portal.
+
 0.1.0-beta.4: a `Service` package that needs a host of lapis-core v0.1.0-beta.11 or later. The sidecar binary
 (`lapis-discord`, `src/main.rs`) plus its library (`publish = false`) serves the protocol v1
 Service wire on stdin and stdout ([methods.md](methods.md)) on the stamped contract

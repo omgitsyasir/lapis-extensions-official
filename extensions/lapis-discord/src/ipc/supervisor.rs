@@ -13,7 +13,7 @@ use tokio::time::Instant;
 
 use super::client::IpcClient;
 use super::endpoint::{self, BoxedStream};
-use crate::error::ErrorCode;
+use crate::error::{DiscordError, ErrorCode};
 use crate::presence::{Activity, PresencePlan};
 use crate::Result;
 
@@ -68,11 +68,39 @@ pub enum LinkState {
     Connected { application_id: String },
 }
 
+/// A connection or `SET_ACTIVITY` failure the service should report in its status.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Issue {
+    pub code: ErrorCode,
+    pub message: String,
+}
+
+impl From<&DiscordError> for Issue {
+    fn from(error: &DiscordError) -> Self {
+        Self {
+            code: error.code,
+            message: error.message.clone(),
+        }
+    }
+}
+
+fn set_issue(issue: &watch::Sender<Option<Issue>>, next: Option<Issue>) {
+    issue.send_if_modified(|current| {
+        if *current == next {
+            false
+        } else {
+            *current = next;
+            true
+        }
+    });
+}
+
 /// The reconnecting presence task. Dropping it aborts the task; [`Supervisor::shutdown`]
 /// clears the activity first.
 pub struct Supervisor {
     desired: Option<watch::Sender<Option<PresencePlan>>>,
     state: watch::Receiver<LinkState>,
+    issue: watch::Receiver<Option<Issue>>,
     task: Option<JoinHandle<()>>,
 }
 
@@ -82,10 +110,12 @@ impl Supervisor {
     pub fn spawn<C: Connector>(connector: C, pid: u32) -> Supervisor {
         let (desired, rx) = watch::channel(None);
         let (state_tx, state) = watch::channel(LinkState::Disconnected);
-        let task = tokio::spawn(run(connector, pid, rx, state_tx));
+        let (issue_tx, issue) = watch::channel(None);
+        let task = tokio::spawn(run(connector, pid, rx, state_tx, issue_tx));
         Supervisor {
             desired: Some(desired),
             state,
+            issue,
             task: Some(task),
         }
     }
@@ -101,6 +131,13 @@ impl Supervisor {
     /// The connection state, for status reporting.
     pub fn state(&self) -> watch::Receiver<LinkState> {
         self.state.clone()
+    }
+
+    /// The latest connection or activity failure, cleared once Discord accepts the presence
+    /// (or the presence is turned off). A rejected activity keeps the session open, so the
+    /// link can be connected while this is set.
+    pub fn issue(&self) -> watch::Receiver<Option<Issue>> {
+        self.issue.clone()
     }
 
     /// Clears the activity if connected, closes the session and waits for the task.
@@ -159,6 +196,7 @@ async fn run<C: Connector>(
     pid: u32,
     mut desired: watch::Receiver<Option<PresencePlan>>,
     state: watch::Sender<LinkState>,
+    issue: watch::Sender<Option<Issue>>,
 ) {
     let mut backoff = Backoff::default();
     let mut session: Option<Session<C::Stream>> = None;
@@ -177,6 +215,7 @@ async fn run<C: Connector>(
                 old.client.close().await;
             }
             state.send_replace(LinkState::Disconnected);
+            set_issue(&issue, None);
             backoff.reset();
             retry_at = None;
         }
@@ -198,6 +237,7 @@ async fn run<C: Connector>(
             match connector.connect(&plan.application_id).await {
                 Ok(client) => {
                     backoff.reset();
+                    set_issue(&issue, None);
                     state.send_replace(LinkState::Connected {
                         application_id: plan.application_id.clone(),
                     });
@@ -206,7 +246,8 @@ async fn run<C: Connector>(
                         shown: None,
                     });
                 }
-                Err(_) => {
+                Err(error) => {
+                    set_issue(&issue, Some(Issue::from(&error)));
                     retry_at = Some(Instant::now() + backoff.next_delay());
                     continue;
                 }
@@ -225,12 +266,21 @@ async fn run<C: Connector>(
                 other => other,
             };
             match outcome {
-                Ok(_) => s.shown = Some(target),
-                // Discord refused this activity; keep the session and wait for a new one.
-                Err(e) if e.code == ErrorCode::Rejected => s.shown = Some(target),
+                Ok(_) => {
+                    s.shown = Some(target);
+                    set_issue(&issue, None);
+                }
+                // Discord refused this activity: keep the session (so the same rejected
+                // activity is not resent every loop), but report the refusal until a new
+                // activity is accepted.
+                Err(e) if e.code == ErrorCode::Rejected => {
+                    s.shown = Some(target);
+                    set_issue(&issue, Some(Issue::from(&e)));
+                }
                 Err(_) => {
                     session = None;
                     state.send_replace(LinkState::Disconnected);
+                    set_issue(&issue, None);
                     retry_at = Some(Instant::now() + backoff.next_delay());
                     continue;
                 }
@@ -249,11 +299,13 @@ async fn run<C: Connector>(
                     s.client.close().await;
                 }
                 state.send_replace(LinkState::Disconnected);
+                set_issue(&issue, None);
                 return;
             }
             Wake::Lost => {
                 session = None;
                 state.send_replace(LinkState::Disconnected);
+                set_issue(&issue, None);
                 retry_at = Some(Instant::now() + backoff.next_delay());
             }
         }

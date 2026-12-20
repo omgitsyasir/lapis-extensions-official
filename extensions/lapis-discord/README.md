@@ -16,6 +16,12 @@ live in the extension config (`config.schema.json`), per-game overrides in the g
   else `:0`); on Wayland they are unknown, which never hides. The Discord socket is looked for
   in the usual runtime folders, `/run/user/<uid>` first when `XDG_RUNTIME_DIR` is unset.
 
+Status: 0.1.0-beta.6 reports connection/handshake failures (while Discord is detected) and
+Discord's `SET_ACTIVITY` rejections as the `status` problem instead of hiding them, and maps a
+handshake timeout to `discord.handshake`. A silent handshake timeout on a valid application id
+usually means the Discord application does not have the Discord Social SDK enabled in the
+Developer Portal (Discord Social SDK > Getting Started > Submit).
+
 `cargo build -p lapis-discord` builds the sidecar; `just stage lapis-discord <platform>` stages
 it and `just package lapis-discord <platform>` packs it (needs a `lapis-extpack` of
 v0.1.0-beta.11 or later). Version 0.1.0-beta.4 also needs a core 0.1.0-beta.11 host, because

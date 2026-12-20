@@ -9,4 +9,4 @@ pub mod supervisor;
 pub use client::IpcClient;
 pub use endpoint::{detect_local_discord, BoxedStream, IpcStream};
 pub use frame::{Frame, Opcode};
-pub use supervisor::{Backoff, Connector, LinkState, RealConnector, Supervisor};
+pub use supervisor::{Backoff, Connector, Issue, LinkState, RealConnector, Supervisor};

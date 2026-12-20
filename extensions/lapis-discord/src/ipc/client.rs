@@ -44,7 +44,11 @@ impl<S: AsyncRead + AsyncWrite + Unpin> IpcClient<S> {
         let hello = json!({ "v": 1, "client_id": application_id });
         tokio::time::timeout(HANDSHAKE_TIMEOUT, client.await_ready(&hello))
             .await
-            .map_err(|_| DiscordError::io("Discord did not answer the handshake in time"))??;
+            .map_err(|_| {
+                DiscordError::handshake(
+                    "Discord did not answer the handshake in time; the application id may be invalid or missing the Discord Social SDK / Rich Presence capability in the Discord Developer Portal",
+                )
+            })??;
         Ok(client)
     }
 

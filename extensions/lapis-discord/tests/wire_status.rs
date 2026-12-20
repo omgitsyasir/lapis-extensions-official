@@ -97,6 +97,39 @@ async fn invalid_host_application_id_is_an_invalid_setting_problem() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn rejected_activity_is_reported_as_a_problem_and_not_showing() {
+    let mut h = Harness::start(json!({}));
+    h.fake.set_detected(true);
+    h.fake.world.lock().unwrap().reject = true;
+    h.game(GAME, Reply::Result(support::events::game_json(GAME, TITLE)));
+    h.initialize(json!({ "applicationId": APP })).await;
+    h.event(run_started(GAME, "r1", &[1], STARTED));
+    until(|| !h.fake.activities().is_empty()).await;
+    until(|| {
+        h.statuses().last().is_some_and(|s| {
+            s["showing"] == false
+                && s["discord"] == "connected"
+                && s["problem"]["code"] == "discord.rejected"
+        })
+    })
+    .await;
+    let status = h.request("status", json!({})).await;
+    assert_eq!(status["result"]["problem"]["code"], "discord.rejected");
+    assert!(status["result"]["problem"]["message"].is_string());
+    assert_eq!(status["result"]["showing"], false);
+
+    // A new activity that Discord accepts clears the problem and shows again.
+    h.fake.world.lock().unwrap().reject = false;
+    h.event(run_started(GAME, "r2", &[1], STARTED + 30_000));
+    until(|| {
+        h.statuses()
+            .last()
+            .is_some_and(|s| s["showing"] == true && s.get("problem").is_none())
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn library_missing_outranks_other_problems() {
     let mut h = Harness::start(json!({}));
     h.game(GAME, Reply::Error(-32601, None));

@@ -59,7 +59,7 @@ logged.
 | :--- | :--- | :--- |
 | `discord` | `"connected"` \| `"disconnected"` | The Discord IPC link. With nothing to show the service does not connect, so `disconnected` is normal then. |
 | `detected` | boolean | Whether a local Discord IPC endpoint is present (or `discord` is `"connected"`). Allows detecting an idle Discord client without connecting or handshaking. |
-| `showing` | boolean | An activity is currently set in Discord: something is wanted (a game's presence or the browsing presence) and the link is connected. Never `null`. |
+| `showing` | boolean | An activity is currently set in Discord: something is wanted (a game's presence or the browsing presence), the link is connected, and no connection or activity `problem` is reported. Never `null`. |
 | `problem` | `{code, message}` | Absent when there is none; at most one, see [Problem codes](#problem-codes). |
 
 **Errors** none.
@@ -70,8 +70,10 @@ logged.
 `{"jsonrpc":"2.0","id":2,"result":{"discord":"connected","detected":true,"showing":true}}`.
 
 **Notes** Before `initialize` it answers `{"discord":"disconnected","detected":<bool>,"showing":false}`.
-`showing` does not tell a game from browsing, and Discord rejecting an activity
-(`discord.rejected`) is not reflected.
+`showing` does not tell a game from browsing. Since 0.1.0-beta.6 a rejected activity
+(`discord.rejected`) or a failed connection/handshake while Discord is present is reported in
+`problem` and clears `showing` until Discord accepts an activity; a stopped or absent Discord
+stays the plain `disconnected` state without a problem.
 
 Fixtures: [`status-connected-showing.json`](../../../fixtures/discord/status-connected-showing.json),
 [`status-disconnected-application-id-missing.json`](../../../fixtures/discord/status-disconnected-application-id-missing.json)
@@ -87,12 +89,15 @@ Every code `problem` can carry, in order of precedence (the first that applies i
 | [`discord.library-missing`](errors.md#discordlibrary-missing) | The engine answered `getGame` with `-32601`: the extension lacks the `library` permission, or the engine is older than v0.1.0-beta.10. Not retried; no game presence is shown; browsing can still show, but only while no run is live. Cleared only by a successful `getGame`, with a `statusChanged`. A `-32601` from `getPresenceText` alone never sets it (presence text is just off, see [Requests to the engine](#requests-to-the-engine)). | "Grant permission": open Extensions → lapis-discord permissions. If the permission is already granted, the engine is too old; show "Update Lapis". |
 | [`discord.invalid-setting`](errors.md#discordinvalid-setting) | The host param `applicationId` is not 17 to 20 digits. It is treated as absent. Reported whether or not anything would show. | No user fix: the launcher build's `LAPIS_DISCORD_APP_ID` is malformed. Show the message and do not offer an action. |
 | [`discord.application-id-missing`](errors.md#discordapplication-id-missing) | A run is selected and its privacy is not off, but there is no application id: no per-game `applicationId` and no host param. | Open the game's settings → Discord → application id. Or, if the build has no host id, explain that this build ships without one. |
+| [`discord.handshake`](errors.md#discordhandshake), [`discord.closed`](errors.md#discordclosed), [`discord.io`](errors.md#discordio) | Since 0.1.0-beta.6, a connection or handshake failure while a local Discord IPC endpoint is detected: Discord closed the connection (for example `4000 Invalid Client ID`), the handshake timed out, or the stream failed. The supervisor keeps retrying with backoff; `discord` is `"disconnected"`. | For a handshake timeout on a valid id, enable Discord Social SDK for the application in the Discord Developer Portal (Discord Social SDK > Getting Started > Submit); an invalid id should be corrected. |
+| [`discord.rejected`](errors.md#discordrejected) | Since 0.1.0-beta.6, Discord answered `SET_ACTIVITY` with an `ERROR` event (after the standard-RPC fallback also failed). The link stays `"connected"` while `showing` is false and `problem.message` carries Discord's reason. | Show Discord's message; the next changed activity is sent normally and clears the problem when accepted. |
 
-Codes not in the table, such as [`discord.not-running`](errors.md#discordnot-running) and
-[`discord.rejected`](errors.md#discordrejected), are Discord IPC errors. They never appear in
-`status.problem`; `discord: "disconnected"` reflects them instead. Permissions come from the
-manifest at install, so gaining `library` normally means a reinstall or update, which restarts
-the sidecar anyway; clearing `discord.library-missing` without a restart covers the rest.
+Codes not in the table, such as [`discord.not-running`](errors.md#discordnot-running), are
+transient while Discord is absent: they never appear in `status.problem`;
+`discord: "disconnected"` with `detected: false` reflects them instead. Permissions come from
+the manifest at install, so gaining `library` normally means a reinstall or update, which
+restarts the sidecar anyway; clearing `discord.library-missing` without a restart covers the
+rest.
 
 ### `hostParamsChanged`
 

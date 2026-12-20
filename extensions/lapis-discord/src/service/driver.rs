@@ -20,7 +20,7 @@ use crate::contract::events::ServiceEvent;
 use crate::contract::game::GameDto;
 use crate::contract::presence_text::PresenceTextDto;
 use crate::focus::{self, FocusProbe, Sample};
-use crate::ipc::{Connector, LinkState, Supervisor};
+use crate::ipc::{Connector, Issue, LinkState, Supervisor};
 use crate::presence::{HostParams, PresencePlan};
 
 /// How often a shown run is rendered again (playtime text).
@@ -92,6 +92,7 @@ pub(crate) struct Driver<E> {
     probe: Arc<dyn FocusProbe>,
     supervisor: Supervisor,
     link: LinkState,
+    issue: Option<Issue>,
     last_plan: Option<Option<PresencePlan>>,
     status: watch::Sender<Status>,
     timers: BTreeMap<(Instant, u64), Timer>,
@@ -123,6 +124,7 @@ pub fn spawn<C: Connector, E: EngineApi>(
         probe: deps.probe,
         supervisor: Supervisor::spawn(deps.connector, deps.pid),
         link: LinkState::Disconnected,
+        issue: None,
         last_plan: None,
         status: status_tx,
         timers: BTreeMap::new(),
@@ -145,6 +147,8 @@ impl<E: EngineApi> Driver<E> {
     async fn run(mut self, mut rx: mpsc::UnboundedReceiver<Input>) {
         let mut link = self.supervisor.state();
         let mut link_open = true;
+        let mut issue = self.supervisor.issue();
+        let mut issue_open = true;
         self.refresh();
         loop {
             let wake = self.next_wake();
@@ -157,6 +161,10 @@ impl<E: EngineApi> Driver<E> {
                 changed = link.changed(), if link_open => match changed {
                     Ok(()) => self.link = link.borrow_and_update().clone(),
                     Err(_) => link_open = false,
+                },
+                changed = issue.changed(), if issue_open => match changed {
+                    Ok(()) => self.issue = issue.borrow_and_update().clone(),
+                    Err(_) => issue_open = false,
                 },
                 () = tokio::time::sleep_until(wake.unwrap_or(far)), if wake.is_some() => {
                     self.fire_due();
@@ -267,13 +275,20 @@ impl<E: EngineApi> Driver<E> {
             self.supervisor.set(rendered.plan.clone());
             self.last_plan = Some(rendered.plan.clone());
         }
-        let showing = self.last_plan.as_ref().is_some_and(Option::is_some);
-        let status = Status::new(
-            &self.link,
-            (self.detect_discord)(),
-            showing,
-            rendered.problem,
-        );
+        let detected = (self.detect_discord)();
+        let connected = matches!(self.link, LinkState::Connected { .. });
+        let wanted = self.last_plan.as_ref().is_some_and(Option::is_some);
+        // An activity Discord refused is not showing even though the link is connected; a
+        // failure is only a problem while Discord is actually present (or connected), so a
+        // stopped Discord stays the plain "disconnected" state.
+        let problem = rendered.problem.or_else(|| {
+            (detected || connected)
+                .then_some(self.issue.as_ref())
+                .flatten()
+                .map(|issue| crate::service::Problem::new(issue.code, issue.message.clone()))
+        });
+        let showing = wanted && self.issue.is_none();
+        let status = Status::new(&self.link, detected, showing, problem);
         self.status.send_if_modified(|current| {
             let changed = *current != status;
             *current = status;

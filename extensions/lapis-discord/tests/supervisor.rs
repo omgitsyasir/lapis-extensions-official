@@ -160,6 +160,50 @@ async fn a_rejected_activity_keeps_the_session() {
     tokio::time::sleep(Duration::from_secs(60)).await;
     assert_eq!(fake.activities().len(), 1);
     assert_eq!(fake.attempts(), 1);
+    let issue = sup.issue().borrow().clone();
+    assert_eq!(
+        issue.as_ref().map(|i| i.code),
+        Some(lapis_discord::ErrorCode::Rejected)
+    );
+    assert!(issue.is_some_and(|i| !i.message.is_empty()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_accepted_activity_clears_a_rejection_issue() {
+    let fake = Fake::default();
+    fake.set_up(true);
+    fake.world.lock().unwrap().reject = true;
+    let sup = Supervisor::spawn(fake.clone(), 99);
+    sup.set(Some(plan(APP, "Bad")));
+    until(|| !sup.issue().borrow().is_none()).await;
+    fake.world.lock().unwrap().reject = false;
+    sup.set(Some(plan(APP, "Good")));
+    until(|| sup.issue().borrow().is_none()).await;
+    assert_eq!(fake.activities().len(), 2);
+    assert_eq!(details(&fake.activities()[1].1), Some("Good"));
+    assert_eq!(
+        *sup.state().borrow(),
+        LinkState::Connected {
+            application_id: APP.to_owned()
+        }
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn connect_failures_surface_an_issue_and_clear_on_connect() {
+    let fake = Fake::default();
+    let sup = Supervisor::spawn(fake.clone(), 99);
+    sup.set(Some(plan(APP, "One")));
+    until(|| !sup.issue().borrow().is_none()).await;
+    let issue = sup.issue().borrow().clone();
+    assert_eq!(
+        issue.as_ref().map(|i| i.code),
+        Some(lapis_discord::ErrorCode::NotRunning)
+    );
+    fake.set_up(true);
+    until(|| sup.issue().borrow().is_none()).await;
+    until(|| fake.activities().len() == 1).await;
+    assert!(fake.attempts() >= 2);
 }
 
 #[tokio::test(start_paused = true)]

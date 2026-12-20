@@ -81,13 +81,13 @@ from `getGame` it is [`discord.library-missing`](#discordlibrary-missing); from
 
 **Result** n/a
 
-**Errors** Retryable: No. The application id is not 17 to 20 digits (checked before anything is sent), or Discord answered the handshake with an `ERROR` event.
+**Errors** Retryable: No. The application id is not 17 to 20 digits (checked before anything is sent), Discord answered the handshake with an `ERROR` event, or Discord did not answer the handshake within 10 s.
 
 **Events** n/a
 
 **Example** `discord.handshake: the Discord application id must be 17 to 20 digits`
 
-**Notes** Discord usually rejects an unknown application id by closing the connection instead (`discord.closed` with code 4000).
+**Notes** Discord usually rejects an unknown application id by closing the connection instead (`discord.closed` with code 4000). Since 0.1.0-beta.6 the supervisor reports a handshake failure while a local Discord endpoint is detected as the `problem` of [`status`](methods.md#status); a silent timeout on a valid id usually means the application does not have the Discord Social SDK enabled in the Discord Developer Portal.
 
 ### `discord.protocol`
 
@@ -103,7 +103,7 @@ from `getGame` it is [`discord.library-missing`](#discordlibrary-missing); from
 
 **Example** `discord.protocol: unknown opcode 9`
 
-**Notes** The supervisor drops the session and reconnects.
+**Notes** The supervisor drops the session and reconnects. Since 0.1.0-beta.6 a failure while a local Discord endpoint is detected is reported as the `problem` of [`status`](methods.md#status).
 
 ### `discord.closed`
 
@@ -135,7 +135,7 @@ from `getGame` it is [`discord.library-missing`](#discordlibrary-missing); from
 
 **Example** `discord.rejected: Discord error 4000: child "activity" fails because ...`
 
-**Notes** The supervisor keeps the session and does not retry the same activity; the next update is sent normally.
+**Notes** The supervisor keeps the session and does not retry the same activity; the next update is sent normally. Since 0.1.0-beta.6 the refusal is reported as the `problem` of [`status`](methods.md#status) (with `showing: false`) until an activity is accepted or the presence is turned off.
 
 ### `discord.invalid-setting`
 
@@ -177,7 +177,7 @@ from `getGame` it is [`discord.library-missing`](#discordlibrary-missing); from
 
 **Result** n/a
 
-**Errors** Retryable: Yes. An I/O error on the pipe or socket, or Discord did not answer the handshake or a command within 10 s.
+**Errors** Retryable: Yes. An I/O error on the pipe or socket, or Discord did not answer a command within 10 s (a handshake timeout is `discord.handshake`).
 
 **Events** n/a
 

@@ -59,10 +59,11 @@ async fn malformed_application_id_fails_the_handshake_without_sending() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn silent_discord_times_out() {
+async fn silent_discord_times_out_as_a_handshake_error() {
     let (a, _b) = tokio::io::duplex(1 << 16);
     let err = IpcClient::handshake(a, APP).await.err().unwrap();
-    assert_eq!(err.code, ErrorCode::Io);
+    assert_eq!(err.code, ErrorCode::Handshake);
+    assert!(err.message.contains("Social SDK"), "{}", err.message);
 }
 
 #[tokio::test]
