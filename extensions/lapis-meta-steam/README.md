@@ -1,6 +1,6 @@
 # lapis-meta-steam
 
-A Lapis `MetadataProvider` for `metadata:steam`, version 0.8.0-beta.3. The host starts it once per
+A Lapis `MetadataProvider` for `metadata:steam`, version 0.8.0-beta.4. The host starts it once per
 operation, writes one `describe`, `search`, `discover` or `presenceText` request to stdin, and
 reads one response line from stdout. Logs go to stderr.
 
@@ -60,7 +60,7 @@ alone therefore gets no local files until it is refreshed with `replace: true`.
 | Endpoint | Gives | Key |
 | :--- | :--- | :--- |
 | `store.steampowered.com/api/appdetails` | the store page | no |
-| `IStoreBrowseService/GetItems/v1` | assets, release, reviews, compatibility, DLC; for `search`, also the tags | no |
+| `IStoreBrowseService/GetItems/v1` | assets (the 616x353 store capsule is the `header` artwork), release, reviews, compatibility, DLC; for `search`, also the tags | no |
 | `store.steampowered.com/api/storesearch` | `search`: the apps whose names match | no |
 | `store.steampowered.com/tagdata/populartags/<lang>` | tag names for `search` and `discover` | no |
 | `IStoreQueryService/Query/v1` | `discover`: games by tag, with art and counts, sorted by Steam's popularity order (`sort` 13; the default order is by app id and shows the oldest games) | no |

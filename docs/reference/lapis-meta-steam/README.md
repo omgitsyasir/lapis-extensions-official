@@ -1,6 +1,6 @@
 # `lapis-meta-steam` reference
 
-Steam metadata and achievement schema provider, version 0.8.0-beta.3. Kind `MetadataProvider`,
+Steam metadata and achievement schema provider, version 0.8.0-beta.4. Kind `MetadataProvider`,
 capability `metadata:steam`. Behaviour, endpoints and what each member of a description holds are
 in the crate [README](../../../extensions/lapis-meta-steam/README.md); this folder lists every
 public surface in the [doc template](../README.md#doc-standard).

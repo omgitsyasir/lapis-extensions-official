@@ -85,7 +85,15 @@ pub(crate) fn build(
             &assets.library_hero_2x,
             &assets.library_hero,
         ));
-        header = sized(ImageKind::Header, assets, &assets.header_2x, &assets.header);
+        // The Header slot is the landscape capsule (616x353), which already carries the
+        // game's title; the 2x capsule comes first, then the older header sizes.
+        header = sized(
+            ImageKind::Header,
+            assets,
+            &assets.main_capsule_2x,
+            &assets.main_capsule,
+        )
+        .or_else(|| sized(ImageKind::Header, assets, &assets.header_2x, &assets.header));
     }
     let page_header = || {
         let url = data?.header_image.clone().filter(|u| is_web(u))?;
@@ -161,6 +169,47 @@ mod tests {
         assert_eq!(images.len(), MAX_IMAGES);
         assert_eq!(images[0].kind, ImageKind::Header);
         assert_eq!(images[1].kind, ImageKind::Logo);
+    }
+
+    #[test]
+    fn the_header_prefers_the_616x353_store_capsule_then_the_older_sizes() {
+        let base = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1/";
+        let mut capsule = assets("steam/apps/1/${FILENAME}?t=2");
+        capsule.main_capsule_2x = Some("a/capsule_616x353_2x.jpg".into());
+        capsule.main_capsule = Some("a/capsule_616x353.jpg".into());
+        capsule.header_2x = Some("b/header_2x.jpg".into());
+        capsule.header = Some("b/header.jpg".into());
+        let images = build(1, None, Some(&capsule), None);
+        assert_eq!(images.len(), 1);
+        assert_eq!(images[0].kind, ImageKind::Header);
+        assert_eq!(
+            images[0].remote_url,
+            format!("{base}a/capsule_616x353_2x.jpg?t=2")
+        );
+        assert_eq!(
+            images[0].thumb_url.as_deref(),
+            Some(format!("{base}a/capsule_616x353.jpg?t=2").as_str())
+        );
+
+        let mut small = assets("steam/apps/1/${FILENAME}?t=2");
+        small.main_capsule = Some("a/capsule_616x353.jpg".into());
+        small.header_2x = Some("b/header_2x.jpg".into());
+        let images = build(1, None, Some(&small), None);
+        assert_eq!(
+            images[0].remote_url,
+            format!("{base}a/capsule_616x353.jpg?t=2")
+        );
+        assert_eq!(images[0].thumb_url, None);
+
+        let mut older = assets("steam/apps/1/${FILENAME}?t=2");
+        older.header_2x = Some("b/header_2x.jpg".into());
+        older.header = Some("b/header.jpg".into());
+        let images = build(1, None, Some(&older), None);
+        assert_eq!(images[0].remote_url, format!("{base}b/header_2x.jpg?t=2"));
+        assert_eq!(
+            images[0].thumb_url.as_deref(),
+            Some(format!("{base}b/header.jpg?t=2").as_str())
+        );
     }
 
     #[test]

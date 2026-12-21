@@ -60,6 +60,7 @@ pub(crate) struct Assets {
     pub asset_url_format: Option<String>,
     pub header: Option<String>,
     pub main_capsule: Option<String>,
+    pub main_capsule_2x: Option<String>,
     pub small_capsule: Option<String>,
     pub header_2x: Option<String>,
     pub library_capsule: Option<String>,
