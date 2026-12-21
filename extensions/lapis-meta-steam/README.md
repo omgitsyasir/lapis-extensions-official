@@ -67,7 +67,7 @@ alone therefore gets no local files until it is refreshed with `replace: true`.
 | `ISteamUserStats/GetSchemaForGame/v2` | achievements, asked first when there is a key | yes |
 | `ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2` | rarity for the schema | no |
 | `IPlayerService/GetGameAchievements/v1` | achievements with rarity | no |
-| `shared.akamai.steamstatic.com` (`HEAD`) | whether there is a logo | no |
+| `store.akamai.steamstatic.com/steam/apps/<appid>/logo_2x.png` (`HEAD`) | whether there is a logo | no |
 | Steam's image hosts | the image files | no |
 | `ICommunityService/GetAppRichPresenceLocalization/v1` | `presenceText`: rich presence text tables (requested language + English) | no (the key is never sent) |
 | `api.steamcmd.net/v1/info/<appid>` | Steam Cloud save rules (`ufs`) for `describe`; a third-party public mirror of Steam's PICS app info, not Valve; off with `saveHints: false` | no |

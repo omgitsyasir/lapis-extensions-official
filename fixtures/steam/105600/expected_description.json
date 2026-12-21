@@ -66,7 +66,7 @@
     },
     {
       "kind": "Logo",
-      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/logo.png"
+      "remoteUrl": "https://store.akamai.steamstatic.com/steam/apps/105600/logo_2x.png"
     },
     {
       "kind": "Screenshot",
@@ -104,7 +104,7 @@
     }
   ],
   "logo": {
-    "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/105600/logo.png"
+    "remoteUrl": "https://store.akamai.steamstatic.com/steam/apps/105600/logo_2x.png"
   },
   "metadata": {
     "ageRating": {

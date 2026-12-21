@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "lapis-meta-steam",
-  "version": "0.7.0-beta.1",
+  "version": "0.8.0-beta.1",
   "kind": "MetadataProvider",
   "displayName": "Steam metadata",
   "provides": ["metadata:steam"],

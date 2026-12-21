@@ -82,7 +82,7 @@ mod tests {
     fn the_logo_needs_to_be_found() {
         assert_eq!(logo(7, false), None);
         let logo = logo(7, true).unwrap();
-        assert!(logo.remote_url.ends_with("/apps/7/logo.png"));
+        assert!(logo.remote_url.ends_with("/steam/apps/7/logo_2x.png"));
         assert_eq!(logo.file, None);
     }
 

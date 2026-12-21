@@ -6,6 +6,9 @@ use crate::steam::appdetails::AppData;
 use crate::steam::store_items::Assets;
 
 pub(crate) const CDN: &str = "https://shared.akamai.steamstatic.com";
+/// The store CDN also serves the library logo at its plain app path, including for newer
+/// games whose other assets moved to hashed `store_item_assets` folders.
+pub(crate) const STORE_CDN: &str = "https://store.akamai.steamstatic.com";
 const MAX_IMAGES: usize = 256;
 
 /// A relative path that stays on the CDN.
@@ -55,9 +58,10 @@ fn icon(app_id: u32, assets: &Assets) -> Option<Image> {
     Some(Image::new(ImageKind::Icon, url))
 }
 
-/// The one asset `GetItems` does not list; it is offered only if a HEAD finds it.
+/// The one asset `GetItems` does not list; it is offered only if a HEAD finds it. The 2x
+/// file is the higher-resolution logo; the store CDN serves it for hashed-asset apps too.
 pub(crate) fn logo_url(app_id: u32) -> String {
-    format!("{CDN}/store_item_assets/steam/apps/{app_id}/logo.png")
+    format!("{STORE_CDN}/steam/apps/{app_id}/logo_2x.png")
 }
 
 /// `logo` says whether [`logo_url`] exists.

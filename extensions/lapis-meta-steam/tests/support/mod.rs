@@ -32,9 +32,10 @@ pub const PERCENTAGES: &str =
 pub const STEAMCMD: &str = "https://api.steamcmd.net/v1/info/";
 const CDN: &str = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
 /// The hosts the fixtures' images are on.
-pub const IMAGE_HOSTS: [&str; 3] = [
+pub const IMAGE_HOSTS: [&str; 4] = [
     "https://shared.akamai.steamstatic.com/",
     "https://cdn.akamai.steamstatic.com/",
+    "https://store.akamai.steamstatic.com/",
     "https://steamcdn-a.akamaihd.net/",
 ];
 /// An obviously made-up Web API key.
@@ -181,7 +182,7 @@ impl Transport for FixtureTransport {
 }
 
 fn logo_url(app: u32) -> String {
-    format!("{CDN}{app}/logo.png")
+    format!("https://store.akamai.steamstatic.com/steam/apps/{app}/logo_2x.png")
 }
 
 /// Everything about Terraria, app 105600.
