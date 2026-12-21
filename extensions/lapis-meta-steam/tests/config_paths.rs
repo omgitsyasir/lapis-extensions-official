@@ -86,7 +86,9 @@ fn save_hints_false_sends_no_config_hints() {
     let description = describe_in(&transport, 105600, "en", &dir);
     assert!(description.get("configPathHints").is_none());
     assert!(description.get("savePaths").is_none());
-    assert_eq!(asked(&transport), 0);
+    // The app info is still read once for the library logo path; no save or config hints
+    // are built from its rules.
+    assert_eq!(asked(&transport), 1);
 }
 
 #[test]

@@ -84,12 +84,15 @@ fn describe(
 ) -> Result<description::Description, error::Error> {
     let settings = config::load(&request.data_dir);
     let client = Client::new(transport, clock);
-    let mut description = resolve::describe(&client, request, settings.key.as_ref())?;
+    // Only a folder the host made: a cache never creates the data folder itself.
+    let dir = &request.data_dir;
+    let cache = (dir.is_absolute() && dir.is_dir()).then(|| Cache::new(dir, clock));
+    // The app info is asked once: the library logo's path is in it, and so are the save
+    // rules.
+    let (mut description, info) =
+        resolve::describe(&client, request, settings.key.as_ref(), cache.as_ref())?;
     if settings.save_hints {
-        // Only a folder the host made: a cache never creates the data folder itself.
-        let dir = &request.data_dir;
-        let cache = (dir.is_absolute() && dir.is_dir()).then(|| Cache::new(dir, clock));
-        let hints = save_hints::hints(&client, cache.as_ref(), request.app_id);
+        let hints = save_hints::hints(info.as_ref());
         description.save_paths = hints.save_paths;
         description.config_path_hints = hints.config_path_hints;
     }

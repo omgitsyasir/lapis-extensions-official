@@ -1,5 +1,5 @@
 //! `api.steamcmd.net/v1/info/<appid>`: a third-party public mirror of Steam's PICS app info
-//! (not Valve). Only `ufs`, the Steam Cloud rules, is read.
+//! (not Valve). Only `ufs` (the Steam Cloud rules) and the library logo's file name are read.
 //!
 //! The JSON comes from VDF: lists are objects keyed `"0"`, `"1"`, ... (numbers may be skipped)
 //! and scalars are strings, so both are read leniently.
@@ -35,6 +35,17 @@ struct Answer {
 struct App {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ufs: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    library_assets_full: Option<Value>,
+}
+
+/// What one app info answer gives: the Steam Cloud rules and the library logo's file name.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct AppInfo {
+    pub ufs: Option<Ufs>,
+    /// A file name under `store_item_assets/steam/apps/<appid>/` (`<hash>/logo_2x.png`, or
+    /// `logo_2x.png` for older apps); `None` when the app info has no library logo.
+    pub library_logo: Option<String>,
 }
 
 /// The Steam Cloud rules of one app.
@@ -64,22 +75,44 @@ pub(crate) struct RootOverride {
     pub transforms: Vec<(String, String)>,
 }
 
-/// The game's Steam Cloud rules; `None` when the mirror knows no such app or it has none.
+/// The game's app info; `None` when the mirror knows no such app.
 pub(crate) fn fetch(
     client: &Client<'_>,
     cache: Option<&Cache<'_>>,
     app_id: u32,
-) -> Result<Option<Ufs>, Error> {
+) -> Result<Option<AppInfo>, Error> {
     let url = format!("{STEAMCMD}{app_id}");
     let answer: Answer = match cache {
         Some(cache) => cache.get_json_once(client, &url, APP_INFO)?,
         None => http::json(&client.get_once(&url)?)?,
     };
-    let ufs = answer
-        .data
-        .get(&app_id.to_string())
-        .and_then(|a| a.ufs.as_ref());
-    Ok(ufs.filter(|u| u.is_object()).map(parse))
+    let Some(app) = answer.data.get(&app_id.to_string()) else {
+        return Ok(None);
+    };
+    Ok(Some(AppInfo {
+        ufs: app.ufs.as_ref().filter(|u| u.is_object()).map(parse),
+        library_logo: logo_file(app.library_assets_full.as_ref()),
+    }))
+}
+
+/// The library logo named in PICS `library_assets_full`: the English 2x image when present,
+/// else the 2x image in another language, else the English 1x image, else any 1x image.
+/// Only a relative path on the CDN is accepted.
+fn logo_file(assets: Option<&Value>) -> Option<String> {
+    let logo = assets?.get("library_logo")?;
+    let in_group = |group: &str, language: Option<&str>| {
+        let langs = logo.get(group)?;
+        let picked = match language {
+            Some(lang) => langs.get(lang),
+            None => langs.as_object().and_then(|map| map.values().next()),
+        };
+        picked.and_then(Value::as_str).map(str::to_owned)
+    };
+    let file = in_group("image2x", Some("english"))
+        .or_else(|| in_group("image2x", None))
+        .or_else(|| in_group("image", Some("english")))
+        .or_else(|| in_group("image", None))?;
+    crate::map::artwork::safe(&file).then_some(file)
 }
 
 /// Reads `ufs.savefiles` and `ufs.rootoverrides`; entries without a `root` are skipped.
@@ -205,6 +238,27 @@ mod tests {
             ufs.overrides[0].transforms,
             [("f".to_owned(), String::new())]
         );
+    }
+
+    #[test]
+    fn the_library_logo_file_is_read_from_the_app_info() {
+        let both = json!({"library_logo": {
+            "image": {"english": "abc/logo.png", "japanese": "def/logo_japanese.png"},
+            "image2x": {"english": "abc/logo_2x.png", "japanese": "def/logo_japanese_2x.png"},
+        }});
+        assert_eq!(logo_file(Some(&both)).as_deref(), Some("abc/logo_2x.png"));
+        let small_language =
+            json!({"library_logo": {"image": {"schinese": "abc/logo_schinese.png"}}});
+        assert_eq!(
+            logo_file(Some(&small_language)).as_deref(),
+            Some("abc/logo_schinese.png")
+        );
+        let flat = json!({"library_logo": {"image": {"english": "logo_2x.png"}}});
+        assert_eq!(logo_file(Some(&flat)).as_deref(), Some("logo_2x.png"));
+        let unsafe_path = json!({"library_logo": {"image2x": {"english": "../x/logo_2x.png"}}});
+        assert_eq!(logo_file(Some(&unsafe_path)), None);
+        assert_eq!(logo_file(Some(&json!({"other": 1}))), None);
+        assert_eq!(logo_file(None), None);
     }
 
     #[test]

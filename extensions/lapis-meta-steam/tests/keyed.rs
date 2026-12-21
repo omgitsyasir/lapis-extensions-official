@@ -11,7 +11,7 @@ use support::{
 };
 
 const SCHEMA_ICONS: &str = "https://steamcdn-a.akamaihd.net/";
-const KEYLESS_ICONS: &str = "https://shared.akamai.steamstatic.com/";
+const KEYLESS_ICONS: &str = "https://shared.fastly.steamstatic.com/";
 
 fn assert_icons(description: &Value, host: &str) {
     let achievements = list(description, "achievements");

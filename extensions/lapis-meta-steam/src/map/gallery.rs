@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 
-use super::{artwork, given, is_web};
+use super::{given, is_web};
 use crate::description::{Media, Screenshot, Trailer};
 use crate::steam::appdetails::{AppData, Movie};
 
@@ -11,9 +11,9 @@ use crate::steam::appdetails::{AppData, Movie};
 const MAX_SCREENSHOTS: usize = 64;
 const MAX_TRAILERS: usize = 16;
 
-/// `found` says whether the logo exists, as the HEAD of its address answered.
-pub(crate) fn logo(app_id: u32, found: bool) -> Option<Media> {
-    found.then(|| Media::new(artwork::logo_url(app_id)))
+/// The logo's media, when the app has a logo at `url`.
+pub(crate) fn logo(url: Option<&str>) -> Option<Media> {
+    url.map(|url| Media::new(url.to_owned()))
 }
 
 pub(crate) fn screenshots(data: Option<&AppData>) -> Vec<Screenshot> {
@@ -69,6 +69,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::map::artwork;
 
     fn data(value: Value) -> AppData {
         serde_json::from_value(value).unwrap()
@@ -79,11 +80,14 @@ mod tests {
     }
 
     #[test]
-    fn the_logo_needs_to_be_found() {
-        assert_eq!(logo(7, false), None);
-        let logo = logo(7, true).unwrap();
-        assert!(logo.remote_url.ends_with("/steam/apps/7/logo_2x.png"));
-        assert_eq!(logo.file, None);
+    fn the_logo_needs_an_address_found_for_it() {
+        assert_eq!(logo(None), None);
+        let url = artwork::logo_url(7, Some("abc/logo_2x.png"));
+        let media = logo(Some(&url)).unwrap();
+        assert!(media
+            .remote_url
+            .ends_with("/store_item_assets/steam/apps/7/abc/logo_2x.png"));
+        assert_eq!(media.file, None);
     }
 
     #[test]

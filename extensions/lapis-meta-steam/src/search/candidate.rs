@@ -153,7 +153,7 @@ mod tests {
         assert_eq!(c.tags, ["Action", "Co-op", "Indie"]);
         assert_eq!(c.short_description.as_deref(), Some("A & B game"));
         let art = c.artwork;
-        let base = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/7/";
+        let base = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/7/";
         assert_eq!(
             art.capsule_url,
             Some(format!("{base}a/capsule_616x353.jpg?t=2"))

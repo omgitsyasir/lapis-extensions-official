@@ -98,7 +98,7 @@ the whole request fails rather than answer partially.
 
 ```text
 > {"jsonrpc":"2.0","id":1,"method":"search","params":{"protocolVersion":1,"capability":"metadata:steam","query":"celeste","limit":10,"language":"en","dataDir":"."}}
-< {"jsonrpc":"2.0","id":1,"result":{"candidates":[{"canonicalId":"steam:504230","title":"Celeste","releaseYear":2018,"artwork":{"capsuleUrl":"https://shared.akamai.steamstatic.com/..."},"shortDescription":"Help Madeline survive her inner demons...","tags":["Pixel Graphics","Indie",...]},...]}}
+< {"jsonrpc":"2.0","id":1,"result":{"candidates":[{"canonicalId":"steam:504230","title":"Celeste","releaseYear":2018,"artwork":{"capsuleUrl":"https://shared.fastly.steamstatic.com/..."},"shortDescription":"Help Madeline survive her inner demons...","tags":["Pixel Graphics","Indie",...]},...]}}
 ```
 
 Full expected answer:

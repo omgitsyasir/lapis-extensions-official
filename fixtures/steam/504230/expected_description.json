@@ -7,11 +7,11 @@
       "hidden": false,
       "icon": {
         "kind": "Icon",
-        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/f8563120e18b88ff7e31b03ff6fcb61c5553b1ac.jpg"
+        "remoteUrl": "https://shared.fastly.steamstatic.com/community_assets/images/apps/504230/f8563120e18b88ff7e31b03ff6fcb61c5553b1ac.jpg"
       },
       "iconLocked": {
         "kind": "Icon",
-        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/89873d2063ca6c68cb5ca6082356ff2591c8d33c.jpg"
+        "remoteUrl": "https://shared.fastly.steamstatic.com/community_assets/images/apps/504230/89873d2063ca6c68cb5ca6082356ff2591c8d33c.jpg"
       },
       "name": "Celeste"
     },
@@ -22,11 +22,11 @@
       "hidden": true,
       "icon": {
         "kind": "Icon",
-        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/6d16bf0629b862295a62b2d92ab22a94dc593903.jpg"
+        "remoteUrl": "https://shared.fastly.steamstatic.com/community_assets/images/apps/504230/6d16bf0629b862295a62b2d92ab22a94dc593903.jpg"
       },
       "iconLocked": {
         "kind": "Icon",
-        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/8537ffcbf48c8ea47a2acee6b1cba9465b73bf7f.jpg"
+        "remoteUrl": "https://shared.fastly.steamstatic.com/community_assets/images/apps/504230/8537ffcbf48c8ea47a2acee6b1cba9465b73bf7f.jpg"
       },
       "name": "Forsaken"
     },
@@ -37,11 +37,11 @@
       "hidden": true,
       "icon": {
         "kind": "Icon",
-        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/7544829d732b63de52eb0e68c796a68e8153c26f.jpg"
+        "remoteUrl": "https://shared.fastly.steamstatic.com/community_assets/images/apps/504230/7544829d732b63de52eb0e68c796a68e8153c26f.jpg"
       },
       "iconLocked": {
         "kind": "Icon",
-        "remoteUrl": "https://shared.akamai.steamstatic.com/community_assets/images/apps/504230/ba3a0b98c79dcbdb25f4e802da77b9e3c544b979.jpg"
+        "remoteUrl": "https://shared.fastly.steamstatic.com/community_assets/images/apps/504230/ba3a0b98c79dcbdb25f4e802da77b9e3c544b979.jpg"
       },
       "name": "Archaeology"
     }
@@ -49,8 +49,8 @@
   "artwork": [
     {
       "kind": "Header",
-      "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/header_2x.jpg?t=1714089525",
-      "thumbUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/header.jpg?t=1714089525"
+      "remoteUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/504230/header_2x.jpg?t=1714089525",
+      "thumbUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/504230/header.jpg?t=1714089525"
     },
     {
       "kind": "Screenshot",
@@ -70,7 +70,7 @@
       "canonicalId": "steam:1092840",
       "header": {
         "kind": "Header",
-        "remoteUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1092840/header.jpg?t=1607394540"
+        "remoteUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1092840/header.jpg?t=1607394540"
       },
       "name": "Celeste Soundtrack"
     }

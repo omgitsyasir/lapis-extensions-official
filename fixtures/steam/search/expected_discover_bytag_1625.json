@@ -2,10 +2,10 @@
   "candidates": [
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/216150/1dc268eb471a80c3af2f3ae5e23877301325c72c/capsule_616x353.jpg?t=1796950813",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/216150/285597cd2c541a8b261c236587afa0792c183253/library_capsule_2x.jpg?t=1796950813",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/216150/a06685b416c4ac44844b95f58dcbf2afebe8dcb4/header.jpg?t=1796950813",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/216150/6a3b739f0a8080e3317e5cb46ee3cf5b8a868d7a/library_hero_2x.jpg?t=1796950813"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/216150/1dc268eb471a80c3af2f3ae5e23877301325c72c/capsule_616x353.jpg?t=1796950813",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/216150/285597cd2c541a8b261c236587afa0792c183253/library_capsule_2x.jpg?t=1796950813",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/216150/a06685b416c4ac44844b95f58dcbf2afebe8dcb4/header.jpg?t=1796950813",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/216150/6a3b739f0a8080e3317e5cb46ee3cf5b8a868d7a/library_hero_2x.jpg?t=1796950813"
       },
       "canonicalId": "steam:216150",
       "releaseYear": 2012,
@@ -25,10 +25,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1426210/capsule_616x353.jpg?t=1796999535",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1426210/library_600x900_2x.jpg?t=1796999535",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1426210/header.jpg?t=1796999535",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1426210/library_hero_2x.jpg?t=1796999535"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1426210/capsule_616x353.jpg?t=1796999535",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1426210/library_600x900_2x.jpg?t=1796999535",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1426210/header.jpg?t=1796999535",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1426210/library_hero_2x.jpg?t=1796999535"
       },
       "canonicalId": "steam:1426210",
       "releaseYear": 2021,
@@ -46,10 +46,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1030300/0af0738a69eb4d07967944805033efc5b38f8595/capsule_616x353.jpg?t=1797001238",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1030300/5a63944159e3d0bf21246b87faaaf87bed08ce36/library_capsule_2x.jpg?t=1797001238",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1030300/825cc71ed73a41c2c172be2ed8c4d970838a4720/header.jpg?t=1797001238",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1030300/76b04e3e326ddf123c44996fc01c53feb2ecfd03/library_hero_2x.jpg?t=1797001238"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1030300/0af0738a69eb4d07967944805033efc5b38f8595/capsule_616x353.jpg?t=1797001238",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1030300/5a63944159e3d0bf21246b87faaaf87bed08ce36/library_capsule_2x.jpg?t=1797001238",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1030300/825cc71ed73a41c2c172be2ed8c4d970838a4720/header.jpg?t=1797001238",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1030300/76b04e3e326ddf123c44996fc01c53feb2ecfd03/library_hero_2x.jpg?t=1797001238"
       },
       "canonicalId": "steam:1030300",
       "releaseYear": 2025,
@@ -67,10 +67,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4084710/77ebe6010474d0d7f06f472b90d6da793709c9ef/capsule_616x353.jpg?t=1796401127",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4084710/442a7a88ce56547b328c32a66b24f511f166f01e/library_capsule_2x.jpg?t=1796401127",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4084710/4fc23980ce04f33d7dc91bf38d74591ec00015cb/header.jpg?t=1796401127",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4084710/5e66794fa3a07fec0b38745231461116bc9e2d86/library_hero_2x.jpg?t=1796401127"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4084710/77ebe6010474d0d7f06f472b90d6da793709c9ef/capsule_616x353.jpg?t=1796401127",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4084710/442a7a88ce56547b328c32a66b24f511f166f01e/library_capsule_2x.jpg?t=1796401127",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4084710/4fc23980ce04f33d7dc91bf38d74591ec00015cb/header.jpg?t=1796401127",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4084710/5e66794fa3a07fec0b38745231461116bc9e2d86/library_hero_2x.jpg?t=1796401127"
       },
       "canonicalId": "steam:4084710",
       "releaseYear": 2026,
@@ -89,10 +89,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4231820/03a29ad783287b690ab8fab0496d26b05cb872e7/capsule_616x353.jpg?t=1796948938",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4231820/a296479a772d37cfb6c36c59059b72d663abca38/library_capsule_2x.jpg?t=1796948938",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4231820/6b65aec2c398006aea8b76e1463cc34d0e4ba68b/header.jpg?t=1796948938",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/4231820/a86259a3a341818b144f97400c4cc5b3db0e708e/library_hero_2x.jpg?t=1796948938"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4231820/03a29ad783287b690ab8fab0496d26b05cb872e7/capsule_616x353.jpg?t=1796948938",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4231820/a296479a772d37cfb6c36c59059b72d663abca38/library_capsule_2x.jpg?t=1796948938",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4231820/6b65aec2c398006aea8b76e1463cc34d0e4ba68b/header.jpg?t=1796948938",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4231820/a86259a3a341818b144f97400c4cc5b3db0e708e/library_hero_2x.jpg?t=1796948938"
       },
       "canonicalId": "steam:4231820",
       "releaseYear": 2026,
@@ -111,10 +111,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/f30cc19e25cce7e46cd7dfe89f3ee7852e634232/capsule_616x353.jpg?t=1776125684",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/1eebc7e077ee345f126df35cd99c124273c4e4e3/library_capsule_2x.jpg?t=1776125684",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/3c3489495136b26b34f8a9543c7f5645b99d388c/header.jpg?t=1776125684",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/0daf3933d392d7bb7c5a890917e20c917fcc458e/library_hero_2x.jpg?t=1776125684"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/367520/f30cc19e25cce7e46cd7dfe89f3ee7852e634232/capsule_616x353.jpg?t=1776125684",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/367520/1eebc7e077ee345f126df35cd99c124273c4e4e3/library_capsule_2x.jpg?t=1776125684",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/367520/3c3489495136b26b34f8a9543c7f5645b99d388c/header.jpg?t=1776125684",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/367520/0daf3933d392d7bb7c5a890917e20c917fcc458e/library_hero_2x.jpg?t=1776125684"
       },
       "canonicalId": "steam:367520",
       "releaseYear": 2017,
@@ -133,10 +133,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/291550/42302171b673ec184aa43a5c92926351bfd28759/capsule_616x353_alt_assets_14.jpg?t=1796849878",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/291550/library_600x900_2x.jpg?t=1796849878",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/291550/7245c29fd18d60653b045b58de68aa8c4e097b1c/header_alt_assets_14.jpg?t=1796849878",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/291550/library_hero_2x.jpg?t=1796849878"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/291550/42302171b673ec184aa43a5c92926351bfd28759/capsule_616x353_alt_assets_14.jpg?t=1796849878",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/291550/library_600x900_2x.jpg?t=1796849878",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/291550/7245c29fd18d60653b045b58de68aa8c4e097b1c/header_alt_assets_14.jpg?t=1796849878",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/291550/library_hero_2x.jpg?t=1796849878"
       },
       "canonicalId": "steam:291550",
       "releaseYear": 2017,
@@ -155,10 +155,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/996580/capsule_616x353.jpg?t=1797034079",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/996580/library_600x900_2x.jpg?t=1797034079",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/996580/header.jpg?t=1797034079",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/996580/library_hero_2x.jpg?t=1797034079"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/996580/capsule_616x353.jpg?t=1797034079",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/996580/library_600x900_2x.jpg?t=1797034079",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/996580/header.jpg?t=1797034079",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/996580/library_hero_2x.jpg?t=1797034079"
       },
       "canonicalId": "steam:996580",
       "releaseYear": 2019,
@@ -176,10 +176,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2567870/c00e5f141061a0d02564ac5bc0ded778e5c20c90/capsule_616x353.jpg?t=1793107565",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2567870/e11d085911d98518e797f480407006be8d890f33/library_capsule_2x.jpg?t=1793107565",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2567870/9989d3793429ffa481cc3228bb66d65565b9ce2b/header.jpg?t=1793107565",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2567870/library_hero_2x.jpg?t=1793107565"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2567870/c00e5f141061a0d02564ac5bc0ded778e5c20c90/capsule_616x353.jpg?t=1793107565",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2567870/e11d085911d98518e797f480407006be8d890f33/library_capsule_2x.jpg?t=1793107565",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2567870/9989d3793429ffa481cc3228bb66d65565b9ce2b/header.jpg?t=1793107565",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2567870/library_hero_2x.jpg?t=1793107565"
       },
       "canonicalId": "steam:2567870",
       "releaseYear": 2024,
@@ -200,10 +200,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/268910/capsule_616x353.jpg?t=1709068852",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/268910/library_600x900_2x.jpg?t=1709068852",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/268910/header.jpg?t=1709068852",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/268910/library_hero.jpg?t=1709068852"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/268910/capsule_616x353.jpg?t=1709068852",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/268910/library_600x900_2x.jpg?t=1709068852",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/268910/header.jpg?t=1709068852",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/268910/library_hero.jpg?t=1709068852"
       },
       "canonicalId": "steam:268910",
       "releaseYear": 2017,
@@ -221,10 +221,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/588650/capsule_616x353.jpg?t=1796953849",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/588650/library_600x900_2x.jpg?t=1796953849",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/588650/header.jpg?t=1796953849",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/588650/library_hero_2x.jpg?t=1796953849"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/588650/capsule_616x353.jpg?t=1796953849",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/588650/library_600x900_2x.jpg?t=1796953849",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/588650/header.jpg?t=1796953849",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/588650/library_hero_2x.jpg?t=1796953849"
       },
       "canonicalId": "steam:588650",
       "releaseYear": 2018,
@@ -242,10 +242,10 @@
     },
     {
       "artwork": {
-        "capsuleUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/capsule_616x353.jpg?t=1714089525",
-        "coverUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/library_600x900_2x.jpg?t=1714089525",
-        "headerUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/header.jpg?t=1714089525",
-        "heroUrl": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/504230/library_hero.jpg?t=1714089525"
+        "capsuleUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/504230/capsule_616x353.jpg?t=1714089525",
+        "coverUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/504230/library_600x900_2x.jpg?t=1714089525",
+        "headerUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/504230/header.jpg?t=1714089525",
+        "heroUrl": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/504230/library_hero.jpg?t=1714089525"
       },
       "canonicalId": "steam:504230",
       "releaseYear": 2018,

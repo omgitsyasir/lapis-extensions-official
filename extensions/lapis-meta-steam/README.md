@@ -67,10 +67,10 @@ alone therefore gets no local files until it is refreshed with `replace: true`.
 | `ISteamUserStats/GetSchemaForGame/v2` | achievements, asked first when there is a key | yes |
 | `ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2` | rarity for the schema | no |
 | `IPlayerService/GetGameAchievements/v1` | achievements with rarity | no |
-| `store.akamai.steamstatic.com/steam/apps/<appid>/logo_2x.png` (`HEAD`) | whether there is a logo | no |
-| Steam's image hosts | the image files | no |
+| `shared.fastly.steamstatic.com` (`HEAD` of the plain logo, when app info names none) | whether an older app still has a plain logo | no |
+| `shared.fastly.steamstatic.com` | the image files (artwork, DLC headers, icons, logos) | no |
 | `ICommunityService/GetAppRichPresenceLocalization/v1` | `presenceText`: rich presence text tables (requested language + English) | no (the key is never sent) |
-| `api.steamcmd.net/v1/info/<appid>` | Steam Cloud save rules (`ufs`) for `describe`; a third-party public mirror of Steam's PICS app info, not Valve; off with `saveHints: false` | no |
+| `api.steamcmd.net/v1/info/<appid>` | the PICS `library_assets_full.library_logo` file path for `describe`, and Steam Cloud save rules (`ufs`) for `describe`; a third-party public mirror of Steam's PICS app info, not Valve; save rules off with `saveHints: false` | no |
 
 If the store page or the achievements cannot be fetched for a passing reason, the whole
 request fails, since the host cannot tell a partial answer from a whole one. The other

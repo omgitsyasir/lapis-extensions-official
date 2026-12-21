@@ -47,11 +47,7 @@ fn every_image_but_the_screenshots_has_a_copy() {
         .any(|d| d["header"].is_object()));
     for image in images {
         let url = image["remoteUrl"].as_str().expect("the address stays");
-        let expected = if url.ends_with("logo_2x.png") {
-            PNG
-        } else {
-            JPEG
-        };
+        let expected = if url.ends_with("logo.png") { PNG } else { JPEG };
         let file = dir.staging().join(image["file"].as_str().expect(url));
         assert_eq!(fs::read(file).unwrap(), expected, "{url}");
         assert_eq!(

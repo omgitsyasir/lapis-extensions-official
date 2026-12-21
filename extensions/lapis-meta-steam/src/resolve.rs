@@ -5,14 +5,16 @@
 //! other sources only take away what they would have added.
 
 use crate::achievement_source;
+use crate::cache::Cache;
 use crate::config::ApiKey;
 use crate::description::{Description, Dlc};
 use crate::error::Error;
 use crate::http::Client;
 use crate::language::steam_language;
 use crate::map;
+use crate::steam::appinfo::AppInfo;
 use crate::steam::store_items::Item;
-use crate::steam::{appdetails, store_items};
+use crate::steam::{appdetails, appinfo, store_items};
 use crate::wire::DescribeRequest;
 
 /// How many apps one `GetItems` call asks about.
@@ -22,7 +24,8 @@ pub(crate) fn describe(
     client: &Client<'_>,
     request: &DescribeRequest,
     key: Option<&ApiKey>,
-) -> Result<Description, Error> {
+    cache: Option<&Cache<'_>>,
+) -> Result<(Description, Option<AppInfo>), Error> {
     let app_id = request.app_id;
     let language = steam_language(&request.language);
     let data = appdetails::fetch(client, app_id, language)?;
@@ -36,20 +39,37 @@ pub(crate) fn describe(
     }
 
     let dlc = data.as_ref().map(|d| dlc(client, &d.dlc, language));
-    let logo_url = map::artwork::logo_url(app_id);
-    let logo = client.head(&logo_url).is_ok_and(|status| status == 200);
+    // The library logo's path is only in the app info (PICS); a missing answer just falls
+    // back to the plain logo path below.
+    let info = appinfo::fetch(client, cache, app_id).ok().flatten();
+    let logo_file = info.as_ref().and_then(|i| i.library_logo.as_deref());
+    let logo_url = match logo_file {
+        // The app info names the hashed file; it exists if the app has a library logo.
+        Some(_) => Some(map::artwork::logo_url(app_id, logo_file)),
+        // Older apps without a hashed path keep their plain logo when a HEAD finds one.
+        None => {
+            let url = map::artwork::logo_url(app_id, None);
+            client
+                .head(&url)
+                .is_ok_and(|status| status == 200)
+                .then_some(url)
+        }
+    };
     let assets = found.and_then(|i| i.assets.as_ref());
-    Ok(Description {
-        metadata: Some(map::metadata::build(app_id, data.as_ref(), found, language)),
-        artwork: map::artwork::build(app_id, data.as_ref(), assets, logo),
-        dlc: dlc.unwrap_or_default(),
-        achievements: map::achievements::build(app_id, raw),
-        logo: map::gallery::logo(app_id, logo),
-        screenshots: map::gallery::screenshots(data.as_ref()),
-        trailers: map::gallery::trailers(data.as_ref()),
-        save_paths: Vec::new(),
-        config_path_hints: Vec::new(),
-    })
+    Ok((
+        Description {
+            metadata: Some(map::metadata::build(app_id, data.as_ref(), found, language)),
+            artwork: map::artwork::build(app_id, data.as_ref(), assets, logo_url.as_deref()),
+            dlc: dlc.unwrap_or_default(),
+            achievements: map::achievements::build(app_id, raw),
+            logo: map::gallery::logo(logo_url.as_deref()),
+            screenshots: map::gallery::screenshots(data.as_ref()),
+            trailers: map::gallery::trailers(data.as_ref()),
+            save_paths: Vec::new(),
+            config_path_hints: Vec::new(),
+        },
+        info,
+    ))
 }
 
 /// The game's item; `None` when Steam does not know it.

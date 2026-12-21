@@ -48,7 +48,8 @@ fn save_hints_false_sends_none_and_asks_nothing() {
         let description = describe_in(&transport, 504230, "en", &dir);
         assert!(description.get("savePaths").is_none(), "{config}");
         assert!(description.get("metadata").is_some(), "{config}");
-        assert_eq!(asked(&transport), 0, "{config}");
+        // One app info request for the library logo path; no hints are built from its rules.
+        assert_eq!(asked(&transport), 1, "{config}");
     }
 }
 

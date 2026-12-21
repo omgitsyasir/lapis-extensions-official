@@ -54,7 +54,7 @@ fn a_candidate_has_what_steam_knows_of_it() {
     for member in ["capsuleUrl", "coverUrl", "headerUrl", "heroUrl"] {
         let url = terraria["artwork"][member].as_str().unwrap();
         assert!(
-            url.starts_with("https://shared.akamai.steamstatic.com/"),
+            url.starts_with("https://shared.fastly.steamstatic.com/"),
             "{url}"
         );
     }

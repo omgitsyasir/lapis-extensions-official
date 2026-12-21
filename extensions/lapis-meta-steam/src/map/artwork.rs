@@ -5,14 +5,11 @@ use crate::description::{Image, ImageKind};
 use crate::steam::appdetails::AppData;
 use crate::steam::store_items::Assets;
 
-pub(crate) const CDN: &str = "https://shared.akamai.steamstatic.com";
-/// The store CDN also serves the library logo at its plain app path, including for newer
-/// games whose other assets moved to hashed `store_item_assets` folders.
-pub(crate) const STORE_CDN: &str = "https://store.akamai.steamstatic.com";
+pub(crate) const CDN: &str = "https://shared.fastly.steamstatic.com";
 const MAX_IMAGES: usize = 256;
 
 /// A relative path that stays on the CDN.
-fn safe(name: &str) -> bool {
+pub(crate) fn safe(name: &str) -> bool {
     !name.is_empty()
         && !name.starts_with('/')
         && !name.contains("..")
@@ -58,18 +55,20 @@ fn icon(app_id: u32, assets: &Assets) -> Option<Image> {
     Some(Image::new(ImageKind::Icon, url))
 }
 
-/// The one asset `GetItems` does not list; it is offered only if a HEAD finds it. The 2x
-/// file is the higher-resolution logo; the store CDN serves it for hashed-asset apps too.
-pub(crate) fn logo_url(app_id: u32) -> String {
-    format!("{STORE_CDN}/steam/apps/{app_id}/logo_2x.png")
+/// The library logo's address. `file` is the `library_assets_full.library_logo` path from
+/// the app info (`<hash>/logo_2x.png`, or `logo_2x.png` for older apps); without one the
+/// plain `logo.png` path is used, which only older apps still have.
+pub(crate) fn logo_url(app_id: u32, file: Option<&str>) -> String {
+    let file = file.filter(|name| safe(name)).unwrap_or("logo.png");
+    format!("{CDN}/store_item_assets/steam/apps/{app_id}/{file}")
 }
 
-/// `logo` says whether [`logo_url`] exists.
+/// `logo` is the logo's address when the app has one.
 pub(crate) fn build(
     app_id: u32,
     data: Option<&AppData>,
     assets: Option<&Assets>,
-    logo: bool,
+    logo: Option<&str>,
 ) -> Vec<Image> {
     let mut images = Vec::new();
     let mut header = None;
@@ -94,8 +93,8 @@ pub(crate) fn build(
     };
     images.extend(header.or_else(page_header));
     images.extend(assets.and_then(|a| icon(app_id, a)));
-    if logo {
-        images.push(Image::new(ImageKind::Logo, logo_url(app_id)));
+    if let Some(url) = logo {
+        images.push(Image::new(ImageKind::Logo, url.to_owned()));
     }
     let screenshots = data.map(|d| d.screenshots.as_slice()).unwrap_or_default();
     let screenshots = screenshots.iter().filter(|s| is_web(&s.path_full));
@@ -132,7 +131,7 @@ mod tests {
         assert_eq!(
             url.as_deref(),
             Some(
-                "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1/abc/header.jpg?t=2"
+                "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1/abc/header.jpg?t=2"
             )
         );
         for bad in ["../x", "http://x", "a\\b", "/x", "a\nb", ""] {
@@ -153,9 +152,29 @@ mod tests {
             screenshots: (0..300).map(shot).collect(),
             ..AppData::default()
         };
-        let images = build(1, Some(&data), None, true);
+        let images = build(
+            1,
+            Some(&data),
+            None,
+            Some("https://example.invalid/logo.png"),
+        );
         assert_eq!(images.len(), MAX_IMAGES);
         assert_eq!(images[0].kind, ImageKind::Header);
         assert_eq!(images[1].kind, ImageKind::Logo);
+    }
+
+    #[test]
+    fn the_logo_uses_the_hashed_fastly_path_or_the_plain_one() {
+        let hashed = logo_url(4150720, Some("46dde/logo_2x.png"));
+        assert_eq!(
+            hashed,
+            "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4150720/46dde/logo_2x.png"
+        );
+        let plain = logo_url(7, None);
+        assert_eq!(
+            plain,
+            "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/7/logo.png"
+        );
+        assert!(!logo_url(7, Some("../x")).contains(".."));
     }
 }

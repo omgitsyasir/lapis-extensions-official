@@ -30,12 +30,12 @@ pub const PERCENTAGES: &str =
     "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/";
 /// The app info mirror behind the save path hints.
 pub const STEAMCMD: &str = "https://api.steamcmd.net/v1/info/";
-const CDN: &str = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/";
+const CDN: &str = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/";
 /// The hosts the fixtures' images are on.
 pub const IMAGE_HOSTS: [&str; 4] = [
+    "https://shared.fastly.steamstatic.com/",
     "https://shared.akamai.steamstatic.com/",
     "https://cdn.akamai.steamstatic.com/",
-    "https://store.akamai.steamstatic.com/",
     "https://steamcdn-a.akamaihd.net/",
 ];
 /// An obviously made-up Web API key.
@@ -182,7 +182,7 @@ impl Transport for FixtureTransport {
 }
 
 fn logo_url(app: u32) -> String {
-    format!("https://store.akamai.steamstatic.com/steam/apps/{app}/logo_2x.png")
+    format!("{CDN}{app}/logo.png")
 }
 
 /// Everything about Terraria, app 105600.

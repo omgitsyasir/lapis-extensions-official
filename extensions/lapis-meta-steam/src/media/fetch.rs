@@ -17,7 +17,6 @@ const HOSTS: &[&str] = &[
     "shared.cloudflare.steamstatic.com",
     "cdn.cloudflare.steamstatic.com",
     "shared.fastly.steamstatic.com",
-    "store.akamai.steamstatic.com",
     "steamcdn-a.akamaihd.net",
 ];
 /// The folder in the staging folder that holds the files.
@@ -182,7 +181,7 @@ mod tests {
         assert!(allowed("https://steamcdn-a.akamaihd.net/a/b.jpg"));
         assert!(allowed("https://shared.akamai.steamstatic.com/a.png?t=1"));
         assert!(allowed(
-            "https://store.akamai.steamstatic.com/steam/apps/7/logo_2x.png"
+            "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4150720/26c47eaf07ba6e9b51fd7f0065a17a3617ada8c8/page_bg_v6.jpg?t=1797536596"
         ));
         for bad in [
             "http://steamcdn-a.akamaihd.net/a.jpg",
