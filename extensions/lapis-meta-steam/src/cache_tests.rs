@@ -115,65 +115,51 @@ fn a_body_that_is_not_text_is_not_kept() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// Answers `{"kept": 1, "dropped": 2}`, or a 500 when `failing`.
-struct Wide {
-    failing: bool,
-    asked: Cell<usize>,
-}
-
-impl Transport for Wide {
-    fn get(&self, _: &str, _: Options) -> Result<Response, TransportError> {
-        self.asked.set(self.asked.get() + 1);
-        let (status, body) = match self.failing {
-            true => (500, Vec::new()),
-            false => (200, br#"{"kept": 1, "dropped": 2}"#.to_vec()),
-        };
-        Ok(Response {
-            status,
-            body,
-            ..Response::default()
-        })
-    }
-
-    fn head(&self, _: &str, _: Options) -> Result<u16, TransportError> {
-        Ok(200)
-    }
-}
-
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 struct Kept {
     kept: u32,
+    #[serde(default, skip_serializing)]
+    dropped: u32,
 }
 
 #[test]
-fn an_optional_answer_is_kept_as_read() {
-    let dir = folder("once");
+fn a_loaded_answer_is_kept_as_read() {
+    let dir = folder("load");
     let clock = clock(50);
-    let url = "https://example.test/once";
+    let key = "pics://appinfo/1";
     let ttl = Duration::from_secs(60);
 
-    let failing = Wide {
-        failing: true,
-        asked: Cell::new(0),
-    };
-    let client = Client::new(&failing, &clock);
-    let got = Cache::new(&dir, &clock).get_json_once::<Kept>(&client, url, ttl);
-    assert_eq!(got, Err(Error::Unavailable));
-    assert_eq!(failing.asked.get(), 1);
-    assert!(!dir.join("cache").join(file_name(url)).exists());
+    let failing = Cache::new(&dir, &clock).get_or_load::<Kept, ()>(key, ttl, || Err(()));
+    assert_eq!(failing, Err(()));
+    assert!(!dir.join("cache").join(file_name(key)).exists());
 
-    let wide = Wide {
-        failing: false,
-        asked: Cell::new(0),
+    let asked = Cell::new(0);
+    let load = || -> Result<Kept, ()> {
+        asked.set(asked.get() + 1);
+        Ok(Kept {
+            kept: 1,
+            dropped: 2,
+        })
     };
-    let client = Client::new(&wide, &clock);
-    let got = Cache::new(&dir, &clock).get_json_once::<Kept>(&client, url, ttl);
-    assert_eq!(got, Ok(Kept { kept: 1 }));
-    let file = fs::read_to_string(dir.join("cache").join(file_name(url))).unwrap();
+    let got = Cache::new(&dir, &clock).get_or_load(key, ttl, load);
+    assert_eq!(
+        got,
+        Ok(Kept {
+            kept: 1,
+            dropped: 2
+        })
+    );
+    let file = fs::read_to_string(dir.join("cache").join(file_name(key))).unwrap();
     assert!(file.contains("kept") && !file.contains("dropped"), "{file}");
 
-    let got = Cache::new(&dir, &clock).get_json_once::<Kept>(&client, url, ttl);
-    assert_eq!(got, Ok(Kept { kept: 1 }));
-    assert_eq!(wide.asked.get(), 1);
+    let got = Cache::new(&dir, &clock).get_or_load(key, ttl, load);
+    assert_eq!(
+        got,
+        Ok(Kept {
+            kept: 1,
+            dropped: 0
+        })
+    );
+    assert_eq!(asked.get(), 1);
     let _ = fs::remove_dir_all(&dir);
 }

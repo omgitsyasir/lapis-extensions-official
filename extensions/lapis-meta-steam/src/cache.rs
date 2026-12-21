@@ -1,6 +1,7 @@
 //! What `search` and `discover` keep between runs: Steam's answers, for a while, in
 //! `<dataDir>/cache/`, and in memory for the rest of one run. `describe` uses it only for the
-//! app info behind its save path hints, kept trimmed to what is read.
+//! PICS app info behind its save path hints and library logo, kept trimmed to what is read,
+//! and only while `saveHints` is on.
 //!
 //! The folder is only a speed-up. Anything wrong with it (a corrupt, stale or foreign file, a
 //! folder that cannot be written) costs a request, never the answer.
@@ -93,20 +94,24 @@ impl<'a> Cache<'a> {
         Ok(value)
     }
 
-    /// The same for an optional source: asked once, without retries, and only what reads as
-    /// `T` is kept, written out again, so members `T` does not hold are not kept.
-    pub fn get_json_once<T: DeserializeOwned + Serialize>(
+    /// The value kept for `key`: from memory, from a file younger than `ttl`, or from `load`.
+    /// Only a value that `load` returned is kept, written out as `T` holds it, so members `T`
+    /// does not hold are not kept; a failed load is not kept.
+    pub fn get_or_load<T, E>(
         &self,
-        client: &Client<'_>,
-        url: &str,
+        key: &str,
         ttl: Duration,
-    ) -> Result<T, Error> {
-        if let Some(value) = self.lookup(url, ttl) {
+        load: impl FnOnce() -> Result<T, E>,
+    ) -> Result<T, E>
+    where
+        T: DeserializeOwned + Serialize,
+    {
+        if let Some(value) = self.lookup(key, ttl) {
             return Ok(value);
         }
-        let value = http::json(&client.get_once(url)?)?;
+        let value = load()?;
         if let Ok(body) = serde_json::to_vec(&value) {
-            self.store(url, body);
+            self.store(key, body);
         }
         Ok(value)
     }

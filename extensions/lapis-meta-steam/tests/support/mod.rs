@@ -14,8 +14,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use lapis_meta_steam::http::{Clock, Options, Response, Transport, TransportError};
-use lapis_meta_steam::serve;
+use lapis_meta_steam::http::{Clock, Options, Response, Transport, TransportError, MAX_API_BODY};
+use lapis_meta_steam::{serve_with, AppInfoError, AppInfoSource};
 use serde_json::{json, Value};
 
 pub use local::{DataDir, NoSleep};
@@ -28,8 +28,9 @@ pub const ACHIEVEMENTS: &str =
 pub const SCHEMA: &str = "https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/";
 pub const PERCENTAGES: &str =
     "https://api.steampowered.com/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/";
-/// The app info mirror behind the save path hints.
-pub const STEAMCMD: &str = "https://api.steamcmd.net/v1/info/";
+/// The fake PICS app info source the fixtures answer; the real one is Steam's Connection
+/// Manager.
+pub const PICS: &str = "pics://appinfo/";
 const CDN: &str = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/";
 /// The hosts the fixtures' images are on.
 pub const IMAGE_HOSTS: [&str; 4] = [
@@ -113,9 +114,9 @@ impl FixtureTransport {
         self.on(ACHIEVEMENTS, &format!("?appid={app}&"), answers);
     }
 
-    /// The app info of `app` from the steamcmd mirror.
+    /// The PICS app info of `app`, in the fixtures' trimmed JSON shape (a mirror answer).
     pub fn appinfo(&self, app: u32, answers: Vec<Response>) {
-        self.on(&format!("{STEAMCMD}{app}"), "", answers);
+        self.on(&format!("{PICS}{app}"), "", answers);
     }
 
     pub fn logo(&self, app: u32, status: u16) {
@@ -147,8 +148,7 @@ impl FixtureTransport {
 
     /// The images asked for, without the HEAD for the logo.
     pub fn image_gets(&self) -> Vec<String> {
-        let image =
-            |url: &&String| !url.contains(".steampowered.com/") && !url.starts_with(STEAMCMD);
+        let image = |url: &&String| !url.contains(".steampowered.com/") && !url.starts_with(PICS);
         let gets = self.gets.lock().unwrap();
         gets.iter().filter(image).cloned().collect()
     }
@@ -178,6 +178,37 @@ impl Transport for FixtureTransport {
 
     fn head(&self, url: &str, options: Options) -> Result<u16, TransportError> {
         Ok(self.respond(url, options).status)
+    }
+}
+
+/// The fixtures' stand-in for Steam's PICS: each answer is a trimmed app info document in the
+/// mirror's shape (`{"status": "success", "data": {"<appid>": {...}}}`), so the fixture files
+/// stay as they are.
+impl AppInfoSource for FixtureTransport {
+    fn app_info(&self, app_id: u32) -> Result<Option<Value>, AppInfoError> {
+        let url = format!("{PICS}{app_id}");
+        let options = Options {
+            timeout: Duration::from_secs(10),
+            follow_redirects: true,
+            max_body: MAX_API_BODY,
+        };
+        let answer = self.respond(&url, options);
+        if !(200..300).contains(&answer.status) {
+            return Err(AppInfoError);
+        }
+        let body: Value = serde_json::from_slice(&answer.body).map_err(|_| AppInfoError)?;
+        if body.get("status").and_then(Value::as_str) != Some("success") {
+            return Err(AppInfoError);
+        }
+        let data = body
+            .get("data")
+            .and_then(Value::as_object)
+            .ok_or(AppInfoError)?;
+        match data.get(&app_id.to_string()) {
+            Some(app) if app.is_object() => Ok(Some(app.clone())),
+            Some(_) => Err(AppInfoError),
+            None => Ok(None),
+        }
     }
 }
 
@@ -232,13 +263,13 @@ pub fn output(transport: &FixtureTransport, line: &str) -> String {
     output_with(transport, &NoSleep::default(), line)
 }
 
-pub fn output_with(
-    transport: &(dyn Transport + Sync),
+pub fn output_with<T: Transport + AppInfoSource + Sync>(
+    transport: &T,
     clock: &(dyn Clock + Sync),
     line: &str,
 ) -> String {
     let mut written = Vec::new();
-    serve(line.as_bytes(), &mut written, clock, transport).unwrap();
+    serve_with(line.as_bytes(), &mut written, clock, transport, transport).unwrap();
     let text = String::from_utf8(written).unwrap();
     assert_eq!(text.matches('\n').count(), 1, "{text}");
     assert!(text.ends_with('\n'));

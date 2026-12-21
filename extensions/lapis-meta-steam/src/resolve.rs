@@ -12,7 +12,7 @@ use crate::error::Error;
 use crate::http::Client;
 use crate::language::steam_language;
 use crate::map;
-use crate::steam::appinfo::AppInfo;
+use crate::steam::appinfo::{AppInfo, AppInfoSource};
 use crate::steam::store_items::Item;
 use crate::steam::{appdetails, appinfo, store_items};
 use crate::wire::DescribeRequest;
@@ -25,6 +25,7 @@ pub(crate) fn describe(
     request: &DescribeRequest,
     key: Option<&ApiKey>,
     cache: Option<&Cache<'_>>,
+    app_info: &dyn AppInfoSource,
 ) -> Result<(Description, Option<AppInfo>), Error> {
     let app_id = request.app_id;
     let language = steam_language(&request.language);
@@ -41,7 +42,13 @@ pub(crate) fn describe(
     let dlc = data.as_ref().map(|d| dlc(client, &d.dlc, language));
     // The library logo's path is only in the app info (PICS); a missing answer just falls
     // back to the plain logo path below.
-    let info = appinfo::fetch(client, cache, app_id).ok().flatten();
+    let info = match appinfo::fetch(cache, app_id, app_info) {
+        Ok(info) => info,
+        Err(error) => {
+            eprintln!("warning: part of the description is left out: {error}");
+            None
+        }
+    };
     let logo_file = info.as_ref().and_then(|i| i.library_logo.as_deref());
     let logo_url = match logo_file {
         // The app info names the hashed file; it exists if the app has a library logo.

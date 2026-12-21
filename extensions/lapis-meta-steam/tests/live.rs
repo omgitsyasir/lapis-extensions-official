@@ -79,6 +79,25 @@ fn terraria_from_steam() {
     assert_files(&description);
 }
 
+#[test]
+#[ignore = "needs the internet"]
+fn a_hashed_library_logo_comes_from_pics() {
+    // PUKEY GODDESS SHOT TRICK: PICS names its library logo under a hash folder.
+    let dir = DataDir::new("live-pics").staged();
+    let description = checked(&answer(4150720, &dir), &dir);
+    let logo = description["logo"]["remoteUrl"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(
+        logo.starts_with(
+            "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4150720/"
+        ),
+        "{logo}"
+    );
+    assert!(logo.ends_with("/logo_2x.png"), "{logo}");
+    assert!(!list(&description, "savePaths").is_empty());
+}
+
 /// The variable's key, else the file's. A blank one counts as none.
 fn key() -> Option<String> {
     let given = |text: String| {

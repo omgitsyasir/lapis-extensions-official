@@ -239,7 +239,7 @@ fn describe_keeps_only_the_app_info() {
     let files = cache_files(&dir);
     assert_eq!(files.len(), 1, "{files:?}");
     let kept = fs::read_to_string(&files[0]).unwrap();
-    assert!(kept.contains(support::STEAMCMD), "{kept}");
+    assert!(kept.contains(support::PICS), "{kept}");
 
     let transport = support::terraria();
     let dir = DataDir::with_config("cache-describe-off", json!({"saveHints": false}));

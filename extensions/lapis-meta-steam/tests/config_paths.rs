@@ -1,17 +1,17 @@
-//! Config path hints from the steamcmd app info mirror, served from the fixtures.
+//! Config path hints from Steam PICS app info, served from the fixtures.
 
 mod support;
 
 use serde_json::{json, Value};
 use support::{
     answer, assert_engine_rules, celeste, describe_in, fixture, fixture_json, list, ok, terraria,
-    DataDir, FixtureTransport, STEAMCMD,
+    DataDir, FixtureTransport, PICS,
 };
 
-/// How many requests went to the mirror.
+/// How many PICS app info lookups were made.
 fn asked(transport: &FixtureTransport) -> usize {
     let urls = transport.urls();
-    urls.iter().filter(|url| url.starts_with(STEAMCMD)).count()
+    urls.iter().filter(|url| url.starts_with(PICS)).count()
 }
 
 fn paths(description: &Value) -> Vec<&str> {

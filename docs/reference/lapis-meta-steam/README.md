@@ -1,6 +1,6 @@
 # `lapis-meta-steam` reference
 
-Steam metadata and achievement schema provider, version 0.7.0-beta.1. Kind `MetadataProvider`,
+Steam metadata and achievement schema provider, version 0.8.0-beta.3. Kind `MetadataProvider`,
 capability `metadata:steam`. Behaviour, endpoints and what each member of a description holds are
 in the crate [README](../../../extensions/lapis-meta-steam/README.md); this folder lists every
 public surface in the [doc template](../README.md#doc-standard).
@@ -40,10 +40,11 @@ public surface in the [doc template](../README.md#doc-standard).
   v0.1.0-beta.7), written before every start and read-only; its path comes in
   [`LAPIS_EXTENSION_CONFIG`](#lapis_extension_config). Read by `describe` only, never written.
 - `<dataDir>/cache/`: written and read by `search` and `discover` (`src/cache.rs`), and by
-  `describe` for one file per app: the api.steamcmd.net app info behind `savePaths` and
-  `configPathHints`, trimmed to `ufs`, kept 7 days,
-  only when `dataDir` is an existing absolute folder (failures are never kept). One file per Steam request, `<16 hex digits>.json` (an FNV-1a hash of the
-  request address). Files are written as `<name>.tmp-<pid>` and renamed; a leftover temporary
+  `describe` for one file per app: the PICS app info behind `savePaths`, `configPathHints`
+  and the library logo path, trimmed to `ufs` and `common.library_assets_full.library_logo`,
+  kept 7 days, only when `dataDir` is an existing absolute folder and `saveHints` is on
+  (failures are never kept). One file per request, `<16 hex digits>.json` (an FNV-1a hash of the
+  request key). Files are written as `<name>.tmp-<pid>` and renamed; a leftover temporary
   file older than one hour is removed. A file is used while younger than 24 hours (tag names),
   6 hours (tag lists and the games of a tag) or 30 minutes (a search and its `GetItems`
   enrichment). When the folder holds more than 500 entries the oldest are removed down to 400.
@@ -58,8 +59,9 @@ public surface in the [doc template](../README.md#doc-standard).
 
 ## Save path hints
 
-`describe` maps the game's Steam Cloud (UFS) rules from `api.steamcmd.net/v1/info/<appid>` (a
-third-party public mirror of Steam's PICS app info, not Valve) to `savePaths`:
+`describe` maps the game's Steam Cloud (UFS) rules from Steam's PICS app info (read directly
+from Steam's Connection Manager over an anonymous session, like SteamCMD; no third-party
+mirror) to `savePaths`:
 
 | UFS root | Token | `os` |
 | :--- | :--- | :--- |

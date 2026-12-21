@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use lapis_meta_steam::http::{Clock, Options, Response, Transport, TransportError};
+use lapis_meta_steam::{AppInfoError, AppInfoSource};
 use serde_json::{json, Value};
 use support::{
     answer, assert_engine_rules, copyable, describe_in, exchange, fixture, list, ok, output_with,
@@ -187,7 +188,7 @@ struct Slow {
 impl Transport for Slow {
     fn get(&self, url: &str, options: Options) -> Result<Response, TransportError> {
         // Only images take time.
-        if !url.contains(".steampowered.com/") && !url.starts_with(support::STEAMCMD) {
+        if !url.contains(".steampowered.com/") && !url.starts_with(support::PICS) {
             self.seconds.fetch_add(100, Ordering::SeqCst);
         }
         self.inner.get(url, options)
@@ -195,6 +196,12 @@ impl Transport for Slow {
 
     fn head(&self, url: &str, options: Options) -> Result<u16, TransportError> {
         self.inner.head(url, options)
+    }
+}
+
+impl AppInfoSource for Slow {
+    fn app_info(&self, app_id: u32) -> Result<Option<Value>, AppInfoError> {
+        self.inner.app_info(app_id)
     }
 }
 

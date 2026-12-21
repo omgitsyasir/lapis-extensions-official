@@ -1,4 +1,4 @@
-//! Save path hints from the steamcmd app info mirror, served from the fixtures.
+//! Save path hints from Steam PICS app info, served from the fixtures.
 
 mod support;
 
@@ -9,13 +9,13 @@ use lapis_domain::SavePathRule;
 use serde_json::{json, Value};
 use support::{
     answer, assert_engine_rules, celeste, describe, describe_in, fixture, fixture_json, list, ok,
-    result, terraria, DataDir, FixtureTransport, STEAMCMD,
+    result, terraria, DataDir, FixtureTransport, PICS,
 };
 
-/// How many requests went to the mirror.
+/// How many PICS app info lookups were made.
 fn asked(transport: &FixtureTransport) -> usize {
     let urls = transport.urls();
-    urls.iter().filter(|url| url.starts_with(STEAMCMD)).count()
+    urls.iter().filter(|url| url.starts_with(PICS)).count()
 }
 
 #[test]
@@ -127,7 +127,7 @@ fn no_data_folder_no_cache() {
 }
 
 #[test]
-fn an_app_the_mirror_does_not_know_has_no_hints() {
+fn an_app_steam_does_not_know_has_no_hints() {
     let answers: [Value; 2] = [
         json!({"status": "success", "data": {}}),
         json!({"status": "success", "data": {"504230": {"common": {"name": "Celeste"}}}}),

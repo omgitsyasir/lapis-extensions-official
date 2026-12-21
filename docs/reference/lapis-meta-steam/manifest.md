@@ -8,7 +8,7 @@ identical except for `platforms` and the `.exe` of the entry point:
 | :--- | :--- |
 | `schemaVersion` | `2` |
 | `id` | `lapis-meta-steam` |
-| `version` | `0.7.0-beta.1`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
+| `version` | `0.8.0-beta.3`, kept equal to `Cargo.toml` by `tests/manifest.rs` |
 | `kind` | [`MetadataProvider`](#metadataprovider) |
 | `displayName` | `Steam metadata` |
 | `provides` | [`metadata:steam`](#metadatasteam) |
@@ -95,9 +95,10 @@ versions.
 
 **Example** `"permissions": ["network"]`
 
-**Notes** The program talks to Steam's store and Web API, downloads images from Steam's image
-hosts, and asks api.steamcmd.net (a third-party mirror of Steam's app info) for save path hints
-unless [`saveHints`](#savehints) is false (crate README,
+**Notes** The program talks to Steam's store and Web API, reads Steam's PICS app info directly
+from Steam's Connection Manager over an anonymous logon, and downloads images from Steam's
+image hosts. Save path hints come from that app info unless [`saveHints`](#savehints) is false;
+the library logo path is read from it either way (crate README,
 [Endpoints](../../../extensions/lapis-meta-steam/README.md#endpoints)).
 Permissions tell the player what to expect; they are not a sandbox.
 
@@ -171,12 +172,14 @@ engine file `<dataDir>/.lapis/extension-config.json` then holds `{"saveHints": f
 **Notes** Read only by `describe`. Sources, first usable wins: the engine file named by
 [`LAPIS_EXTENSION_CONFIG`](README.md#lapis_extension_config), then the legacy
 `<dataDir>/config.json`, then `true`. Each source is judged independently of `webApiKey`. When
-true, `describe` asks api.steamcmd.net for the game's Steam Cloud (UFS) rules and sends them as
+true, `describe` sends the game's Steam Cloud (UFS) rules from Steam's PICS app info as
 `savePaths`, and the config files among them as `configPathHints` (since 0.6.0-beta.1)
 ([methods.md](methods.md#describe); crate README,
 [Save path hints](../../../extensions/lapis-meta-steam/README.md#save-path-hints),
-[Config path hints](../../../extensions/lapis-meta-steam/README.md#config-path-hints)). When
-false, nothing is asked and neither `savePaths` nor `configPathHints` is sent.
+[Config path hints](../../../extensions/lapis-meta-steam/README.md#config-path-hints)), and
+keeps that trimmed app info in the cache for 7 days. When false, neither `savePaths` nor
+`configPathHints` is sent and nothing is cached; the app info is still read once for the
+library logo path.
 
 [schema]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension.schema.json
 [package]: https://github.com/omgitsyasir/lapis-core/blob/v0.1.0-beta.11/protocol/v1/lapis-extension-package.md

@@ -1,42 +1,31 @@
-//! `api.steamcmd.net/v1/info/<appid>`: a third-party public mirror of Steam's PICS app info
-//! (not Valve). Only `ufs` (the Steam Cloud rules) and the library logo's file name are read.
+//! The game's Steam PICS app info, read straight from Steam's Connection Manager by an
+//! anonymous logon (`steam::pics`). Only `ufs` (the Steam Cloud rules) and the library logo's
+//! file name under `common.library_assets_full` are kept.
 //!
-//! The JSON comes from VDF: lists are objects keyed `"0"`, `"1"`, ... (numbers may be skipped)
-//! and scalars are strings, so both are read leniently.
-
-use std::collections::BTreeMap;
+//! The app info is a tree of strings and lists keyed `"0"`, `"1"`, ... (numbers may be
+//! skipped); both are read leniently.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::cache::{Cache, APP_INFO};
-use crate::error::Error;
-use crate::http::{self, Client};
 
-pub(crate) const STEAMCMD: &str = "https://api.steamcmd.net/v1/info/";
-
-/// Only a success reads; anything else is neither used nor kept.
-#[derive(Serialize, Deserialize)]
-enum Status {
-    #[serde(rename = "success")]
-    Success,
+/// Where one app's PICS app info comes from. The real source (`steam::pics`) logs on to
+/// Steam's Connection Manager anonymously; tests answer from fixtures.
+pub trait AppInfoSource: Sync {
+    /// The app's PICS app info as a JSON object (`ufs`, `common`, ...), or `None` when Steam
+    /// gives none for the app.
+    fn app_info(&self, app_id: u32) -> Result<Option<Value>, AppInfoError>;
 }
 
-#[derive(Serialize, Deserialize)]
-struct Answer {
-    #[allow(dead_code)]
-    status: Status,
-    #[serde(default)]
-    data: BTreeMap<String, App>,
-}
+/// A PICS lookup that gave no answer or no readable one. It never fails a `describe`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AppInfoError;
 
-/// Every other member of the app info is dropped, so it is not kept either.
-#[derive(Serialize, Deserialize)]
-struct App {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    ufs: Option<Value>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    library_assets_full: Option<Value>,
+impl std::fmt::Display for AppInfoError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Steam's app info could not be read")
+    }
 }
 
 /// What one app info answer gives: the Steam Cloud rules and the library logo's file name.
@@ -46,6 +35,16 @@ pub(crate) struct AppInfo {
     /// A file name under `store_item_assets/steam/apps/<appid>/` (`<hash>/logo_2x.png`, or
     /// `logo_2x.png` for older apps); `None` when the app info has no library logo.
     pub library_logo: Option<String>,
+}
+
+/// What is kept of one app info: only the parts that are read, in the cache or in one run.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct Kept {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    ufs: Option<Value>,
+    /// Only the `library_logo` member of `common.library_assets_full`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    library_logo: Option<Value>,
 }
 
 /// The Steam Cloud rules of one app.
@@ -75,31 +74,56 @@ pub(crate) struct RootOverride {
     pub transforms: Vec<(String, String)>,
 }
 
-/// The game's app info; `None` when the mirror knows no such app.
+/// The game's app info; `None` when Steam knows no such app or gives neither rules nor a
+/// logo. The cache, when given, keeps the trimmed answer for [`APP_INFO`].
 pub(crate) fn fetch(
-    client: &Client<'_>,
     cache: Option<&Cache<'_>>,
     app_id: u32,
-) -> Result<Option<AppInfo>, Error> {
-    let url = format!("{STEAMCMD}{app_id}");
-    let answer: Answer = match cache {
-        Some(cache) => cache.get_json_once(client, &url, APP_INFO)?,
-        None => http::json(&client.get_once(&url)?)?,
+    source: &dyn AppInfoSource,
+) -> Result<Option<AppInfo>, AppInfoError> {
+    let key = cache_key(app_id);
+    let load = || match source.app_info(app_id)? {
+        Some(raw) => Ok(kept(&raw)),
+        None => Ok(Kept::default()),
     };
-    let Some(app) = answer.data.get(&app_id.to_string()) else {
-        return Ok(None);
+    let kept = match cache {
+        Some(cache) => cache.get_or_load(&key, APP_INFO, load)?,
+        None => load()?,
     };
-    Ok(Some(AppInfo {
-        ufs: app.ufs.as_ref().filter(|u| u.is_object()).map(parse),
-        library_logo: logo_file(app.library_assets_full.as_ref()),
-    }))
+    Ok(app_info(&kept))
+}
+
+/// The cache key of one app's trimmed PICS app info.
+fn cache_key(app_id: u32) -> String {
+    format!("pics://appinfo/{app_id}")
+}
+
+/// Only `ufs` and the `library_logo` member of `common.library_assets_full` are kept.
+fn kept(raw: &Value) -> Kept {
+    let ufs = raw.get("ufs").filter(|u| u.is_object()).cloned();
+    let library_logo = raw
+        .get("common")
+        .and_then(|common| common.get("library_assets_full"))
+        .and_then(|assets| assets.get("library_logo"))
+        .filter(|logo| logo.is_object())
+        .cloned();
+    Kept { ufs, library_logo }
+}
+
+fn app_info(kept: &Kept) -> Option<AppInfo> {
+    let ufs = kept.ufs.as_ref().map(parse);
+    let library_logo = logo_file(kept.library_logo.as_ref());
+    if ufs.is_none() && library_logo.is_none() {
+        return None;
+    }
+    Some(AppInfo { ufs, library_logo })
 }
 
 /// The library logo named in PICS `library_assets_full`: the English 2x image when present,
 /// else the 2x image in another language, else the English 1x image, else any 1x image.
 /// Only a relative path on the CDN is accepted.
-fn logo_file(assets: Option<&Value>) -> Option<String> {
-    let logo = assets?.get("library_logo")?;
+fn logo_file(logo: Option<&Value>) -> Option<String> {
+    let logo = logo?;
     let in_group = |group: &str, language: Option<&str>| {
         let langs = logo.get(group)?;
         let picked = match language {
@@ -242,23 +266,56 @@ mod tests {
 
     #[test]
     fn the_library_logo_file_is_read_from_the_app_info() {
-        let both = json!({"library_logo": {
+        let both = json!({
             "image": {"english": "abc/logo.png", "japanese": "def/logo_japanese.png"},
             "image2x": {"english": "abc/logo_2x.png", "japanese": "def/logo_japanese_2x.png"},
-        }});
+        });
         assert_eq!(logo_file(Some(&both)).as_deref(), Some("abc/logo_2x.png"));
-        let small_language =
-            json!({"library_logo": {"image": {"schinese": "abc/logo_schinese.png"}}});
+        let small_language = json!({"image": {"schinese": "abc/logo_schinese.png"}});
         assert_eq!(
             logo_file(Some(&small_language)).as_deref(),
             Some("abc/logo_schinese.png")
         );
-        let flat = json!({"library_logo": {"image": {"english": "logo_2x.png"}}});
+        let flat = json!({"image": {"english": "logo_2x.png"}});
         assert_eq!(logo_file(Some(&flat)).as_deref(), Some("logo_2x.png"));
-        let unsafe_path = json!({"library_logo": {"image2x": {"english": "../x/logo_2x.png"}}});
+        let unsafe_path = json!({"image2x": {"english": "../x/logo_2x.png"}});
         assert_eq!(logo_file(Some(&unsafe_path)), None);
         assert_eq!(logo_file(Some(&json!({"other": 1}))), None);
         assert_eq!(logo_file(None), None);
+    }
+
+    #[test]
+    fn only_the_cloud_rules_and_the_common_logo_are_kept() {
+        let raw = json!({
+            "appid": "4150720",
+            "common": {
+                "name": "PUKEY GODDESS SHOT TRICK",
+                "library_assets_full": {
+                    "library_logo": {"image2x": {"english": "abc/logo_2x.png"}},
+                    "library_capsule": {"image": {"english": "def/capsule.jpg"}},
+                },
+            },
+            "depots": {"1": {"name": "depot"}},
+            "ufs": {"savefiles": {"0": {"root": "WinAppDataLocalLow", "path": "x/"}}},
+        });
+        let summary = kept(&raw);
+        let json = serde_json::to_string(&summary).unwrap();
+        assert!(
+            json.contains("abc/logo_2x.png") && json.contains("ufs"),
+            "{json}"
+        );
+        for dropped in ["depots", "capsule", "PUKEY", "appid"] {
+            assert!(!json.contains(dropped), "{dropped}: {json}");
+        }
+        let info = app_info(&summary).unwrap();
+        assert_eq!(info.library_logo.as_deref(), Some("abc/logo_2x.png"));
+        assert_eq!(info.ufs.unwrap().savefiles.len(), 1);
+
+        // A `library_assets_full` outside `common` is not where PICS puts it.
+        let misplaced =
+            json!({"library_assets_full": {"library_logo": {"image": {"english": "x.png"}}}});
+        assert!(app_info(&kept(&misplaced)).is_none());
+        assert!(app_info(&kept(&json!({"ufs": "weird"}))).is_none());
     }
 
     #[test]

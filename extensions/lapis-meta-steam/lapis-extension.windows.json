@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "lapis-meta-steam",
-  "version": "0.8.0-beta.2",
+  "version": "0.8.0-beta.3",
   "kind": "MetadataProvider",
   "displayName": "Steam metadata",
   "provides": ["metadata:steam"],
@@ -21,7 +21,7 @@
       "saveHints": {
         "type": "boolean",
         "title": "Save location hints",
-        "description": "Whether describe also asks api.steamcmd.net, a public mirror of Steam's app info, for where the game keeps its Steam Cloud saves, and passes them on as save path hints. On by default."
+        "description": "Whether describe reads where the game keeps its Steam Cloud saves from Steam's app info (PICS) and passes them on as save path hints; the library logo path is read from the same app info either way. On by default."
       }
     }
   }

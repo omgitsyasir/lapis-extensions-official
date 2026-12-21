@@ -31,24 +31,40 @@ use http::{Client, Clock, Transport};
 use language::steam_language;
 use wire::{DescribeRequest, DiscoverRequest, Mode, Request, SearchRequest};
 
+#[doc(hidden)]
+pub use steam::appinfo::{AppInfoError, AppInfoSource};
+
 /// Longer request lines than this are not read.
 const MAX_REQUEST: u64 = 1024 * 1024;
 
 /// Reads one request from `input` and writes its one response to `output`.
 /// `clock` paces retries and the deadlines, and dates what is kept in the data folder. Image
-/// files of a `describe` go into the request's `stagingDir`.
+/// files of a `describe` go into the request's `stagingDir`. PICS app info is read straight
+/// from Steam's Connection Manager.
 pub fn serve(
     input: impl BufRead,
     output: &mut dyn Write,
     clock: &(dyn Clock + Sync),
     transport: &(dyn Transport + Sync),
 ) -> io::Result<()> {
+    serve_with(input, output, clock, transport, &steam::pics::CmSource)
+}
+
+/// [`serve`] with the PICS app info source replaced, for tests against fixtures.
+#[doc(hidden)]
+pub fn serve_with(
+    input: impl BufRead,
+    output: &mut dyn Write,
+    clock: &(dyn Clock + Sync),
+    transport: &(dyn Transport + Sync),
+    app_info: &dyn AppInfoSource,
+) -> io::Result<()> {
     let mut line = Vec::new();
     input.take(MAX_REQUEST).read_until(b'\n', &mut line)?;
     let bytes = match wire::parse(&line) {
         Err(failure) => wire::response::<()>(Err(failure)),
         Ok(Request::Describe(request)) => {
-            let answer = describe(&request, clock, transport);
+            let answer = describe(&request, clock, transport, app_info);
             wire::response(answer.map_err(Into::into))
         }
         Ok(Request::Search(request)) => {
@@ -81,6 +97,7 @@ fn describe(
     request: &DescribeRequest,
     clock: &(dyn Clock + Sync),
     transport: &(dyn Transport + Sync),
+    app_info: &dyn AppInfoSource,
 ) -> Result<description::Description, error::Error> {
     let settings = config::load(&request.data_dir);
     let client = Client::new(transport, clock);
@@ -88,9 +105,15 @@ fn describe(
     let dir = &request.data_dir;
     let cache = (dir.is_absolute() && dir.is_dir()).then(|| Cache::new(dir, clock));
     // The app info is asked once: the library logo's path is in it, and so are the save
-    // rules.
-    let (mut description, info) =
-        resolve::describe(&client, request, settings.key.as_ref(), cache.as_ref())?;
+    // rules. Only the save path hints keep it in the cache.
+    let info_cache = cache.as_ref().filter(|_| settings.save_hints);
+    let (mut description, info) = resolve::describe(
+        &client,
+        request,
+        settings.key.as_ref(),
+        info_cache,
+        app_info,
+    )?;
     if settings.save_hints {
         let hints = save_hints::hints(info.as_ref());
         description.save_paths = hints.save_paths;

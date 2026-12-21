@@ -67,9 +67,11 @@ The full expected description for this game is in
 `<dataDir>/config.json`) for the keyed achievements schema; without it, or when Steam refuses
 it, the keyless endpoints are used. Reads [`saveHints`](manifest.md#savehints) from the engine's
 file named by [`LAPIS_EXTENSION_CONFIG`](README.md#lapis_extension_config), else the legacy
-`config.json`, else `true`; see [Config](README.md#config). Uses `<dataDir>/cache/`
-only for the api.steamcmd.net app info behind `savePaths` and `configPathHints`; a failure of
-that source only leaves `savePaths` and `configPathHints` out. Image files go to `<stagingDir>/img/`; a failed image never
+`config.json`, else `true`; see [Config](README.md#config). Reads Steam's PICS app info over an
+anonymous Connection Manager session once per describe: for the library logo path always, and
+for `savePaths` and `configPathHints` unless `saveHints` is false. Uses `<dataDir>/cache/` only
+for that app info while `saveHints` is on; a failure of that source only leaves the logo path,
+`savePaths` and `configPathHints` out. Image files go to `<stagingDir>/img/`; a failed image never
 fails the request. If the store page or the achievements cannot be fetched for a passing reason
 the whole request fails rather than answer partially.
 

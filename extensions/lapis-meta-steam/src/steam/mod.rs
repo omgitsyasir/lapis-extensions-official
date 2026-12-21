@@ -3,6 +3,7 @@
 pub(crate) mod achievements;
 pub(crate) mod appdetails;
 pub(crate) mod appinfo;
+pub(crate) mod pics;
 pub(crate) mod populartags;
 pub(crate) mod query;
 pub(crate) mod richpresence;

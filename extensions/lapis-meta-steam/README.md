@@ -1,6 +1,6 @@
 # lapis-meta-steam
 
-A Lapis `MetadataProvider` for `metadata:steam`, version 0.7.0-beta.1. The host starts it once per
+A Lapis `MetadataProvider` for `metadata:steam`, version 0.8.0-beta.3. The host starts it once per
 operation, writes one `describe`, `search`, `discover` or `presenceText` request to stdin, and
 reads one response line from stdout. Logs go to stderr.
 
@@ -70,7 +70,7 @@ alone therefore gets no local files until it is refreshed with `replace: true`.
 | `shared.fastly.steamstatic.com` (`HEAD` of the plain logo, when app info names none) | whether an older app still has a plain logo | no |
 | `shared.fastly.steamstatic.com` | the image files (artwork, DLC headers, icons, logos) | no |
 | `ICommunityService/GetAppRichPresenceLocalization/v1` | `presenceText`: rich presence text tables (requested language + English) | no (the key is never sent) |
-| `api.steamcmd.net/v1/info/<appid>` | the PICS `library_assets_full.library_logo` file path for `describe`, and Steam Cloud save rules (`ufs`) for `describe`; a third-party public mirror of Steam's PICS app info, not Valve; save rules off with `saveHints: false` | no |
+| Steam Connection Manager (PICS app info, anonymous logon) | Steam's own app info for `describe`, read directly like SteamCMD does (no third-party mirror): the `common.library_assets_full.library_logo` file path for the library logo, and Steam Cloud save rules (`ufs`); save rules off with `saveHints: false` (the logo path is read either way) | no |
 
 If the store page or the achievements cannot be fetched for a passing reason, the whole
 request fails, since the host cannot tell a partial answer from a whole one. The other
@@ -98,9 +98,10 @@ unknown tag maps to English). Steam answers that language's token list and the E
 
 ## Save path hints
 
-`describe` reads the game's UFS rules (`ufs.savefiles` and `ufs.rootoverrides`) from
-api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save engine
-(`lapis-saves`, lapis-core v0.1.0-beta.11) expands:
+`describe` reads the game's UFS rules (`ufs.savefiles` and `ufs.rootoverrides`) from Steam's
+PICS app info (an anonymous Connection Manager session, read directly like SteamCMD does) and
+sends them as `savePaths`, in the tokens the host's save engine (`lapis-saves`, lapis-core
+v0.1.0-beta.11) expands:
 
 | UFS root | Path starts with | `os` |
 | :--- | :--- | :--- |
@@ -132,10 +133,12 @@ api.steamcmd.net and sends them as `savePaths`, in the tokens the host's save en
   The too-wide check is held to lapis-core's `protocol/v1/fixtures/rules/too-wide.json`
   (vendored as `fixtures/core/too-wide.json`, checked by `tests/too_wide.rs`).
   At most 256 rules are sent. `kind`, `workingDir` and `isRegex` are never sent.
-- The source is optional: one attempt of at most 10 seconds; when it fails (an error, a limit,
-  an unreadable answer), only `savePaths` is left out, with a warning on stderr. An app it
-  does not know, or one without UFS rules, gets none, silently.
-- `saveHints: false` in the extension's settings turns it off (see Optional settings).
+- The source is optional: one lookup of at most 15 seconds, with no retry; when it fails
+  (Steam cannot be reached, an error, an unreadable answer), the logo path and the save paths
+  are left out, with a warning on stderr. An app Steam does not know, or one without UFS rules
+  or a library logo, gets none, silently.
+- `saveHints: false` in the extension's settings turns the save hints off (see Optional
+  settings); the same app info is still read once for the library logo path.
 
 ## Config path hints
 
@@ -161,8 +164,8 @@ beta.8 ignore it. The host stores hints as suggestions and never applies them by
   and `$XDG_CONFIG_HOME/x.ini` are too wide). A duplicate path is dropped silently.
   At most 32 hints are sent.
 - `reason` is always "Steam Cloud syncs this file and its name looks like a config file".
-- The `saveHints` switch covers these hints too: one request, one cache file. When the source
-  fails, both `savePaths` and `configPathHints` are left out.
+- The `saveHints` switch covers these hints too: one app info lookup, one cache file while the
+  switch is on. When the source fails, both `savePaths` and `configPathHints` are left out.
 
 ## Cache
 
@@ -175,9 +178,10 @@ written costs only the cache. Files are written to a temporary name and renamed,
 folder is pruned to at most 500 files (the oldest go first, down to 400). It is safe to delete.
 Failed answers are never kept.
 
-`describe` uses the cache only for the api.steamcmd.net app info behind the save path hints:
-one file per app, kept 7 days and trimmed to `ufs`, and only when `dataDir` is an existing
-absolute folder.
+`describe` uses the cache only for the PICS app info behind the save path hints and the
+library logo path: one file per app (key `pics://appinfo/<appid>`), kept 7 days and trimmed to
+`ufs` and `common.library_assets_full.library_logo`, and only when `dataDir` is an existing
+absolute folder and `saveHints` is on.
 
 A cold `discover` of tags makes at most 15 requests (the tag names, one query for each of the
 two groups, and a query for each of at most 6 tags per group whose art the group's query did
@@ -187,8 +191,8 @@ not fill). Warm, it makes none.
 
 Two optional settings, declared in the manifest's `configSchema` so a host can show them as a
 form: `webApiKey` (below) and `saveHints`, a boolean that is on unless turned off. With
-`saveHints` false, `describe` neither asks api.steamcmd.net nor sends `savePaths` or
-`configPathHints`.
+`saveHints` false, `describe` still reads the app info once for the library logo path but
+sends neither `savePaths` nor `configPathHints` and keeps no app info cache file.
 
 From lapis-core v0.1.0-beta.7 the host stores them with `set_extension_config`. The key is a
 `format: "secret"` field: core keeps it in the OS keychain and passes it at each start in

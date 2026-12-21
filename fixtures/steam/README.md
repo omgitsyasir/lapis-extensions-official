@@ -18,7 +18,7 @@ can tell which one was used.
 | `<app>/achievements.json` | `IPlayerService/GetGameAchievements/v1` |
 | `<app>/schema.json` | `ISteamUserStats/GetSchemaForGame/v2` |
 | `<app>/percentages.json` | `ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2` |
-| `<app>/steamcmd.json` | `api.steamcmd.net/v1/info/<app>`, a public mirror of Steam's PICS app info (not Valve), trimmed from the local dumps (`01_pics_full.json`) to `appid`, the change number, `common` name and type, a `depots` stub (Celeste, so a test can see the cache drop it) and `ufs`; Terraria has no save files there |
+| `<app>/steamcmd.json` | Steam's PICS app info of `<app>`, trimmed from the local dumps (`01_pics_full.json`) to `appid`, the change number, `common` name and type, a `depots` stub (Celeste, so a test can see the cache drop it) and `ufs`; Terraria has no save files there. Kept in the old public mirror's JSON shape (`{"status": "success", "data": {"<app>": {...}}}`) because the fake PICS source in `tests/support` reads it; the real source reads PICS from Steam's Connection Manager directly |
 | `<app>/expected_description.json` | the `result` that `describe` must give |
 | `errors/appdetails_missing.json` | `appdetails` for an app without a store page |
 | `errors/achievements_none.json` | `GetGameAchievements` for a game without any |
@@ -31,9 +31,9 @@ can tell which one was used.
 
 | File | Stands for |
 | :--- | :--- |
-| `steamcmd/synthetic_ufs.json` | `api.steamcmd.net/v1/info/105600`, made up: `ufs` rules covering every root kind, overrides (`addpath`, `pathtransforms`, macOS, one that is too complex), both Steam id tokens, merging, duplicates and each reason a location is left out |
+| `steamcmd/synthetic_ufs.json` | PICS app info of 105600, made up: `ufs` rules covering every root kind, overrides (`addpath`, `pathtransforms`, macOS, one that is too complex), both Steam id tokens, merging, duplicates and each reason a location is left out |
 | `steamcmd/expected_save_paths.json` | the exact `savePaths` it must give |
-| `steamcmd/synthetic_config_ufs.json` | `api.steamcmd.net/v1/info/105600`, made up: `ufs` rules with config-like and other file names, for `configPathHints`: an override, a duplicate, both Steam id tokens, a recursive entry, too-wide folders (an empty path below `%APPDATA%`, `%DOCUMENTS%/My Games`), Linux- and macOS-only entries |
+| `steamcmd/synthetic_config_ufs.json` | PICS app info of 105600, made up: `ufs` rules with config-like and other file names, for `configPathHints`: an override, a duplicate, both Steam id tokens, a recursive entry, too-wide folders (an empty path below `%APPDATA%`, `%DOCUMENTS%/My Games`), Linux- and macOS-only entries |
 | `steamcmd/expected_config_hints_windows.json` | the exact `configPathHints` it must give on Windows |
 | `steamcmd/expected_config_hints_linux.json` | the same on Linux |
 
